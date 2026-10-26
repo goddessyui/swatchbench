@@ -139,7 +139,10 @@ export function PreviewTab() {
                   <tr key={ck.label}>
                     <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
                     <td><span className="pair" aria-hidden="true" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
-                    <td>{ratio.toFixed(2)}:1</td>
+                    <td>
+                      {ratio.toFixed(2)}:1
+                      {(() => { const lc = Color.apca(ck.fg, ck.bg); return <span className="lc" title={`APCA (WCAG 3 draft): ${Color.apcaUse(lc).toLowerCase()}`}>Lc {Math.round(Math.abs(lc))}</span> })()}
+                    </td>
                     <td>
                       {checkFails(ck) ? (
                         <button className="btn fix" title={`Adjust the ${ck.role} color's lightness just enough to pass`} onClick={() => {
@@ -156,6 +159,7 @@ export function PreviewTab() {
             </tbody>
           </table>
           <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
+          <p className="hint">Lc is APCA, the method proposed for WCAG 3: about 75 for body text, 60 for large or bold text. It judges thin text and dark mode more realistically. Shown for comparison only; pass and fail follow WCAG 2.2.</p>
           <h2 className="label">Balance</h2>
           <div className="balance">{parts.map(([c, w], i) => <i key={i} style={{ background: sim(c), width: w + '%' }} title={`${c} · ${w}%`} />)}</div>
           <p className="hint">

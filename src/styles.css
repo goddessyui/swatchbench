@@ -475,6 +475,7 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
 .report-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .report-head .label { margin: 0; }
 .report-head + * { margin-top: 12px; }
+.contrast .lc { display: block; font-size: 0.8333rem; color: var(--ink-3); }
 .fix { font-size: 0.8333rem; padding: 2px 8px; }
 
 /* ---------- Saved additions ---------- */

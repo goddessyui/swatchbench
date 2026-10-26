@@ -146,6 +146,39 @@ export function wcagLevel(ratio: number, large = false): WcagLevel {
   if (large) return ratio >= 4.5 ? 'AAA' : ratio >= 3 ? 'AA' : 'Fail';
   return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Fail';
 }
+
+// ---------- APCA (WCAG 3 draft) ----------
+// Accessible Perceptual Contrast Algorithm, APCA-W3 0.0.98G-4g constants (Andrew Somers).
+// Returns Lc, roughly -108..106: positive for dark text on a light background, negative for light
+// on dark. Unlike the WCAG 2 ratio it is polarity-aware and models how thin, small and dark-mode
+// text actually reads. It is a draft, so this app shows it as a second opinion only.
+const APCA = {
+  mainTRC: 2.4, sR: 0.2126729, sG: 0.7151522, sB: 0.072175,
+  normBG: 0.56, normTXT: 0.57, revTXT: 0.62, revBG: 0.65,
+  blkThrs: 0.022, blkClmp: 1.414, scale: 1.14, loOffset: 0.027, loClip: 0.1, deltaYmin: 0.0005,
+};
+function apcaY(hex: Hex): number {
+  const { r, g, b } = rgbOf(hex);
+  const y = APCA.sR * r ** APCA.mainTRC + APCA.sG * g ** APCA.mainTRC + APCA.sB * b ** APCA.mainTRC;
+  // Soft clamp near black, where screens and eyes lose detail.
+  return y > APCA.blkThrs ? y : y + (APCA.blkThrs - y) ** APCA.blkClmp;
+}
+export function apca(textHex: Hex, bgHex: Hex): number {
+  const txt = apcaY(textHex), bg = apcaY(bgHex);
+  if (Math.abs(bg - txt) < APCA.deltaYmin) return 0;
+  if (bg > txt) {
+    const s = (bg ** APCA.normBG - txt ** APCA.normTXT) * APCA.scale;
+    return s < APCA.loClip ? 0 : (s - APCA.loOffset) * 100;
+  }
+  const s = (bg ** APCA.revBG - txt ** APCA.revTXT) * APCA.scale;
+  return s > -APCA.loClip ? 0 : (s + APCA.loOffset) * 100;
+}
+/** Draft APCA guidance for |Lc|: 75 body text, 60 large or bold text, 45 large UI and headlines. */
+export function apcaUse(lc: number): 'Body text' | 'Large text' | 'Large UI only' | 'Too low' {
+  const v = Math.abs(lc);
+  return v >= 75 ? 'Body text' : v >= 60 ? 'Large text' : v >= 45 ? 'Large UI only' : 'Too low';
+}
+
 // Pick whichever of the candidates reads best on the background.
 export function bestText(bg: Hex, candidates: Hex[] = ['#FFFFFF', '#111111']): Hex {
   return candidates.reduce((best, c) => (contrast(bg, c) > contrast(bg, best) ? c : best));

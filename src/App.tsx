@@ -91,6 +91,12 @@ export default function App() {
         <div hidden={tab !== 'saved'}><SavedTab /></div>
         <div hidden={tab !== 'theory'}><TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} /></div>
       </main>
+      <footer className="site-footer">
+        <p>
+          Made by <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>, an illustrator and IT graduate.
+          Free to use. It runs entirely in your browser: images and palettes never leave your device.
+        </p>
+      </footer>
       <ExportDialog />
       <ScalesDialog />
       <SheetDialog />

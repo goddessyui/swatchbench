@@ -1,0 +1,203 @@
+import { test as base, expect, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { readFile } from 'node:fs/promises'
+
+// Every test fails on uncaught errors, console errors or Content Security Policy violations.
+const test = base.extend<{ errors: string[] }>({
+  errors: async ({ page }, use) => {
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message))
+    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+    await use(errors)
+    expect(errors, 'no errors or CSP violations').toEqual([])
+  },
+})
+
+const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp('^' + name) }).click()
+const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).first().locator('.hexes span').allTextContents()
+const undo = (page: Page) => page.keyboard.press('Control+z')
+
+test('harmony schemes follow the base color', async ({ page, errors }) => {
+  await page.goto('/')
+  await expect(page.locator('#schemeCards .card')).toHaveCount(8)
+  const hex = page.getByLabel('Hex', { exact: true })
+  await hex.fill('#C2272D')
+  await expect(page.locator('#schemeCards .card').first().locator('.hexes span').first()).toHaveText('#C2272D')
+  void errors
+})
+
+test('mood shuffle can be undone', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  await expect(page.locator('#moodCards .card')).toHaveCount(6)
+  const before = await cardHexes(page, '#moodCards')
+  await page.locator('#shuffleMood').click()
+  await expect.poll(() => cardHexes(page, '#moodCards')).not.toEqual(before)
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await undo(page)
+  await expect.poll(() => cardHexes(page, '#moodCards')).toEqual(before)
+  void errors
+})
+
+test('locked colors survive a reroll', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const card = page.locator('#moodCards .card').first()
+  const before = await card.locator('.hexes span').allTextContents()
+  await card.getByRole('button', { name: /^Lock / }).first().click()
+  await card.getByRole('button', { name: /^Lock / }).first().click()
+  await card.getByRole('button', { name: 'Reroll unlocked' }).click()
+  const after = await card.locator('.hexes span').allTextContents()
+  expect(after.slice(0, 2)).toEqual(before.slice(0, 2))
+  expect(after).not.toEqual(before)
+  void errors
+})
+
+test('shared links open Preview, and Fix all repairs contrast', async ({ page, errors }) => {
+  await page.goto('/#preview/F2C14E-F5E6A8-A8D5E2')
+  await expect(page.locator('.pv-swatch')).toHaveCount(3)
+  await expect(page.locator('#contrastTable .fix').first()).toBeVisible()
+  await page.locator('#fixAll').click()
+  await expect(page.locator('#contrastTable .fix')).toHaveCount(0)
+  await undo(page)
+  await expect(page.locator('#contrastTable .fix').first()).toBeVisible()
+  void errors
+})
+
+test('every preview layout renders', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  for (const layout of ['shop', 'portfolio', 'app', 'social', 'website']) {
+    await page.locator(`[data-layout="${layout}"]`).click()
+    await expect(page.locator(`#site .layout[data-for="${layout}"]`)).toBeVisible()
+  }
+  void errors
+})
+
+test('tints & shades and the brand sheet', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvScales').click()
+  await expect(page.locator('#scalesDialog .scale-step')).toHaveCount(33)
+  await page.keyboard.press('Escape')
+  await page.locator('#pvSheet').click()
+  const img = page.locator('#sheetImg')
+  await expect(img).toBeVisible({ timeout: 10_000 })
+  expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1600)
+  void errors
+})
+
+test('art-app swatch files download with valid contents', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'Export' }).click()
+  const files: Record<string, Buffer> = {}
+  for (const [label, ext] of [['Procreate', '.swatches'], ['Adobe', '.ase'], ['Krita', '.gpl']] as const) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: new RegExp(label) }).click()])
+    expect(download.suggestedFilename()).toMatch(new RegExp(ext.replace('.', '\\.') + '$'))
+    files[ext] = await readFile(await download.path())
+  }
+  expect(files['.swatches'].readUInt32LE(0)).toBe(0x04034b50)
+  expect(files['.swatches'].includes(Buffer.from('Swatches.json'))).toBe(true)
+  expect(files['.ase'].subarray(0, 4).toString()).toBe('ASEF')
+  expect(files['.gpl'].toString()).toMatch(/^GIMP Palette/)
+  void errors
+})
+
+test('saved palettes: tags, search, delete with undo, backup and restore', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await tab(page, 'Saved')
+  const tags = page.getByLabel('Tags, separated by commas')
+  await tags.fill('client, Warm')
+  await tags.press('Enter')
+  await expect(page.locator('#tagFilter .src')).toHaveText(['All', '#client', '#warm'])
+  await page.locator('#savedSearch').fill('zzz')
+  await expect(page.locator('#savedCards .empty')).toBeVisible()
+  await page.locator('#savedSearch').fill('warm')
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await page.locator('#savedSearch').fill('')
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Back up all' }).click()])
+  const backupPath = await download.path()
+
+  await page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.locator('#savedCards .card')).toHaveCount(0)
+  await undo(page)
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+
+  await page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
+  await page.getByLabel('Backup file').setInputFiles(backupPath)
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await expect(page.locator('#savedCards .card .hexes span')).toHaveText(['#2F6FB0', '#E59A3A', '#7FA7D6'])
+  void errors
+})
+
+// A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
+async function dropTestImage(page: Page) {
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 200
+    const x = c.getContext('2d')!
+    x.fillStyle = '#7FB3E6'; x.fillRect(0, 0, 300, 100)
+    x.fillStyle = '#E8B04A'; x.fillRect(0, 100, 300, 100)
+    x.fillStyle = '#C2272D'; x.fillRect(200, 120, 60, 60)
+    const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!)))
+    const dt = new DataTransfer()
+    dt.items.add(new File([blob], 'test.png', { type: 'image/png' }))
+    document.getElementById('drop')!.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
+  })
+  await expect(page.locator('#imageResults .card').first()).toBeVisible({ timeout: 10_000 })
+}
+
+test('image: study views, area palette and true-color picking', async ({ page, errors }) => {
+  await page.goto('/#image')
+  await dropTestImage(page)
+  await page.locator('[data-view="temp"]').click()
+  await expect(page.locator('#viewNote')).toContainText('Warm 50%')
+  await expect(page.locator('#viewNote')).toContainText('Cool 50%')
+
+  const canvas = page.locator('#imgCanvas')
+  const box = (await canvas.boundingBox())!
+  const at = (px: number, py: number) => ({ x: box.x + px * box.width / 300, y: box.y + py * box.height / 200 })
+  // Drag a box inside the red square.
+  await page.mouse.move(at(205, 125).x, at(205, 125).y)
+  await page.mouse.down()
+  await page.mouse.move(at(230, 150).x, at(230, 150).y, { steps: 5 })
+  await page.mouse.move(at(255, 175).x, at(255, 175).y, { steps: 5 })
+  await page.mouse.up()
+  await expect(page.locator('#imageResults .card-title').first()).toHaveText(/selected area/)
+  await expect(page.locator('#imageResults .card').first().locator('.hexes span')).toHaveText(['#C2272D'])
+
+  // Picking while the warm/cool view is showing still reads the original pixel.
+  await page.mouse.click(at(50, 50).x, at(50, 50).y)
+  await expect(page.locator('#picked .mono').first()).toHaveText('#7FB3E6')
+  void errors
+})
+
+test('phone layout has no horizontal scrolling @phone', async ({ page, errors }) => {
+  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
+    await page.goto('/#' + t)
+    await page.waitForTimeout(150)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow, `${t} scrolls sideways`).toBeLessThanOrEqual(0)
+  }
+  void errors
+})
+
+test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
+  // axe injects its own styles while auditing; the CSP is checked by every other test.
+  test.use({ bypassCSP: true })
+  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
+    test(`${t.split('/')[0]} tab @phone`, async ({ page, errors }) => {
+      await page.goto('/#' + t)
+      await page.waitForTimeout(200)
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        // The Preview mock site's colors come from the user's palette; their contrast is what
+        // the tool's own contrast checker reports on, so it is excluded here.
+        .exclude('#site')
+        // The "Aa" samples beside each contrast result show the pair being checked, failing
+        // pairs included; the ratio and AA/AAA label next to them carry the information.
+        .exclude('#contrastTable .pair')
+        .analyze()
+      const summary = results.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× e.g. ${v.nodes[0].target.join(' ')}`)
+      expect(summary).toEqual([])
+      void errors
+    })
+  }
+})

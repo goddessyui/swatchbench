@@ -35,10 +35,10 @@ export function Header() {
         {GROUNDS.map(g => (
           <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={g.title} aria-label={g.title} onClick={() => set({ ground: g.id })} />
         ))}
-        <label className="ground-custom" data-ground="custom" aria-pressed={ground === 'custom'}
+        <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
           title="Your own background: test against the color your palette will actually sit on"
           style={ground === 'custom' || groundCustom !== '#F3EAD8' ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
-          <ColorInput value={groundCustom} label="Custom background color"
+          <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
             onOpen={() => set({ ground: 'custom' })}
             onDraft={h => set({ ground: 'custom', groundCustom: h })}
             onCommit={h => set({ ground: 'custom', groundCustom: h })} />

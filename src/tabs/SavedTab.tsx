@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
+import { backupJson, parseBackup } from '../state/backup'
+import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
 
 const parseTags = (s: string) => [...new Set(s.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))]
@@ -38,15 +40,38 @@ export function SavedTab() {
   const allTags = [...new Set(saved.flatMap(s => s.tags))].sort()
   const activeTag = tag && allTags.includes(tag) ? tag : null
   const list = saved.filter(s => matches(s, query, activeTag))
+  const fileRef = useRef<HTMLInputElement>(null)
+  const { showToast, importSaved } = useStore.getState()
+  const backup = () => {
+    download(new Blob([backupJson(saved)], { type: 'application/json' }), `swatchbench-palettes-${new Date().toISOString().slice(0, 10)}.json`)
+    showToast(`Backed up ${saved.length} palette${saved.length === 1 ? '' : 's'}`)
+  }
+  const restore = async (file?: File) => {
+    if (!file) return
+    try {
+      const items = parseBackup(await file.text())
+      const added = importSaved(items)
+      showToast(added ? `Restored ${added} palette${added === 1 ? '' : 's'}` : 'Those palettes are already saved')
+    } catch (e) {
+      showToast((e as Error).message)
+    }
+  }
   return (
     <section className="panel" id="tab-saved" role="tabpanel">
       <div className="saved-head">
         <h1 className="display">Saved palettes</h1>
-        <label className="field search">
-          <span>Search</span>
-          <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
-        </label>
+        <div className="saved-tools">
+          <label className="field search">
+            <span>Search</span>
+            <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+          </label>
+          <button className="btn ghost" onClick={backup} disabled={!saved.length}>Back up all</button>
+          <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
+            onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
+        </div>
       </div>
+      <p className="hint saved-note">Saved palettes live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
       {allTags.length > 0 && (
         <div className="tag-filter" id="tagFilter">
           <button className="src" aria-pressed={!activeTag} onClick={() => setTag(null)}>All</button>

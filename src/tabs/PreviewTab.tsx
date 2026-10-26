@@ -63,7 +63,7 @@ export function PreviewTab() {
   }
 
   return (
-    <section className="panel" id="tab-preview" role="tabpanel">
+    <section className="panel" id="tab-preview">
       <div className="preview-controls">
         <div className="pv-palette">
           {p.colors.map((hex, i) => (
@@ -128,7 +128,7 @@ export function PreviewTab() {
         </div>
         <div className="report">
           <div className="report-head">
-            <h3 className="label">Contrast check</h3>
+            <h2 className="label">Contrast check</h2>
             {anyFail && <button className="btn tiny" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
           <table className="contrast mono" id="contrastTable">
@@ -156,7 +156,7 @@ export function PreviewTab() {
             </tbody>
           </table>
           <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
-          <h3 className="label">Balance</h3>
+          <h2 className="label">Balance</h2>
           <div className="balance">{parts.map(([c, w], i) => <i key={i} style={{ background: sim(c), width: w + '%' }} title={`${c} · ${w}%`} />)}</div>
           <p className="hint">
             Roughly 60% neutral background, 30% secondary surfaces, 10% primary and accent. Itten's proportions for your raw colors:{' '}

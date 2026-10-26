@@ -6,8 +6,8 @@ import type { Roles } from './theory';
 
 const W = 1600, PAD = 80;
 const SERIF = '"Instrument Serif", Georgia, serif';
-const SANS = 'Geist, "Segoe UI", system-ui, sans-serif';
-const MONO = '"Geist Mono", Consolas, monospace';
+const SANS = '"Geist Variable", Geist, "Segoe UI", system-ui, sans-serif';
+const MONO = '"Geist Mono Variable", "Geist Mono", Consolas, monospace';
 
 function rgbText(hex: Hex): string {
   const { r, g, b } = hexToRgb(hex) as RGB;

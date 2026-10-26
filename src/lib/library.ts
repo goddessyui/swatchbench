@@ -103,7 +103,7 @@ export const LIBRARY: LibraryEntry[] = [
   { id: 'hurlbert', cat: 'Emotion', year: 2007, title: 'Sex differences in hue preference', who: 'Anya Hurlbert & Yazhu Ling, Current Biology',
     evidence: 'mixed',
     body: 'This study reported that everyone tends to prefer blue, and that women shift slightly toward reddish-purple. Later studies found the difference small and culturally variable.',
-    use: 'Don\'t gender a palette from this. The shared blue preference is the robust part.' },
+    use: 'Don\'t gender a palette from this. The shared blue preference is the part that holds up.' },
 
   // ---------- Branding ----------
   { id: 'labrecque', cat: 'Branding', year: 2012, title: 'Exciting red and competent blue', who: 'Lauren Labrecque & George Milne, J. Academy of Marketing Science',

@@ -2,7 +2,7 @@
   "name": "swatchbench",
   "private": true,
   "version": "2.0.0",
-  "description": "Find colors that work together \u2014 by harmony, by mood, or from an image.",
+  "description": "Find colors that work together — by harmony, by mood, or from an image.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,9 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.0.8"

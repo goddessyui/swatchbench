@@ -169,13 +169,42 @@ test('image: study views, area palette and true-color picking', async ({ page, e
   void errors
 })
 
-test('phone layout has no horizontal scrolling @phone', async ({ page, errors }) => {
-  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
-    await page.goto('/#' + t)
-    await page.waitForTimeout(150)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    expect(overflow, `${t} scrolls sideways`).toBeLessThanOrEqual(0)
+// WCAG 1.4.10 Reflow: works at 320px wide; 640px is a 1280px screen at 200% zoom.
+test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
+  for (const width of [320, page.viewportSize()!.width, 640]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
+      await page.goto('/#' + t)
+      await page.waitForTimeout(150)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(overflow, `${t} scrolls sideways at ${width}px`).toBeLessThanOrEqual(0)
+    }
   }
+  void errors
+})
+
+test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main')).toBeFocused()
+
+  await page.getByRole('tab', { name: 'Harmony' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Mood' })).toBeFocused()
+  await expect(page.getByRole('tab', { name: 'Mood' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page).toHaveTitle(/^Mood · Swatchbench/)
+  await page.keyboard.press('End')
+  await expect(page.getByRole('tab', { name: 'Theory' })).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(page.getByRole('tabpanel', { name: 'Harmony' })).toBeVisible()
+
+  const wheel = page.getByRole('slider', { name: 'Hue of the base color' })
+  const before = await wheel.getAttribute('aria-valuenow')
+  await wheel.focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(wheel).not.toHaveAttribute('aria-valuenow', before!)
   void errors
 })
 

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useStore, TABS, type TabId } from './state/store'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useStore, TABS, TAB_LABELS, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash } from './state/helpers'
 import { Header } from './components/Header'
 import { Toast } from './components/Toast'
@@ -66,6 +66,8 @@ export default function App() {
   useHashRoute()
   useGround()
   useUndoShortcut()
+  // A distinct title per section (guide §16), e.g. "Mood · Swatchbench".
+  useEffect(() => { document.title = `${TAB_LABELS[tab]} · Swatchbench: color palettes for artists and designers` }, [tab])
 
   const showEntry = (id: string) => {
     setTheoryFilter('All')
@@ -82,14 +84,15 @@ export default function App() {
   // Tabs stay mounted so an open image, picked colors and mood palettes survive switching.
   return (
     <>
+      <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Header />
-      <main>
-        <div hidden={tab !== 'harmony'}><HarmonyTab /></div>
-        <div hidden={tab !== 'mood'}><MoodTab onShowEntry={showEntry} /></div>
-        <div hidden={tab !== 'image'}><ImageTab /></div>
-        <div hidden={tab !== 'preview'}><PreviewTab /></div>
-        <div hidden={tab !== 'saved'}><SavedTab /></div>
-        <div hidden={tab !== 'theory'}><TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} /></div>
+      <main id="main" tabIndex={-1}>
+        {(Object.entries({
+          harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
+          preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
+        }) as [TabId, ReactNode][]).map(([t, view]) => (
+          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={tab !== t}>{view}</div>
+        ))}
       </main>
       <footer className="site-footer">
         <p>

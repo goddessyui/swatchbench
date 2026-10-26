@@ -7,7 +7,7 @@ const EV_LABEL: Record<Evidence, string> = { standard: 'Standard', empirical: 'E
 export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (c: TheoryCat) => void }) {
   const list = LIBRARY.filter(e => filter === 'All' || e.cat === filter)
   return (
-    <section className="panel" id="tab-theory" role="tabpanel">
+    <section className="panel" id="tab-theory">
       <div className="theory-head">
         <h1 className="display">The theory behind the suggestions</h1>
         <p className="lede">The color models, harmony theories and studies this app uses, each labeled with how much weight the evidence can bear.</p>
@@ -28,7 +28,7 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
               <span className={'ev ' + e.evidence}>{EV_LABEL[e.evidence]}</span>
               <span className="entry-year">{[e.cat, e.year].filter(Boolean).join(' · ')}</span>
             </div>
-            <h3>{e.title}</h3>
+            <h2>{e.title}</h2>
             <p className="who">{e.who}</p>
             <p>{e.body}</p>
             <p className="use"><b>In this app: </b>{e.use}</p>

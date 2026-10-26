@@ -57,7 +57,7 @@ export function SavedTab() {
     }
   }
   return (
-    <section className="panel" id="tab-saved" role="tabpanel">
+    <section className="panel" id="tab-saved">
       <div className="saved-head">
         <h1 className="display">Saved palettes</h1>
         <div className="saved-tools">
@@ -65,7 +65,7 @@ export function SavedTab() {
             <span>Search</span>
             <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
           </label>
-          <button className="btn ghost" onClick={backup} disabled={!saved.length}>Back up all</button>
+          <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
           <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
             onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />

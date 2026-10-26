@@ -171,7 +171,7 @@ export function ImageTab() {
   const ready = extraction && extraction.key === extractKey
 
   return (
-    <section className="panel" id="tab-image" role="tabpanel">
+    <section className="panel" id="tab-image">
       <div className="image-grid">
         <div className="image-stage">
           {image && (
@@ -221,7 +221,7 @@ export function ImageTab() {
                 <button className="sw" style={{ background: hex }} title={'Copy ' + hex} onClick={() => copy(hex, hex)} />
                 <span className="mono">{hex}</span>
                 <div className="row">
-                  <button className="btn tiny ghost" title="Show harmony schemes for this color" onClick={() => set({ base: hex, tab: 'harmony' })}>Match</button>
+                  <button className="btn tiny ghost" title="Show harmony schemes for this color" onClick={() => set({ base: hex, tab: 'harmony' })}>Find matches</button>
                   <button className="btn tiny ghost" aria-label={'Remove ' + hex} onClick={() => setPicked(l => l.filter(h => h !== hex))}>×</button>
                 </div>
               </div>
@@ -247,9 +247,9 @@ export function ImageTab() {
               <PaletteCard title={`Colors from ${where} that work together`} name={region ? 'From image area' : 'From image'}
                 blurb="Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area."
                 pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
-                actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Re-extract</button>} />
+                actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Extract again</button>} />
               <div className="card">
-                <h3 className="card-title">Most common colors</h3>
+                <h2 className="card-title">Most common colors</h2>
                 <div className="share-list">
                   {extraction.dominant.map(c => (
                     <div className="share-row" key={c.hex}>

@@ -61,11 +61,21 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
   }
   return (
     <div className="wheel-wrap">
-      <canvas id="wheel" ref={ref} width={560} height={560} aria-label="Color wheel. Drag the ring to change hue."
+      <canvas id="wheel" ref={ref} width={560} height={560} tabIndex={0} role="slider"
+        aria-label="Hue of the base color" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(Theory.wheelAngle(base, model)) % 360}
+        aria-valuetext={`${Color.describe(base)}, ${Math.round(Theory.wheelAngle(base, model)) % 360} degrees`}
+        // Keyboard: arrow keys turn the wheel 5 degrees, 15 with Shift (guide §16: everything works by keyboard).
+        onKeyDown={e => {
+          const step = e.shiftKey ? 15 : 5
+          const d = ({ ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step } as Record<string, number>)[e.key]
+          if (d === undefined) return
+          e.preventDefault()
+          onHue(Color.mod(Theory.wheelAngle(base, model) + d, 360))
+        }}
         onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onHue(angleAt(e)) }}
         onPointerMove={e => { if (dragging.current) onHue(angleAt(e)) }}
         onPointerUp={() => { dragging.current = false }} />
-      <p className="wheel-caption">{schemeName} · {Theory.MODELS[model]}. Drag the ring to change hue.</p>
+      <p className="wheel-caption">{schemeName} · {Theory.MODELS[model]}. Drag the ring, or use the arrow keys, to change hue.</p>
     </div>
   )
 }
@@ -109,7 +119,7 @@ export function HarmonyTab() {
   const name = Color.describe(base)
 
   return (
-    <section className="panel" id="tab-harmony" role="tabpanel">
+    <section className="panel" id="tab-harmony">
       <aside className="base">
         <label className="base-chip" style={{ background: base, color: Color.bestText(base) }}>
           <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />

@@ -1,0 +1,191 @@
+/* Color math: sRGB, HSL, OKLab/OKLCH, CIELAB, WCAG contrast, CVD simulation.
+   Plain script (no modules) so index.html works when opened straight from disk. */
+(function (global) {
+  'use strict';
+
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+  const mod = (a, n) => ((a % n) + n) % n;
+  const DEG = Math.PI / 180;
+
+  // ---------- sRGB <-> hex ----------
+  function hexToRgb(hex) {
+    let h = String(hex).trim().replace(/^#/, '');
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    const n = parseInt(h, 16);
+    return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
+  }
+  function rgbToHex({ r, g, b }) {
+    const to = v => Math.round(clamp(v) * 255).toString(16).padStart(2, '0');
+    return ('#' + to(r) + to(g) + to(b)).toUpperCase();
+  }
+  function normalizeHex(hex) {
+    const rgb = hexToRgb(hex);
+    return rgb ? rgbToHex(rgb) : null;
+  }
+
+  const toLinear = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const fromLinear = c => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+
+  // ---------- HSL ----------
+  function rgbToHsl({ r, g, b }) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h, s, l };
+  }
+  function hslToRgb({ h, s, l }) {
+    h = mod(h, 360);
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) [r, g, b] = [c, x, 0];
+    else if (h < 120) [r, g, b] = [x, c, 0];
+    else if (h < 180) [r, g, b] = [0, c, x];
+    else if (h < 240) [r, g, b] = [0, x, c];
+    else if (h < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    return { r: r + m, g: g + m, b: b + m };
+  }
+
+  // ---------- OKLab / OKLCH (Björn Ottosson, 2020) ----------
+  function rgbToOklab({ r, g, b }) {
+    r = toLinear(r); g = toLinear(g); b = toLinear(b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return {
+      L: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+    };
+  }
+  // Returns unclamped sRGB (may be out of gamut).
+  function oklabToRgbRaw({ L, a, b }) {
+    const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3);
+    return {
+      r: fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+      g: fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+      b: fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
+    };
+  }
+  function rgbToOklch(rgb) {
+    const { L, a, b } = rgbToOklab(rgb);
+    const C = Math.hypot(a, b);
+    return { L, C, H: C < 1e-4 ? 0 : mod(Math.atan2(b, a) / DEG, 360) };
+  }
+  function oklchToRgbRaw({ L, C, H }) {
+    return oklabToRgbRaw({ L, a: C * Math.cos(H * DEG), b: C * Math.sin(H * DEG) });
+  }
+  const inGamut = ({ r, g, b }, e = 1e-4) => r >= -e && r <= 1 + e && g >= -e && g <= 1 + e && b >= -e && b <= 1 + e;
+
+  // Gamut map by reducing chroma at constant L and H (keeps perceived lightness and hue).
+  function oklchToHex(L, C, H) {
+    L = clamp(L, 0, 1);
+    let rgb = oklchToRgbRaw({ L, C, H });
+    if (!inGamut(rgb)) {
+      let lo = 0, hi = C;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        if (inGamut(oklchToRgbRaw({ L, C: mid, H }))) lo = mid; else hi = mid;
+      }
+      rgb = oklchToRgbRaw({ L, C: lo, H });
+    }
+    return rgbToHex(rgb);
+  }
+  const hexToOklch = hex => rgbToOklch(hexToRgb(hex));
+
+  // ---------- CIELAB (D65) ----------
+  function rgbToLab(rgb) {
+    const r = toLinear(rgb.r), g = toLinear(rgb.g), b = toLinear(rgb.b);
+    const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
+    const Y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
+    const Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
+    const f = t => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+    const fx = f(X), fy = f(Y), fz = f(Z);
+    return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
+  }
+  function hexToLch(hex) {
+    const { L, a, b } = rgbToLab(hexToRgb(hex));
+    return { L, C: Math.hypot(a, b), h: mod(Math.atan2(b, a) / DEG, 360), a, b };
+  }
+
+  // ---------- WCAG 2.x contrast ----------
+  function luminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  }
+  function contrast(hexA, hexB) {
+    const a = luminance(hexA), b = luminance(hexB);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+  function wcagLevel(ratio, large = false) {
+    if (large) return ratio >= 4.5 ? 'AAA' : ratio >= 3 ? 'AA' : 'Fail';
+    return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Fail';
+  }
+  // Pick whichever of the candidates reads best on the background.
+  function bestText(bg, candidates = ['#FFFFFF', '#111111']) {
+    return candidates.reduce((best, c) => (contrast(bg, c) > contrast(bg, best) ? c : best));
+  }
+
+  // ---------- Color-vision deficiency simulation ----------
+  // Machado, Oliveira & Fernandes (2009), severity 1.0, applied in linear RGB.
+  const CVD = {
+    protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+    tritanopia: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+  };
+  function simulateCvd(hex, type) {
+    if (!type || type === 'none') return hex;
+    const { r, g, b } = hexToRgb(hex);
+    const lin = [toLinear(r), toLinear(g), toLinear(b)];
+    if (type === 'achromatopsia') {
+      const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      const v = fromLinear(y);
+      return rgbToHex({ r: v, g: v, b: v });
+    }
+    const M = CVD[type];
+    const out = M.map(row => fromLinear(clamp(row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])));
+    return rgbToHex({ r: out[0], g: out[1], b: out[2] });
+  }
+
+  // ---------- Plain-language names ----------
+  function describe(hex) {
+    const { L, C, H } = hexToOklch(hex);
+    let tone = '';
+    if (L > 0.9) tone = 'pale ';
+    else if (L > 0.75) tone = 'light ';
+    else if (L < 0.3) tone = 'deep ';
+    else if (L < 0.45) tone = 'dark ';
+    if (C < 0.025) {
+      if (L > 0.96) return 'white';
+      if (L < 0.2) return 'near black';
+      return tone + 'gray';
+    }
+    const muted = C < 0.07 ? 'muted ' : C > 0.18 ? 'vivid ' : '';
+    const names = [[15, 'pink'], [45, 'red'], [70, 'orange'], [95, 'amber'], [115, 'yellow'], [135, 'lime'], [165, 'green'],
+      [200, 'teal'], [230, 'cyan'], [275, 'blue'], [300, 'indigo'], [330, 'violet'], [355, 'magenta'], [361, 'pink']];
+    let name = names.find(([max]) => H < max)[1];
+    if ((name === 'orange' || name === 'amber') && L < 0.5) name = 'brown';
+    return (tone + muted + name).trim();
+  }
+
+  global.Color = {
+    clamp, mod, hexToRgb, rgbToHex, normalizeHex, rgbToHsl, hslToRgb,
+    rgbToOklab, rgbToOklch, oklchToHex, hexToOklch, rgbToLab, hexToLch,
+    luminance, contrast, wcagLevel, bestText, simulateCvd, describe,
+    hslToHex: hsl => rgbToHex(hslToRgb(hsl)),
+    hexToHsl: hex => rgbToHsl(hexToRgb(hex)),
+  };
+})(window);

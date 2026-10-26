@@ -253,8 +253,43 @@
     return bestText(fill, [roles.text, roles.bg, '#FFFFFF', '#111111']);
   }
 
+  // ---------- Tint & shade scales ----------
+  // The 50–950 ladder design systems use. Lightness targets follow the curve of Tailwind's
+  // default palette in OKLCH; chroma tapers toward white and black. The step nearest the
+  // source color is replaced by the source itself, so the brand color is always in the scale.
+  const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+  const SCALE_L = [0.975, 0.945, 0.89, 0.815, 0.72, 0.63, 0.54, 0.46, 0.39, 0.33, 0.25];
+  function scale(hex) {
+    const { L, C, H } = hexToOklch(hex);
+    const nearest = SCALE_L.reduce((bi, l, i) => (Math.abs(l - L) < Math.abs(SCALE_L[bi] - L) ? i : bi), 0);
+    return SCALE_STEPS.map((step, i) => {
+      if (i === nearest) return { step, hex, source: true };
+      const l = SCALE_L[i];
+      const taper = 1 - Math.pow(Math.abs(l - 0.6) / 0.42, 2.2) * 0.75;
+      return { step, hex: oklchToHex(l, Math.max(0, C * Math.max(0.12, taper)), H), source: false };
+    });
+  }
+
+  // ---------- Contrast fixing ----------
+  // Smallest change in OKLCH lightness (hue and chroma held) that makes `passes` true.
+  // Tries both directions in small steps and returns the closer success, or null.
+  function nudgeToPass(hex, passes, maxShift = 0.7) {
+    if (passes(hex)) return hex;
+    const { L, C, H } = hexToOklch(hex);
+    for (let d = 0.005; d <= maxShift; d += 0.005) {
+      for (const sign of [1, -1]) {
+        const l = L + sign * d;
+        if (l < 0 || l > 1) continue;
+        const cand = oklchToHex(l, C, H);
+        if (passes(cand)) return cand;
+      }
+    }
+    return null;
+  }
+
   global.Theory = {
     SCHEMES, MODELS, rybToHue, hueToRyb, rotate, buildScheme, wheelAngle,
     ouLuo, harmony, harmonyLabel, proportions, pad, uiPalette, onColor, contrast,
+    SCALE_STEPS, scale, nudgeToPass,
   };
 })(window);

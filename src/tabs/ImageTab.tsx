@@ -12,6 +12,14 @@ type View = 'color' | 'value' | 'notan3' | 'notan5' | 'temp'
 interface Region { x: number; y: number; w: number; h: number }
 interface Extraction { key: string; pal: Pal; dominant: ImageTools.ExtractedColor[] }
 
+const PALETTE_MOODS: [ImageTools.PaletteMood, string][] = [['balanced', 'Balanced'], ['bright', 'Bright'], ['muted', 'Muted'], ['deep', 'Deep'], ['dark', 'Dark']]
+const MOOD_BLURBS: Record<ImageTools.PaletteMood, string> = {
+  balanced: 'Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area.',
+  bright: 'The most saturated, lighter colors in the image that still work together.',
+  muted: 'The quiet, low-saturation colors in the image: good for backgrounds and calm palettes.',
+  deep: 'Rich mid-to-dark colors with real saturation, like jewel tones and shadows with color in them.',
+  dark: 'The darkest colors in the image, for moody palettes and dark-mode backgrounds.',
+}
 const VIEWS: { id: View; label: string; title?: string }[] = [
   { id: 'color', label: 'Color' },
   { id: 'value', label: 'Value', title: 'Grayscale by luminance' },
@@ -41,6 +49,7 @@ export function ImageTab() {
   const [picked, setPicked] = useState<Hex[]>([])
   const [over, setOver] = useState(false)
   const [extractNonce, setExtractNonce] = useState(0)
+  const [mood, setMood] = useState<ImageTools.PaletteMood>('balanced')
   const [extraction, setExtraction] = useState<Extraction | null>(null)
   const press = useRef<{ start: { x: number; y: number }; cx: number; cy: number; dragging: boolean } | null>(null)
 
@@ -83,16 +92,16 @@ export function ImageTab() {
   }, [image, study])
 
   // Extract (whole image or region). Deferred a tick so the "Extracting…" state paints.
-  const extractKey = `${imageId}|${region ? `${region.x},${region.y},${region.w},${region.h}` : 'all'}|${extractNonce}`
+  const extractKey = `${imageId}|${region ? `${region.x},${region.y},${region.w},${region.h}` : 'all'}|${extractNonce}|${mood}`
   useEffect(() => {
     if (!image) return
     const t = setTimeout(() => {
       const data = region ? ImageTools.cropData(image, region) : image
-      const { dominant, harmonious } = ImageTools.extract(data, 10)
+      const { dominant, harmonious } = ImageTools.extract(data, 10, mood)
       setExtraction({ key: extractKey, pal: newPal(harmonious.map(c => c.hex)), dominant })
     }, 20)
     return () => clearTimeout(t)
-  }, [extractKey, image, region])
+  }, [extractKey, image, region, mood])
 
   const pixelAt = (e: React.PointerEvent) => {
     const cv = canvasRef.current!, r = cv.getBoundingClientRect()
@@ -244,8 +253,15 @@ export function ImageTab() {
                   <button className="btn tiny ghost" onClick={() => { setRegion(null); setBox(null) }}>Use whole image</button>
                 </div>
               )}
-              <PaletteCard title={`Colors from ${where} that work together`} name={region ? 'From image area' : 'From image'}
-                blurb="Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area."
+              <div className="palette-moods">
+                <span className="label">Palette</span>
+                <div className="seg" role="group" aria-label="Palette mood">
+                  {PALETTE_MOODS.map(([id, label]) => <button key={id} data-mood={id} aria-pressed={mood === id} onClick={() => setMood(id)}>{label}</button>)}
+                </div>
+              </div>
+              <PaletteCard title={mood === 'balanced' ? `Colors from ${where} that work together` : `${PALETTE_MOODS.find(m => m[0] === mood)![1]} colors from ${where}`}
+                name={region ? 'From image area' : 'From image'}
+                blurb={MOOD_BLURBS[mood]}
                 pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
                 actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Extract again</button>} />
               <div className="card">

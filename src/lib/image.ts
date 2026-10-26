@@ -120,18 +120,40 @@ function harmoniousSubset(colors: ExtractedColor[], size = 5): ExtractedColor[] 
   return colors.slice(0, size);
 }
 
-export function extract(imageData: PixelData, k = 10): Extraction {
+// Palette moods for image extraction (the idea Adobe Color offers): the same image can give a
+// bright, muted, deep or dark set. Each mood keeps clusters that fit it, ranked by how well they
+// fit; if fewer than six fit, the best-ranked of the rest fill in so the result is never thin.
+export type PaletteMood = 'balanced' | 'bright' | 'muted' | 'deep' | 'dark';
+const MOOD_FIT: Record<Exclude<PaletteMood, 'balanced'>, { fits: (L: number, C: number) => boolean; rank: (L: number, C: number) => number }> = {
+  bright: { fits: (L, C) => C >= 0.09 && L >= 0.5, rank: (L, C) => C + (L >= 0.5 ? 0.05 : 0) },
+  muted: { fits: (L, C) => C <= 0.07 && L >= 0.3 && L <= 0.9, rank: (_L, C) => -C },
+  deep: { fits: (L, C) => C >= 0.05 && L >= 0.22 && L <= 0.6, rank: (L, C) => C * (1.2 - L) },
+  dark: { fits: L => L <= 0.42, rank: L => -L },
+};
+
+export function extract(imageData: PixelData, k = 10, mood: PaletteMood = 'balanced'): Extraction {
   const pts = samplePixels(imageData);
   const all = dedupe(kmeans(pts, k));
   // Vivid colors that cover little area (a red flower) still matter: add the most
   // saturated cluster from a finer pass if it isn't already represented.
   const fine = kmeans(pts, 18).filter(c => c.share > 0.004);
-  const vivid = fine.sort((a, b) => hexToOklch(b.hex).C - hexToOklch(a.hex).C)[0];
+  const vivid = fine.slice().sort((a, b) => hexToOklch(b.hex).C - hexToOklch(a.hex).C)[0];
   const pool = vivid ? dedupe([...all, { ...vivid, share: Math.min(vivid.share, 0.02) }]) : all;
-  return {
-    dominant: pool.slice().sort((a, b) => b.share - a.share),
-    harmonious: harmoniousSubset(pool.slice(0, 12), 5).slice().sort((a, b) => hexToOklch(b.hex).L - hexToOklch(a.hex).L),
-  };
+  const byLightness = (list: ExtractedColor[]) => list.slice().sort((a, b) => hexToOklch(b.hex).L - hexToOklch(a.hex).L);
+  let harmonious: ExtractedColor[];
+  if (mood === 'balanced') {
+    harmonious = harmoniousSubset(pool.slice(0, 12), 5);
+  } else {
+    const { fits, rank } = MOOD_FIT[mood];
+    const score = (c: ExtractedColor) => { const { L, C } = hexToOklch(c.hex); return rank(L, C); };
+    const candidates = dedupe([...fine, ...pool]).sort((a, b) => score(b) - score(a));
+    const fitting = candidates.filter(c => { const { L, C } = hexToOklch(c.hex); return fits(L, C); });
+    // Keep at least six candidates (the closest-ranked fill in) so the distinct-colors rule in
+    // harmoniousSubset still has enough to choose from; fewer gave two-color palettes.
+    const chosen = fitting.length >= 6 ? fitting : [...fitting, ...candidates.filter(c => !fitting.includes(c))].slice(0, 6);
+    harmonious = harmoniousSubset(chosen.slice(0, 10), 5);
+  }
+  return { dominant: pool.slice().sort((a, b) => b.share - a.share), harmonious: byLightness(harmonious) };
 }
 
 // ---------- Study views ----------

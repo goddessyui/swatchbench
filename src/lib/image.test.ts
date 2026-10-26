@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hexToRgb, rgbToOklab } from './color';
+import { hexToOklch, hexToRgb, rgbToOklab } from './color';
 import { cropData, extract, studyView } from './image';
 import type { PixelData } from './image';
 
@@ -56,5 +56,39 @@ describe('image', () => {
     const levels = new Set<number>();
     for (let i = 0; i < image.data.length; i += 4) levels.add(image.data[i]);
     for (const v of levels) expect([33, 128, 235]).toContain(v);
+  });
+});
+
+// Eight vertical bands: two vivid, two muted, two deep, two dark.
+function moodBands(w = 80, h = 40): PixelData {
+  const bands = [[230, 40, 50], [250, 190, 30], [150, 160, 165], [190, 180, 170], [30, 90, 110], [110, 40, 60], [20, 22, 30], [45, 30, 25]];
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = bands[Math.floor(x / (w / bands.length))];
+    data.set([c[0], c[1], c[2], 255], (y * w + x) * 4);
+  }
+  return { data, width: w, height: h };
+}
+
+describe('image palette moods', () => {
+  const img = moodBands();
+  const lc = (hex: string) => hexToOklch(hex);
+  it('bright picks saturated, light colors', () => {
+    const { harmonious } = extract(img, 10, 'bright');
+    expect(harmonious.length).toBeGreaterThanOrEqual(2);
+    expect(harmonious.some(c => near(c.hex, [230, 40, 50]) || near(c.hex, [250, 190, 30]))).toBe(true);
+  });
+  it('muted keeps chroma low', () => {
+    const { harmonious } = extract(img, 10, 'muted');
+    const fitting = harmonious.filter(c => lc(c.hex).C <= 0.07);
+    expect(fitting.length).toBeGreaterThanOrEqual(2);
+  });
+  it('dark keeps lightness low', () => {
+    const { harmonious } = extract(img, 10, 'dark');
+    expect(harmonious.filter(c => lc(c.hex).L <= 0.42).length).toBeGreaterThanOrEqual(2);
+  });
+  it('never returns an empty palette, even when nothing fits', () => {
+    const { harmonious } = extract(twoRegion(), 10, 'dark');
+    expect(harmonious.length).toBeGreaterThanOrEqual(2);
   });
 });

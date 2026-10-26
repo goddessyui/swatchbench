@@ -111,11 +111,15 @@
     const { L, C, H } = hexToOklch(hex);
     const dark = L < 0.6, c = Math.min(C, 0.06);
     const step = d => oklchToHex(Math.min(0.995, Math.max(0.08, L + d)), c, H);
-    const ink = dark ? ['#EDEDEC', '#C4C4C2', '#A2A2A0'] : ['#18181A', '#3E3E41', '#5E5E61'];
     const toward = dark ? 1 : L > 0.9 ? -1 : 1;
+    const surfaces = [hex, step(0.05 * toward), step(0.025 * toward)];
+    // Ink levels must clear their contrast target on every surface (ink 7, ink-2 6, ink-3 4.5);
+    // on mid-tone grounds that can force all three to near-black or near-white.
+    const ink = (start, target) => Theory.nudgeToPass(start, c2 => surfaces.every(s => contrast(c2, s) >= target)) || bestText(hex, ['#000000', '#FFFFFF']);
+    const inks = dark ? [ink('#EDEDEC', 7), ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)] : [ink('#18181A', 7), ink('#3E3E41', 6), ink('#5B5B5E', 4.5)];
     return {
-      '--ground': hex, '--panel': step(0.05 * toward), '--panel-2': step(0.025 * toward), '--rule': step(dark ? 0.12 : -0.16),
-      '--ink': ink[0], '--ink-2': ink[1], '--ink-3': ink[2], '--focus': ink[0],
+      '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--rule': step(dark ? 0.12 : -0.16),
+      '--ink': inks[0], '--ink-2': inks[1], '--ink-3': inks[2], '--focus': inks[0],
     };
   }
   function setGround(g, customHex) {
@@ -659,8 +663,9 @@
       { label: 'Button label on primary', fg: on(roles.primary), bg: roles.primary, large: false, role: 'primary', passes: fillPasses(4.5) },
       { label: 'Quote on secondary band', fg: on(roles.secondary), bg: roles.secondary, large: true, role: 'secondary', passes: fillPasses(3) },
       { label: 'Tag on accent', fg: on(roles.accent), bg: roles.accent, large: false, role: 'accent', passes: fillPasses(4.5) },
-      { label: 'Logo (primary) on background', fg: roles.primary, bg: roles.bg, large: true, role: 'primary', passes: c => contrast(c, roles.bg) >= 3 },
-      { label: 'Ghost-button border vs background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => contrast(c, roles.bg) >= 3 },
+      // Links in body text are body text, so they need the full 4.5:1 (guide §7).
+      { label: 'Links and logo (primary) on background', fg: roles.primary, bg: roles.bg, large: false, role: 'primary', passes: c => contrast(c, roles.bg) >= 4.5 },
+      { label: 'Outline-button border vs background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => contrast(c, roles.bg) >= 3 },
     ];
   }
   const checkFails = ck => contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5);

@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { contrast, hexToHsl, hexToOklch, hexToRgb, normalizeHex, oklchToHex, rgbToHex, simulateCvd, wcagLevel } from './color';
+
+describe('color', () => {
+  it('round-trips hex and rgb', () => {
+    for (const hex of ['#000000', '#FFFFFF', '#2F6FB0', '#E59A3A', '#7FA7D6']) {
+      expect(rgbToHex(hexToRgb(hex)!)).toBe(hex);
+    }
+  });
+
+  it('normalizes short, lowercase and unprefixed hex, and rejects junk', () => {
+    expect(normalizeHex('#abc')).toBe('#AABBCC');
+    expect(normalizeHex('2f6fb0')).toBe('#2F6FB0');
+    expect(normalizeHex('nope')).toBeNull();
+    expect(normalizeHex('#12345')).toBeNull();
+  });
+
+  it('round-trips OKLCH for an in-gamut color', () => {
+    const { L, C, H } = hexToOklch('#2F6FB0');
+    expect(oklchToHex(L, C, H)).toBe('#2F6FB0');
+  });
+
+  it('gamut-maps out-of-range chroma to a valid color at the same lightness', () => {
+    const hex = oklchToHex(0.7, 0.5, 145);
+    expect(hex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(hexToOklch(hex).L).toBeCloseTo(0.7, 2);
+  });
+
+  it('computes WCAG contrast', () => {
+    expect(contrast('#FFFFFF', '#000000')).toBe(21);
+    expect(contrast('#777777', '#777777')).toBe(1);
+    expect(wcagLevel(4.5)).toBe('AA');
+    expect(wcagLevel(3.2)).toBe('AA large');
+    expect(wcagLevel(3.2, true)).toBe('AA');
+    expect(wcagLevel(2)).toBe('Fail');
+  });
+
+  it('simulates achromatopsia as gray and leaves "none" untouched', () => {
+    const g = hexToRgb(simulateCvd('#C2272D', 'achromatopsia'))!;
+    expect(g.r).toBe(g.g);
+    expect(g.g).toBe(g.b);
+    expect(simulateCvd('#C2272D', 'none')).toBe('#C2272D');
+  });
+
+  it('reads HSL hue', () => {
+    expect(hexToHsl('#FF0000').h).toBe(0);
+    expect(hexToHsl('#0000FF').h).toBe(240);
+  });
+});

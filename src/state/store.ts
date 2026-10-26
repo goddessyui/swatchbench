@@ -1,0 +1,147 @@
+/* App state in one zustand store. Long-lived preferences and saved palettes persist to
+   localStorage; everything else lives for the session. Undo is a stack of closures that each
+   restore what one action changed. */
+import { create } from 'zustand'
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
+import type { Hex } from '../lib/color'
+import type { ModelId, SchemeId } from '../lib/theory'
+import type { MoodId } from '../lib/moods'
+
+export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
+export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
+export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
+export type LayoutId = 'website' | 'shop' | 'portfolio' | 'app' | 'social'
+export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
+export type RoleKey = 'bg' | 'surface' | 'text' | 'muted' | 'primary' | 'secondary' | 'accent'
+
+/** A palette being worked on: colors plus which ones are locked against rerolls. */
+export interface Pal {
+  colors: Hex[]
+  locked: boolean[]
+  edited: boolean
+  scheme?: string
+}
+export const newPal = (colors: Hex[], scheme?: string): Pal => ({ colors: [...colors], locked: colors.map(() => false), edited: false, scheme })
+export const clonePal = (p: Pal): Pal => ({ ...p, colors: [...p.colors], locked: [...p.locked] })
+
+export interface SavedPalette {
+  id: number
+  name: string
+  tags: string[]
+  colors: Hex[]
+  at: string
+}
+
+export interface PreviewState {
+  colors: Hex[]
+  theme: 'light' | 'dark'
+  cvd: CvdId
+  overrides: Partial<Record<RoleKey, Hex>>
+  layout: LayoutId
+}
+
+export interface ToastAction { label: string; run: () => void }
+export interface Toast { id: number; msg: string; hex?: Hex; action?: ToastAction }
+interface UndoStep { label: string; restore: () => void }
+
+interface State {
+  tab: TabId
+  base: Hex
+  model: ModelId
+  vary: boolean
+  sort: 'classic' | 'harmony'
+  focusScheme: SchemeId
+  ground: GroundId
+  groundCustom: Hex
+  mood: MoodId
+  seed: number
+  anchor: boolean
+  moodPals: Pal[] | null
+  preview: PreviewState
+  saved: SavedPalette[]
+  toast: Toast | null
+  undoStack: UndoStep[]
+  exportDialog: { colors: Hex[]; name: string } | null
+  scalesDialog: { colors: Hex[]; names: string[] } | null
+  sheetOpen: boolean
+
+  set: (patch: Partial<State>) => void
+  setPreview: (patch: Partial<PreviewState>) => void
+  showToast: (msg: string, hex?: Hex, action?: ToastAction) => void
+  pushUndo: (label: string, restore: () => void) => void
+  undo: () => void
+  savePalette: (colors: Hex[], name: string) => void
+  updateSaved: (id: number, patch: Partial<SavedPalette>) => void
+  deleteSaved: (id: number) => void
+  openPreview: (colors: Hex[]) => void
+}
+
+// localStorage can throw (private windows, blocked storage); fall back to memory.
+const memory = new Map<string, string>()
+const safeStorage: StateStorage = {
+  getItem: k => { try { return localStorage.getItem(k) } catch { return memory.get(k) ?? null } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v) } catch { memory.set(k, v) } },
+  removeItem: k => { try { localStorage.removeItem(k) } catch { memory.delete(k) } },
+}
+
+export const useStore = create<State>()(persist((set, get) => ({
+  tab: 'harmony',
+  base: '#2F6FB0',
+  model: 'ryb',
+  vary: true,
+  sort: 'classic',
+  focusScheme: 'complementary',
+  ground: 'light',
+  groundCustom: '#F3EAD8',
+  mood: 'calm',
+  seed: 1,
+  anchor: false,
+  moodPals: null,
+  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', cvd: 'none', overrides: {}, layout: 'website' },
+  saved: [],
+  toast: null,
+  undoStack: [],
+  exportDialog: null,
+  scalesDialog: null,
+  sheetOpen: false,
+
+  set: patch => set(patch),
+  setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
+  showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
+  pushUndo: (label, restore) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore }] })),
+  undo: () => {
+    const stack = get().undoStack
+    const step = stack[stack.length - 1]
+    if (!step) { get().showToast('Nothing to undo'); return }
+    set({ undoStack: stack.slice(0, -1) })
+    step.restore()
+    get().showToast('Undid ' + step.label)
+  },
+  savePalette: (colors, name) => {
+    const key = colors.join(',')
+    if (get().saved.some(s => s.colors.join(',') === key)) { get().showToast('Already saved'); return }
+    set(s => ({ saved: [{ id: Date.now(), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() }, ...s.saved] }))
+    get().showToast('Saved to Saved palettes', colors[0])
+  },
+  updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
+  deleteSaved: id => {
+    const s = get(), index = s.saved.findIndex(p => p.id === id)
+    if (index < 0) return
+    const removed = s.saved[index]
+    set({ saved: s.saved.filter(p => p.id !== id) })
+    get().pushUndo('delete of ' + removed.name, () => set(st => {
+      const saved = [...st.saved]
+      saved.splice(index, 0, removed)
+      return { saved }
+    }))
+    get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
+  },
+  openPreview: colors => set(s => ({ tab: 'preview', preview: { ...s.preview, colors: [...new Set(colors)].slice(0, 6), overrides: {} } })),
+}), {
+  name: 'swatchbench:v2',
+  storage: createJSONStorage(() => safeStorage),
+  partialize: s => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, saved: s.saved }),
+}))
+
+/** Shorthand for the common toast-with-undo after an undoable action. */
+export const undoAction = (): ToastAction => ({ label: 'Undo', run: () => useStore.getState().undo() })

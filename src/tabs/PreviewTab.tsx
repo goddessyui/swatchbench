@@ -1,0 +1,169 @@
+import { useRef } from 'react'
+import * as Color from '../lib/color'
+import * as Theory from '../lib/theory'
+import type { Hex } from '../lib/color'
+import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
+import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck } from '../state/helpers'
+import { ColorInput } from '../components/ColorInput'
+import { PreviewLayouts } from '../components/PreviewLayouts'
+
+const ROLES: [RoleKey, string][] = [
+  ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
+  ['primary', 'Primary'], ['secondary', 'Secondary'], ['accent', 'Accent'],
+]
+const LAYOUTS: [LayoutId, string][] = [['website', 'Website'], ['shop', 'Shop'], ['portfolio', 'Portfolio'], ['app', 'Phone app'], ['social', 'Social post']]
+const CVDS: [CvdId, string][] = [
+  ['none', 'Typical vision'], ['protanopia', 'Protanopia (no red cones)'], ['deuteranopia', 'Deuteranopia (no green cones)'],
+  ['tritanopia', 'Tritanopia (no blue cones)'], ['achromatopsia', 'Achromatopsia (no color)'],
+]
+
+export function PreviewTab() {
+  const p = useStore(s => s.preview)
+  const { set, setPreview, pushUndo, showToast, savePalette } = useStore.getState()
+  const roles = currentRoles(p)
+  const sim = (h: Hex) => Color.simulateCvd(h, p.cvd)
+
+  // Every edit goes through here so it can be undone.
+  const edit = (label: string, next: PreviewState) => {
+    const before = useStore.getState().preview
+    pushUndo(label, () => useStore.setState({ preview: before }))
+    useStore.setState({ preview: next })
+  }
+  // Live dragging in a color picker updates without undo; the first draft records one step.
+  const draftStart = useRef<PreviewState | null>(null)
+  const draftColor = (i: number, hex: Hex) => {
+    const cur = useStore.getState().preview
+    if (!draftStart.current) {
+      const before = cur
+      draftStart.current = before
+      pushUndo('color change', () => useStore.setState({ preview: before }))
+    }
+    const old = cur.colors[i]
+    const overrides = Object.fromEntries(Object.entries(cur.overrides).map(([k, v]) => [k, v === old ? hex : v]))
+    setPreview({ colors: cur.colors.map((c, k) => (k === i ? hex : c)), overrides })
+  }
+
+  const vars: Record<string, Hex> = {
+    bg: roles.bg, surface: roles.surface, text: roles.text, muted: roles.muted,
+    primary: roles.primary, secondary: roles.secondary, accent: roles.accent,
+    'on-primary': Theory.onColor(roles.primary, roles), 'on-secondary': Theory.onColor(roles.secondary, roles), 'on-accent': Theory.onColor(roles.accent, roles),
+  }
+  const siteStyle = Object.fromEntries(Object.entries(vars).map(([k, v]) => ['--s-' + k, sim(v)])) as React.CSSProperties
+  const checks = contrastChecks(roles)
+  const anyFail = checks.some(checkFails)
+  const auto = Theory.uiPalette(p.colors, { dark: p.theme === 'dark' })
+  const parts: [Hex, number][] = [[roles.bg, 60], [roles.surface, 18], [roles.secondary, 12], [roles.primary, 7], [roles.accent, 3]]
+  const prop = Theory.proportions(p.colors)
+
+  const runFixAll = () => {
+    const next = fixAll(p)
+    edit('contrast fixes', next)
+    const left = contrastChecks(currentRoles(next)).filter(checkFails).length
+    showToast(left ? `Fixed what was possible; ${left} pair${left > 1 ? 's' : ''} still need a different color` : 'All pairs pass', undefined, undoAction())
+  }
+
+  return (
+    <section className="panel" id="tab-preview" role="tabpanel">
+      <div className="preview-controls">
+        <div className="pv-palette">
+          {p.colors.map((hex, i) => (
+            <label key={i} className="pv-swatch" style={{ background: hex }} title={hex + ' — click to change'}>
+              <ColorInput value={hex} label={'Change color ' + (i + 1)}
+                onDraft={h => draftColor(i, h)} onCommit={h => { draftColor(i, h); draftStart.current = null }} />
+              {p.colors.length > 2 && (
+                <button aria-label={'Remove ' + hex} onClick={e => { e.preventDefault(); edit('removing ' + hex, { ...p, colors: p.colors.filter((_, k) => k !== i), overrides: {} }) }}>×</button>
+              )}
+            </label>
+          ))}
+          {p.colors.length < 6 && (
+            <button className="pv-add" title="Add a color" aria-label="Add a color"
+              onClick={() => edit('adding a color', { ...p, colors: [...p.colors, Theory.rotate(p.colors[0], 180, 'ryb')] })}>+</button>
+          )}
+        </div>
+        <div className="pv-opts">
+          <div className="seg" id="layoutSeg" role="group" aria-label="Layout">
+            {LAYOUTS.map(([id, label]) => <button key={id} data-layout={id} aria-pressed={p.layout === id} onClick={() => setPreview({ layout: id })}>{label}</button>)}
+          </div>
+          <div className="seg" role="group" aria-label="Theme">
+            {(['light', 'dark'] as const).map(t => (
+              <button key={t} data-theme={t} aria-pressed={p.theme === t}
+                onClick={() => { if (p.theme !== t) edit('theme switch', { ...p, theme: t, overrides: {} }) }}>{t === 'light' ? 'Light' : 'Dark'}</button>
+            ))}
+          </div>
+          <label className="field inline">
+            <span>Simulate</span>
+            <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
+              {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+          <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview')}>Save palette</button>
+          <button className="btn ghost" id="pvScales" onClick={() => {
+            const brand = ([['primary', roles.primary], ['secondary', roles.secondary], ['accent', roles.accent]] as const)
+              .filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i)
+            set({ scalesDialog: { colors: brand.map(b => b[1]), names: brand.map(b => b[0]) } })
+          }}>Tints &amp; shades</button>
+          <button className="btn ghost" id="pvSheet" onClick={() => set({ sheetOpen: true })}>Brand sheet</button>
+          <button className="btn ghost" id="pvShare" onClick={() => copyShareLink(p.colors)}>Copy link</button>
+        </div>
+      </div>
+
+      <div className="roles">
+        {ROLES.map(([key, label]) => {
+          const options = [...new Set([...p.colors, auto[key], roles[key]])]
+          return (
+            <label className="role" key={key}>
+              <i style={{ background: roles[key] }} />{label}
+              <select aria-label={label + ' color'} value={roles[key]}
+                onChange={e => edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: e.target.value } })}>
+                {options.map(h => <option key={h} value={h}>{h}</option>)}
+              </select>
+            </label>
+          )
+        })}
+      </div>
+
+      <div className="preview-grid">
+        <div className="site" id="site" data-layout={p.layout} style={siteStyle}>
+          <PreviewLayouts />
+        </div>
+        <div className="report">
+          <div className="report-head">
+            <h3 className="label">Contrast check</h3>
+            {anyFail && <button className="btn tiny" id="fixAll" onClick={runFixAll}>Fix all</button>}
+          </div>
+          <table className="contrast mono" id="contrastTable">
+            <tbody>
+              {checks.map(ck => {
+                const ratio = Color.contrast(ck.fg, ck.bg), lvl = Color.wcagLevel(ratio, ck.large)
+                return (
+                  <tr key={ck.label}>
+                    <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
+                    <td><span className="pair" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
+                    <td>{ratio.toFixed(2)}:1</td>
+                    <td>
+                      {checkFails(ck) ? (
+                        <button className="btn fix" title={`Adjust the ${ck.role} color's lightness just enough to pass`} onClick={() => {
+                          const next = fixCheck(p, ck)
+                          if (!next) { showToast(`No lightness change fixes this. Try a different color for ${ck.role}.`); return }
+                          edit('contrast fix', next)
+                          showToast('Fixed ' + ck.label.toLowerCase(), currentRoles(next)[ck.role], undoAction())
+                        }}>Fix</button>
+                      ) : <span className="badge">{lvl}</span>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
+          <h3 className="label">Balance</h3>
+          <div className="balance">{parts.map(([c, w], i) => <i key={i} style={{ background: sim(c), width: w + '%' }} title={`${c} · ${w}%`} />)}</div>
+          <p className="hint">
+            Roughly 60% neutral background, 30% secondary surfaces, 10% primary and accent. Itten's proportions for your raw colors:{' '}
+            {p.colors.map((c, i) => `${c} ${Math.round(prop[i] * 100)}%`).join(', ')}.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}

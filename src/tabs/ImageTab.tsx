@@ -1,0 +1,271 @@
+/* Image tab. The visible canvas shows the current study view; picking and extraction always
+   read the untouched original from an offscreen source canvas. */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as Color from '../lib/color'
+import * as ImageTools from '../lib/image'
+import type { Hex } from '../lib/color'
+import { useStore, newPal, type Pal } from '../state/store'
+import { copy } from '../state/helpers'
+import { PaletteCard } from '../components/PaletteCard'
+
+type View = 'color' | 'value' | 'notan3' | 'notan5' | 'temp'
+interface Region { x: number; y: number; w: number; h: number }
+interface Extraction { key: string; pal: Pal; dominant: ImageTools.ExtractedColor[] }
+
+const VIEWS: { id: View; label: string; title?: string }[] = [
+  { id: 'color', label: 'Color' },
+  { id: 'value', label: 'Value', title: 'Grayscale by luminance' },
+  { id: 'notan3', label: '3 values', title: 'Three value bands: dark, mid, light' },
+  { id: 'notan5', label: '5 values', title: 'Five value bands' },
+  { id: 'temp', label: 'Warm/cool', title: 'Warm areas orange, cool areas blue' },
+]
+const VIEW_NOTES: Record<Exclude<View, 'color' | 'temp'>, string> = {
+  value: 'Value view: color removed, lightness kept. If the image still reads clearly in gray, the values are doing their job.',
+  notan3: 'Three values (notan): dark, mid and light. Strong images usually read even at this level.',
+  notan5: "Five values: a classic painter's value study. Look for a clear light, mid and dark pattern.",
+}
+
+export function ImageTab() {
+  const { set, showToast, openPreview } = useStore.getState()
+  const dropRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const loupeRef = useRef<HTMLCanvasElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const src = useMemo(() => document.createElement('canvas'), [])
+  const [image, setImage] = useState<ImageData | null>(null)
+  const [imageId, setImageId] = useState(0)
+  const [view, setView] = useState<View>('color')
+  const [region, setRegion] = useState<Region | null>(null)
+  const [box, setBox] = useState<React.CSSProperties | null>(null)
+  const [loupe, setLoupe] = useState<{ left: number; top: number; hex: Hex } | null>(null)
+  const [picked, setPicked] = useState<Hex[]>([])
+  const [over, setOver] = useState(false)
+  const [extractNonce, setExtractNonce] = useState(0)
+  const [extraction, setExtraction] = useState<Extraction | null>(null)
+  const press = useRef<{ start: { x: number; y: number }; cx: number; cy: number; dragging: boolean } | null>(null)
+
+  const loadFile = (file?: File | null) => {
+    if (!file || !file.type.startsWith('image/')) { showToast("That file isn't an image. Try a PNG, JPG, WebP or GIF."); return }
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const s = Math.min(1, 1400 / Math.max(img.width, img.height))
+      src.width = Math.round(img.width * s); src.height = Math.round(img.height * s)
+      const sctx = src.getContext('2d', { willReadFrequently: true })!
+      sctx.drawImage(img, 0, 0, src.width, src.height)
+      URL.revokeObjectURL(url)
+      setRegion(null); setBox(null)
+      setImage(sctx.getImageData(0, 0, src.width, src.height))
+      setImageId(n => n + 1)
+    }
+    img.onerror = () => { showToast("That image couldn't be read. Try another file."); URL.revokeObjectURL(url) }
+    img.src = url
+  }
+
+  // Paste an image from anywhere in the app.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const item = [...(e.clipboardData?.items ?? [])].find(i => i.type.startsWith('image/'))
+      if (item) { useStore.getState().set({ tab: 'image' }); loadFile(item.getAsFile()) }
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  })
+
+  // Compute the current study view, then draw it.
+  const study = useMemo(() => (image && view !== 'color' ? ImageTools.studyView(image, view) : null), [image, view])
+  const counts = study?.counts ?? null
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!cv || !image) return
+    cv.width = image.width; cv.height = image.height
+    cv.getContext('2d')!.putImageData((study?.image as ImageData | undefined) ?? image, 0, 0)
+  }, [image, study])
+
+  // Extract (whole image or region). Deferred a tick so the "Extracting…" state paints.
+  const extractKey = `${imageId}|${region ? `${region.x},${region.y},${region.w},${region.h}` : 'all'}|${extractNonce}`
+  useEffect(() => {
+    if (!image) return
+    const t = setTimeout(() => {
+      const data = region ? ImageTools.cropData(image, region) : image
+      const { dominant, harmonious } = ImageTools.extract(data, 10)
+      setExtraction({ key: extractKey, pal: newPal(harmonious.map(c => c.hex)), dominant })
+    }, 20)
+    return () => clearTimeout(t)
+  }, [extractKey, image, region])
+
+  const pixelAt = (e: React.PointerEvent) => {
+    const cv = canvasRef.current!, r = cv.getBoundingClientRect()
+    const x = Math.floor((e.clientX - r.left) * cv.width / r.width), y = Math.floor((e.clientY - r.top) * cv.height / r.height)
+    return { x: Math.max(0, Math.min(cv.width - 1, x)), y: Math.max(0, Math.min(cv.height - 1, y)) }
+  }
+  // Average a 3×3 block of the original so a single noisy pixel doesn't skew the pick.
+  const sampleHex = (x: number, y: number): Hex => {
+    const d = src.getContext('2d', { willReadFrequently: true })!.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data
+    let r = 0, g = 0, b = 0, n = 0
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++ }
+    return Color.rgbToHex({ r: r / n / 255, g: g / n / 255, b: b / n / 255 })
+  }
+  const boxStyle = (a: { x: number; y: number }, b: { x: number; y: number }): React.CSSProperties => {
+    const cr = canvasRef.current!.getBoundingClientRect(), dr = dropRef.current!.getBoundingClientRect()
+    const sx = cr.width / canvasRef.current!.width
+    return {
+      left: cr.left - dr.left + Math.min(a.x, b.x) * sx, top: cr.top - dr.top + Math.min(a.y, b.y) * sx,
+      width: Math.abs(b.x - a.x) * sx, height: Math.abs(b.y - a.y) * sx,
+    }
+  }
+  useEffect(() => {
+    if (!region) return
+    const onResize = () => setBox(boxStyle({ x: region.x, y: region.y }, { x: region.x + region.w - 1, y: region.y + region.h - 1 }))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [region])
+
+  const showLoupe = (e: React.PointerEvent) => {
+    const { x, y } = pixelAt(e)
+    const dr = dropRef.current!.getBoundingClientRect()
+    const lctx = loupeRef.current?.getContext('2d')
+    if (lctx) {
+      lctx.imageSmoothingEnabled = false
+      lctx.clearRect(0, 0, 96, 96)
+      lctx.drawImage(src, x - 5, y - 5, 11, 11, 0, 0, 96, 96)
+      lctx.strokeStyle = '#fff'; lctx.lineWidth = 1.5; lctx.strokeRect(48 - 4.4, 48 - 4.4, 8.8, 8.8)
+    }
+    setLoupe({ left: e.clientX - dr.left, top: e.clientY - dr.top, hex: sampleHex(x, y) })
+  }
+
+  // Pointer: a click picks a pixel; a drag of more than a few pixels selects an area.
+  const onDown = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    press.current = { start: pixelAt(e), cx: e.clientX, cy: e.clientY, dragging: false }
+  }
+  const onMove = (e: React.PointerEvent) => {
+    const p = press.current
+    if (p) {
+      if (!p.dragging && Math.hypot(e.clientX - p.cx, e.clientY - p.cy) > 6) { p.dragging = true; setLoupe(null) }
+      if (p.dragging) { setBox(boxStyle(p.start, pixelAt(e))); return }
+    }
+    if (e.pointerType !== 'touch') showLoupe(e)
+  }
+  const onUp = (e: React.PointerEvent) => {
+    const p = press.current
+    press.current = null
+    if (!p) return
+    if (p.dragging) {
+      const end = pixelAt(e)
+      const x = Math.min(p.start.x, end.x), y = Math.min(p.start.y, end.y)
+      const w = Math.abs(end.x - p.start.x) + 1, h = Math.abs(end.y - p.start.y) + 1
+      if (w * h < 64) { setBox(null); showToast('That area is too small. Drag a bigger box.'); return }
+      setRegion({ x, y, w, h })
+      return
+    }
+    const { x, y } = pixelAt(e)
+    const hex = sampleHex(x, y)
+    setPicked(list => (list.includes(hex) ? list : [hex, ...list].slice(0, 12)))
+    showToast('Picked ' + hex, hex)
+  }
+
+  const where = region ? 'the selected area' : 'this image'
+  const total = counts ? counts.warm + counts.cool + counts.neutral || 1 : 1
+  const pct = (n: number) => Math.round(n / total * 100) + '%'
+  const ready = extraction && extraction.key === extractKey
+
+  return (
+    <section className="panel" id="tab-image" role="tabpanel">
+      <div className="image-grid">
+        <div className="image-stage">
+          {image && (
+            <div className="image-tools">
+              <div className="seg" role="group" aria-label="Image view">
+                {VIEWS.map(v => <button key={v.id} data-view={v.id} title={v.title} aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>)}
+              </div>
+              <button className="btn tiny ghost" onClick={() => fileRef.current?.click()}>New image</button>
+            </div>
+          )}
+          {image && view !== 'color' && (
+            <p className="view-note" id="viewNote">
+              {view === 'temp' && counts ? (
+                <>
+                  <span className="temp-key"><i style={{ background: 'rgb(232,96,60)' }} />Warm {pct(counts.warm)}</span>
+                  <span className="temp-key"><i style={{ background: 'rgb(60,120,232)' }} />Cool {pct(counts.cool)}</span>
+                  <span className="temp-key"><i style={{ background: '#999' }} />Neutral {pct(counts.neutral)}</span>
+                  Stronger tint means a stronger lean.
+                </>
+              ) : view !== 'temp' ? VIEW_NOTES[view] : null}
+            </p>
+          )}
+          <div ref={dropRef} id="drop" className={'drop' + (over ? ' over' : '') + (image ? ' has-image' : '')} tabIndex={0}
+            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !image) fileRef.current?.click() }}
+            onDragEnter={e => { e.preventDefault(); setOver(true) }} onDragOver={e => { e.preventDefault(); setOver(true) }}
+            onDragLeave={e => { e.preventDefault(); setOver(false) }}
+            onDrop={e => { e.preventDefault(); setOver(false); loadFile(e.dataTransfer.files[0]) }}>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = '' }} />
+            {!image && (
+              <div className="drop-empty">
+                <p className="display small">Drop an image here</p>
+                <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button>, or paste one with Ctrl+V.</p>
+                <p className="hint">The image stays on your computer; nothing is uploaded.</p>
+              </div>
+            )}
+            <canvas id="imgCanvas" ref={canvasRef} hidden={!image}
+              onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => { if (!press.current) setLoupe(null) }} />
+            {box && <div className="area-box" style={box} />}
+            <div className="loupe" hidden={!loupe} style={loupe ? { left: loupe.left, top: loupe.top } : undefined}>
+              <canvas ref={loupeRef} width={96} height={96} /><span className="mono">{loupe?.hex}</span>
+            </div>
+          </div>
+          {image && <p className="hint">Click to pick a pixel. Drag a box to get the palette of just that area. Picked colors collect below.</p>}
+          <div className="picked" id="picked">
+            {picked.map(hex => (
+              <div className="picked-item" key={hex}>
+                <button className="sw" style={{ background: hex }} title={'Copy ' + hex} onClick={() => copy(hex, hex)} />
+                <span className="mono">{hex}</span>
+                <div className="row">
+                  <button className="btn tiny ghost" title="Show harmony schemes for this color" onClick={() => set({ base: hex, tab: 'harmony' })}>Match</button>
+                  <button className="btn tiny ghost" aria-label={'Remove ' + hex} onClick={() => setPicked(l => l.filter(h => h !== hex))}>×</button>
+                </div>
+              </div>
+            ))}
+            {picked.length > 1 && (
+              <div className="picked-item">
+                <button className="btn tiny" style={{ marginTop: 10 }} onClick={() => openPreview(picked.slice(0, 6).reverse())}>Preview picked colors</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="image-results" id="imageResults">
+          {!image && <p className="hint">Add an image to extract its palette.</p>}
+          {image && !ready && <p className="hint">Extracting…</p>}
+          {image && ready && (
+            <>
+              {region && (
+                <div className="view-note">Showing colors from the selected area.
+                  <button className="btn tiny ghost" onClick={() => { setRegion(null); setBox(null) }}>Use whole image</button>
+                </div>
+              )}
+              <PaletteCard title={`Colors from ${where} that work together`} name={region ? 'From image area' : 'From image'}
+                blurb="Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area."
+                pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
+                actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Re-extract</button>} />
+              <div className="card">
+                <h3 className="card-title">Most common colors</h3>
+                <div className="share-list">
+                  {extraction.dominant.map(c => (
+                    <div className="share-row" key={c.hex}>
+                      <button className="sw" style={{ background: c.hex }} title={'Copy ' + c.hex} onClick={() => copy(c.hex, c.hex)} />
+                      <span className="mono">{c.hex}</span>
+                      <span className="bar-track"><i style={{ width: `${Math.max(2, c.share * 100)}%` }} /></span>
+                      <button className="btn tiny ghost" onClick={() => set({ base: c.hex, tab: 'harmony' })}>Find matches</button>
+                    </div>
+                  ))}
+                </div>
+                <p className="hint">Bars show each color's share of {where}. "Find matches" opens harmony schemes for that color.</p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

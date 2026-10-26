@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { hexToRgb, rgbToOklab } from './color';
+import { cropData, extract, studyView } from './image';
+import type { PixelData } from './image';
+
+// Top half sky blue, bottom half sand, written as RGBA pixels.
+function twoRegion(w = 40, h = 40): PixelData {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4;
+    const c = y < h / 2 ? [110, 160, 220] : [220, 200, 150];
+    data.set([c[0], c[1], c[2], 255], o);
+  }
+  return { data, width: w, height: h };
+}
+const near = (hex: string, rgb: number[]) => {
+  const a = rgbToOklab(hexToRgb(hex)!), b = rgbToOklab({ r: rgb[0] / 255, g: rgb[1] / 255, b: rgb[2] / 255 });
+  return Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b) < 0.02;
+};
+
+describe('image', () => {
+  it('extracts both colors of a two-region image', () => {
+    const { dominant, harmonious } = extract(twoRegion());
+    expect(dominant.some(c => near(c.hex, [110, 160, 220]))).toBe(true);
+    expect(dominant.some(c => near(c.hex, [220, 200, 150]))).toBe(true);
+    expect(harmonious.length).toBeGreaterThanOrEqual(2);
+    const total = dominant.reduce((a, c) => a + c.share, 0);
+    expect(total).toBeGreaterThan(0.99);
+  });
+
+  it('crops the requested sub-rectangle', () => {
+    const src = twoRegion(10, 10);
+    const out = cropData(src, { x: 2, y: 4, w: 3, h: 2 });
+    expect(out.width).toBe(3);
+    expect(out.height).toBe(2);
+    expect(Array.from(out.data.slice(0, 4))).toEqual([110, 160, 220, 255]); // row 4 is still sky
+    expect(Array.from(out.data.slice(12, 16))).toEqual([220, 200, 150, 255]); // row 5 is sand
+  });
+
+  it('renders the value view as gray', () => {
+    const { image, counts } = studyView(twoRegion(8, 8), 'value');
+    expect(counts).toBeNull();
+    for (let i = 0; i < image.data.length; i += 4) {
+      expect(image.data[i]).toBe(image.data[i + 1]);
+      expect(image.data[i + 1]).toBe(image.data[i + 2]);
+    }
+  });
+
+  it('counts warm and cool pixels in the temperature view', () => {
+    const { counts } = studyView(twoRegion(8, 8), 'temp');
+    expect(counts).toEqual({ warm: 32, cool: 32, neutral: 0 });
+  });
+
+  it('bands values into three levels for notan3', () => {
+    const { image } = studyView(twoRegion(8, 8), 'notan3');
+    const levels = new Set<number>();
+    for (let i = 0; i < image.data.length; i += 4) levels.add(image.data[i]);
+    for (const v of levels) expect([33, 128, 235]).toContain(v);
+  });
+});

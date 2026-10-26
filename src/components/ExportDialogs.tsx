@@ -1,0 +1,144 @@
+/* Export, Tints & shades, and Brand sheet dialogs. Each reads its open state from the store. */
+import { useEffect, useMemo, useState } from 'react'
+import * as Color from '../lib/color'
+import * as Theory from '../lib/theory'
+import * as SwatchFiles from '../lib/swatchfiles'
+import * as BrandSheet from '../lib/brandsheet'
+import type { Hex } from '../lib/color'
+import type { Roles } from '../lib/theory'
+import { useStore } from '../state/store'
+import { copy, copyShareLink, currentRoles, slug } from '../state/helpers'
+import { Dialog } from './Dialog'
+
+const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
+
+const FORMATS: Record<string, { ext: string; build: (c: Hex[], roles: Roles) => string }> = {
+  CSS: { ext: 'css', build: (c, roles) => ':root {\n' + c.map((h, i) => `  --color-${i + 1}: ${h};`).join('\n') + '\n\n' +
+    Object.entries(roles).map(([k, v]) => `  --${k}: ${v};`).join('\n') + '\n}\n' },
+  SCSS: { ext: 'scss', build: (c, roles) => c.map((h, i) => `$color-${i + 1}: ${h};`).join('\n') + '\n\n' +
+    Object.entries(roles).map(([k, v]) => `$${k}: ${v};`).join('\n') + '\n' },
+  Tailwind: { ext: 'js', build: (_c, roles) => {
+    const block = (name: string, hex: Hex) => `  '${name}': {\n` + Object.entries(scaleObj(hex)).map(([k, v]) => `    ${k}: '${v}',`).join('\n') + `\n    DEFAULT: '${hex}',\n  },`
+    return '// tailwind.config.js → theme.extend.colors\n// Full 50–950 scales for the brand roles; DEFAULT is your exact color.\ncolors: {\n' +
+      [block('primary', roles.primary), block('secondary', roles.secondary), block('accent', roles.accent)].join('\n') + '\n' +
+      (['bg', 'surface', 'text', 'muted'] as const).map(k => `  '${k}': '${roles[k]}',`).join('\n') + '\n}\n'
+  } },
+  JSON: { ext: 'json', build: (c, roles) => JSON.stringify({ palette: c, roles, scales: Object.fromEntries(c.map(h => [h, scaleObj(h)])) }, null, 2) + '\n' },
+  'Hex list': { ext: 'txt', build: c => c.join('\n') + '\n' },
+}
+
+export function ExportDialog() {
+  const state = useStore(s => s.exportDialog)
+  const set = useStore(s => s.set)
+  const showToast = useStore(s => s.showToast)
+  const [fmt, setFmt] = useState('CSS')
+  const colors = useMemo(() => state?.colors ?? [], [state])
+  const name = state?.name ?? 'palette'
+  const text = useMemo(() => (colors.length ? FORMATS[fmt].build(colors, Theory.uiPalette(colors)) : ''), [colors, fmt])
+  const file = slug(name)
+  const art = (kind: 'procreate' | 'ase' | 'gpl') => {
+    const names = colors.map(c => `${Color.describe(c)} ${c}`)
+    const [blob, ext] = kind === 'procreate' ? [SwatchFiles.procreate(colors, name), '.swatches']
+      : kind === 'ase' ? [SwatchFiles.ase(colors, names), '.ase'] : [SwatchFiles.gpl(colors, name, names), '.gpl']
+    SwatchFiles.download(blob, file + ext)
+    showToast('Downloaded ' + file + ext)
+  }
+  return (
+    <Dialog open={!!state} onClose={() => set({ exportDialog: null })} id="exportDialog">
+      <h3 className="label">Export palette</h3>
+      <div className="seg" role="group" aria-label="Format">
+        {Object.keys(FORMATS).map(f => <button key={f} type="button" aria-pressed={f === fmt} onClick={() => setFmt(f)}>{f}</button>)}
+      </div>
+      <textarea className="mono" rows={12} readOnly value={text} aria-label="Exported code" />
+      <div className="export-actions">
+        <button type="button" className="btn" onClick={() => copy(text)}>Copy</button>
+        <button type="button" className="btn ghost" onClick={() => SwatchFiles.download(new Blob([text], { type: 'text/plain' }), `${file}.${FORMATS[fmt].ext}`)}>Download</button>
+        <button type="button" className="btn ghost" onClick={() => copyShareLink(colors)}>Copy link</button>
+      </div>
+      <h3 className="label">For art apps</h3>
+      <div className="art-exports">
+        <button type="button" className="btn ghost" onClick={() => art('procreate')}>Procreate <span>.swatches</span></button>
+        <button type="button" className="btn ghost" onClick={() => art('ase')}>Adobe / Affinity / Clip Studio <span>.ase</span></button>
+        <button type="button" className="btn ghost" onClick={() => art('gpl')}>Krita / GIMP / Aseprite <span>.gpl</span></button>
+      </div>
+      <p className="hint">Procreate: open the file from Files and it lands in your palettes. Photoshop: Swatches panel → Import Swatches. Krita: Palette docker → Import.</p>
+      <div className="export-actions"><button type="button" className="btn ghost" onClick={() => set({ exportDialog: null })}>Close</button></div>
+    </Dialog>
+  )
+}
+
+export function ScalesDialog() {
+  const state = useStore(s => s.scalesDialog)
+  const set = useStore(s => s.set)
+  const rows = (state?.colors ?? []).map((hex, i) => ({ name: state!.names[i], steps: Theory.scale(hex), hex }))
+  const css = ':root {\n' + rows.map(r => r.steps.map(s => `  --${r.name}-${s.step}: ${s.hex};`).join('\n')).join('\n\n') + '\n}\n'
+  const tw = '// tailwind.config.js → theme.extend.colors\ncolors: {\n' + rows.map(r =>
+    `  '${r.name}': {\n` + r.steps.map(s => `    ${s.step}: '${s.hex}',`).join('\n') + '\n  },').join('\n') + '\n}\n'
+  return (
+    <Dialog open={!!state} onClose={() => set({ scalesDialog: null })} id="scalesDialog" wide>
+      <h3 className="label">Tints &amp; shades</h3>
+      <p className="hint">The 50–950 steps design systems and Tailwind use. The dot marks your original color. Each step shows which text color reads on it (W white, D dark) and the contrast ratio.</p>
+      <div>
+        {rows.map(r => (
+          <div className="scale-row" key={r.name + r.hex}>
+            <b title={r.hex}>{r.name}</b>
+            {r.steps.map(s => {
+              const on = Color.bestText(s.hex), ratio = Color.contrast(s.hex, on)
+              return (
+                <button key={s.step} type="button" className={'scale-step' + (s.source ? ' source' : '')} style={{ background: s.hex, color: on }}
+                  title={`${s.step} · ${s.hex} · ${on === '#FFFFFF' ? 'white' : 'dark'} text ${ratio.toFixed(1)}:1 — click to copy`}
+                  onClick={() => copy(s.hex, s.hex)}>
+                  <span>{s.step}</span><small>{s.hex.slice(1)}</small><small>{on === '#FFFFFF' ? 'W' : 'D'} {ratio.toFixed(1)}</small>
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="export-actions">
+        <button type="button" className="btn" onClick={() => copy(css)}>Copy CSS</button>
+        <button type="button" className="btn ghost" onClick={() => copy(tw)}>Copy Tailwind</button>
+        <button type="button" className="btn ghost" onClick={() => set({ scalesDialog: null })}>Close</button>
+      </div>
+    </Dialog>
+  )
+}
+
+export function SheetDialog() {
+  const open = useStore(s => s.sheetOpen)
+  const preview = useStore(s => s.preview)
+  const set = useStore(s => s.set)
+  const showToast = useStore(s => s.showToast)
+  const [name, setName] = useState('Brand colors')
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
+  const url = useMemo(() => canvas?.toDataURL('image/png') ?? '', [canvas])
+  useEffect(() => {
+    if (!open) return
+    let live = true
+    const t = setTimeout(() => {
+      BrandSheet.render({ name: name.trim() || 'Brand colors', roles: currentRoles(preview) }).then(cv => { if (live) setCanvas(cv) })
+    }, 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [open, name, preview])
+  const file = slug(name, 'brand-colors')
+  const printPdf = () => {
+    if (!canvas) return
+    const w = window.open('', '_blank')
+    if (!w) { showToast('Pop-up blocked. Allow pop-ups for this page, or download the PNG.'); return }
+    w.document.write(`<!doctype html><title>${file}</title><style>@page{size:auto;margin:10mm}body{margin:0}img{width:100%;display:block}</style>` +
+      `<img src="${url}" onload="setTimeout(()=>print(),200)">`)
+    w.document.close()
+  }
+  return (
+    <Dialog open={open} onClose={() => set({ sheetOpen: false })} id="sheetDialog" wide>
+      <h3 className="label">Brand sheet</h3>
+      <label className="field"><span>Name</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="off" /></label>
+      <div className="sheet-preview">{url && <img src={url} alt="Brand sheet preview" id="sheetImg" />}</div>
+      <div className="export-actions">
+        <button type="button" className="btn" disabled={!canvas} onClick={() => canvas?.toBlob(b => b && SwatchFiles.download(b, file + '.png'))}>Download PNG</button>
+        <button type="button" className="btn ghost" disabled={!canvas} onClick={printPdf}>Print / save as PDF</button>
+        <button type="button" className="btn ghost" onClick={() => set({ sheetOpen: false })}>Close</button>
+      </div>
+    </Dialog>
+  )
+}

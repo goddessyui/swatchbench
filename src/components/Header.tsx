@@ -5,7 +5,7 @@ const TAB_LABELS: Record<TabId, string> = {
   harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
 }
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; title: string }[] = [
-  { id: 'white', title: 'Pure white — how most websites and print will show it' },
+  { id: 'white', title: 'Pure white: how most websites and print will show it' },
   { id: 'light', title: 'Light neutral (N8.5)' },
   { id: 'mid', title: 'Mid neutral (N5)' },
   { id: 'dark', title: 'Dark neutral (N2)' },
@@ -36,7 +36,7 @@ export function Header() {
           <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={g.title} aria-label={g.title} onClick={() => set({ ground: g.id })} />
         ))}
         <label className="ground-custom" data-ground="custom" aria-pressed={ground === 'custom'}
-          title="Your own background — test against the color your palette will actually sit on"
+          title="Your own background: test against the color your palette will actually sit on"
           style={ground === 'custom' || groundCustom !== '#F3EAD8' ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
           <ColorInput value={groundCustom} label="Custom background color"
             onOpen={() => set({ ground: 'custom' })}

@@ -54,7 +54,7 @@ export function PreviewLayouts() {
               <span className="site-links"><a>Work</a><a>About</a><a>Shop prints</a><a>Contact</a></span>
             </div>
             <div className="pf-grid">
-              <div className="pf-tile t1"><span>Tide Pools — book cover</span></div>
+              <div className="pf-tile t1"><span>Tide Pools, book cover</span></div>
               <div className="pf-tile t2"><span>Night market</span></div>
               <div className="pf-tile t3"><span>Self-portrait study</span></div>
               <div className="pf-tile t4"><span>Mural, Cebu</span></div>

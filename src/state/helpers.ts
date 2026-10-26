@@ -12,7 +12,7 @@ export async function copy(text: string, hex?: Hex) {
     await navigator.clipboard.writeText(text)
     showToast('Copied ' + (text.length > 24 ? 'to clipboard' : text), hex)
   } catch {
-    showToast('Copy blocked by the browser — select the text and copy it manually')
+    showToast('Copy blocked by the browser. Select the text and copy it manually.')
   }
 }
 

@@ -53,6 +53,23 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
     })
     showToast('Shuffled', undefined, undoAction())
   }
+  // Space shuffles (as in Coolors), but only on this tab and only when nothing that uses Space
+  // itself has focus: buttons, checkboxes, fields, menus and open dialogs keep their own behavior.
+  const shuffleRef = useRef(shuffle)
+  useEffect(() => { shuffleRef.current = shuffle })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      const { tab, info } = useStore.getState()
+      if (tab !== 'mood' || info || document.querySelector('dialog[open]')) return
+      const t = e.target as HTMLElement
+      if (t.closest('button, a, input, select, textarea, summary, [contenteditable], [role="tab"], [role="radio"], [role="slider"]')) return
+      e.preventDefault()
+      shuffleRef.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
   const updatePal = (i: number, pal: Pal) => {
     const pals = useStore.getState().moodPals
     if (!pals) return
@@ -77,7 +94,8 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
             <span>Build around my color</span>
             <span className="mini-chip" style={{ background: base }} />
           </label>
-          <button className="btn" id="shuffleMood" onClick={shuffle}>Shuffle</button>
+          <button className="btn" id="shuffleMood" onClick={shuffle} aria-keyshortcuts="Space">Shuffle</button>
+          <span className="hint shortcut-hint">or press <kbd>Space</kbd></span>
         </div>
       </div>
       <div className="why">

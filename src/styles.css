@@ -651,3 +651,8 @@ dialog.wide { width: min(980px, calc(100vw - 32px)); }
 .license-list li { border-bottom: 1px solid var(--rule); margin: 0 !important; }
 .license-list summary { cursor: pointer; padding: 12px 0; color: var(--ink); }
 .license-list pre { white-space: pre-wrap; font-family: var(--mono); font-size: 0.8333rem; background: var(--panel); padding: 16px; border-radius: var(--r); max-height: 24rem; overflow: auto; }
+.palette-moods { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: -8px; }
+.palette-moods .label { margin: 0; }
+.shortcut-hint { margin: 0; }
+kbd { font-family: var(--mono); font-size: 0.8333rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--panel); color: var(--ink); }
+@media (hover: none) and (pointer: coarse) { .shortcut-hint { display: none; } }

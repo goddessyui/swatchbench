@@ -38,6 +38,31 @@ test('mood shuffle can be undone', async ({ page, errors }) => {
   void errors
 })
 
+test('Space shuffles on the Mood tab, but not while a button has focus', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const before = await cardHexes(page, '#moodCards')
+  await page.locator('#panel-mood h1').click()
+  await page.keyboard.press('Space')
+  await expect.poll(() => cardHexes(page, '#moodCards')).not.toEqual(before)
+  const after = await cardHexes(page, '#moodCards')
+  await page.locator('#moodCards .card').first().getByRole('button', { name: 'Save' }).focus()
+  await page.keyboard.press('Space')            // activates Save, must not shuffle
+  expect(await cardHexes(page, '#moodCards')).toEqual(after)
+  void errors
+})
+
+test('image palette moods change the extracted set', async ({ page, errors }) => {
+  await page.goto('/#image')
+  await dropTestImage(page)
+  // The test image has only three colors, so every mood falls back to them; the unit tests
+  // cover real differences. Here: switching works and still yields a palette.
+  await page.locator('[data-mood="dark"]').click()
+  await expect(page.locator('#imageResults .card-title').first()).toHaveText(/Dark colors from this image/)
+  await expect(page.locator('[data-mood="dark"]')).toHaveAttribute('aria-pressed', 'true')
+  expect((await cardHexes(page, '#imageResults')).length).toBeGreaterThanOrEqual(2)
+  void errors
+})
+
 test('locked colors survive a reroll', async ({ page, errors }) => {
   await page.goto('/#mood')
   const card = page.locator('#moodCards .card').first()

@@ -1,0 +1,125 @@
+/* Non-visual helpers shared by components: clipboard, share links, ground tokens, and the
+   Preview role/contrast logic. */
+import * as Color from '../lib/color'
+import * as Theory from '../lib/theory'
+import type { Hex } from '../lib/color'
+import type { Roles } from '../lib/theory'
+import { useStore, type PreviewState, type RoleKey } from './store'
+
+export async function copy(text: string, hex?: Hex) {
+  const { showToast } = useStore.getState()
+  try {
+    await navigator.clipboard.writeText(text)
+    showToast('Copied ' + (text.length > 24 ? 'to clipboard' : text), hex)
+  } catch {
+    showToast('Copy blocked by the browser — select the text and copy it manually')
+  }
+}
+
+export const slug = (s: string, fallback = 'palette') =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
+
+// ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
+export const paletteHash = (colors: Hex[]) => 'preview/' + colors.map(c => c.slice(1)).join('-')
+export function parsePaletteHash(hash: string): Hex[] | null {
+  const m = /^preview\/([0-9a-f-]+)$/i.exec(hash)
+  if (!m) return null
+  const cols = m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h).slice(0, 6)
+  return cols.length >= 2 ? cols : null
+}
+export const shareLink = (colors: Hex[]) => location.href.split('#')[0] + '#' + paletteHash(colors)
+export function copyShareLink(colors: Hex[]) {
+  const { showToast } = useStore.getState()
+  navigator.clipboard.writeText(shareLink(colors)).then(
+    () => showToast(location.protocol === 'file:' ? 'Link copied. It works on this computer now, and for anyone once the app is online.' : 'Link copied'),
+    () => showToast('Copy blocked by the browser. The link is in the address bar.'))
+}
+
+// ---------- Custom ground ----------
+// Panels a step lighter (or darker on very light grounds) in the same hue. Ink levels must
+// clear 7 / 6 / 4.5:1 on every surface (web-design-guide §7), so on mid-tone grounds all three
+// can end up near-black or near-white.
+export function customGroundVars(hex: Hex): Record<string, string> {
+  const { L, C, H } = Color.hexToOklch(hex)
+  const dark = L < 0.6, c = Math.min(C, 0.06)
+  const step = (d: number) => Color.oklchToHex(Math.min(0.995, Math.max(0.08, L + d)), c, H)
+  const toward = dark ? 1 : L > 0.9 ? -1 : 1
+  const surfaces = [hex, step(0.05 * toward), step(0.025 * toward)]
+  const ink = (start: Hex, target: number) =>
+    Theory.nudgeToPass(start, c2 => surfaces.every(s => Color.contrast(c2, s) >= target)) || Color.bestText(hex, ['#000000', '#FFFFFF'])
+  const inks = dark
+    ? [ink('#EDEDEC', 7), ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)]
+    : [ink('#18181A', 7), ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
+  return {
+    '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--rule': step(dark ? 0.12 : -0.16),
+    '--ink': inks[0], '--ink-2': inks[1], '--ink-3': inks[2], '--focus': inks[0],
+  }
+}
+export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--rule', '--ink', '--ink-2', '--ink-3', '--focus']
+
+// ---------- Preview roles ----------
+export function currentRoles(p: PreviewState): Roles {
+  // Mood and image palettes often contain their own very light/dark anchors; keep those
+  // out of the chromatic roles so the brand colors lead.
+  const chromatic = p.colors.filter(c => { const { L, C } = Color.hexToOklch(c); return C > 0.03 && L > 0.2 && L < 0.94 })
+  const roles = Theory.uiPalette(chromatic.length ? chromatic : p.colors, { dark: p.theme === 'dark' })
+  return { ...roles, ...p.overrides }
+}
+
+export interface ContrastCheck {
+  label: string
+  fg: Hex
+  bg: Hex
+  large: boolean
+  role: RoleKey
+  passes: (c: Hex) => boolean
+}
+
+// Each check names the role a fix may change and the test the new color must pass.
+export function contrastChecks(roles: Roles): ContrastCheck[] {
+  const on = (fill: Hex) => Theory.onColor(fill, roles)
+  const fillPasses = (target: number) => (c: Hex) => Color.contrast(c, Theory.onColor(c, roles)) >= target
+  return [
+    { label: 'Body text on background', fg: roles.text, bg: roles.bg, large: false, role: 'text', passes: c => Color.contrast(c, roles.bg) >= 4.5 },
+    { label: 'Muted text on background', fg: roles.muted, bg: roles.bg, large: false, role: 'muted', passes: c => Color.contrast(c, roles.bg) >= 4.5 },
+    { label: 'Text on surface cards', fg: roles.text, bg: roles.surface, large: false, role: 'surface', passes: c => Color.contrast(roles.text, c) >= 4.5 },
+    { label: 'Button label on primary', fg: on(roles.primary), bg: roles.primary, large: false, role: 'primary', passes: fillPasses(4.5) },
+    { label: 'Quote on secondary band', fg: on(roles.secondary), bg: roles.secondary, large: true, role: 'secondary', passes: fillPasses(3) },
+    { label: 'Tag on accent', fg: on(roles.accent), bg: roles.accent, large: false, role: 'accent', passes: fillPasses(4.5) },
+    // Links in body text are body text, so they need the full 4.5:1 (guide §7).
+    { label: 'Links and logo (primary) on background', fg: roles.primary, bg: roles.bg, large: false, role: 'primary', passes: c => Color.contrast(c, roles.bg) >= 4.5 },
+    { label: 'Outline-button border vs background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => Color.contrast(c, roles.bg) >= 3 },
+  ]
+}
+export const checkFails = (ck: ContrastCheck) => Color.contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5)
+
+/** Replace a role's color everywhere it's used, so fixes carry into Save and Export. */
+export function withRoleColor(p: PreviewState, role: RoleKey, hex: Hex, roles: Roles): PreviewState {
+  const old = roles[role]
+  const colors = p.colors.map(c => (c === old ? hex : c))
+  const overrides: PreviewState['overrides'] = {}
+  for (const [k, v] of Object.entries(p.overrides)) overrides[k as RoleKey] = v === old ? hex : v
+  overrides[role] = hex
+  return { ...p, colors, overrides }
+}
+
+/** Apply one check's fix to a preview state; returns null when no lightness change works. */
+export function fixCheck(p: PreviewState, ck: ContrastCheck): PreviewState | null {
+  const roles = currentRoles(p)
+  const fixed = Theory.nudgeToPass(roles[ck.role], ck.passes)
+  return fixed ? withRoleColor(p, ck.role, fixed, roles) : null
+}
+
+/** Fix every failing pair. Fixes can interact (primary serves the logo and the button), so take a few passes. */
+export function fixAll(p: PreviewState): PreviewState {
+  let next = p
+  for (let pass = 0; pass < 3; pass++) {
+    const failing = contrastChecks(currentRoles(next)).filter(checkFails)
+    if (!failing.length) break
+    for (const ck of failing) {
+      const fresh = contrastChecks(currentRoles(next)).find(c => c.label === ck.label)
+      if (fresh && checkFails(fresh)) next = fixCheck(next, fresh) ?? next
+    }
+  }
+  return next
+}

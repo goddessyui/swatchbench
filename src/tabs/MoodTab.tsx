@@ -1,0 +1,100 @@
+import { useEffect, useMemo, useRef } from 'react'
+import * as Moods from '../lib/moods'
+import * as Theory from '../lib/theory'
+import { LIBRARY } from '../lib/library'
+import type { Hex } from '../lib/color'
+import type { MoodId } from '../lib/moods'
+import { useStore, newPal, clonePal, undoAction, type Pal } from '../state/store'
+import { PaletteCard } from '../components/PaletteCard'
+
+const generatePals = (mood: MoodId, seed: number, anchor: Hex | null): Pal[] =>
+  Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(r.colors, r.scheme))
+
+const schemeName = (id?: string) => (Theory.SCHEMES.find(s => s.id === id)?.name ?? id ?? '').toLowerCase()
+
+export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) {
+  const mood = useStore(s => s.mood)
+  const seed = useStore(s => s.seed)
+  const anchorOn = useStore(s => s.anchor)
+  const base = useStore(s => s.base)
+  const moodPals = useStore(s => s.moodPals)
+  const { set, pushUndo, showToast } = useStore.getState()
+  const anchor = anchorOn ? base : null
+  const rerolls = useRef(0)
+
+  // Regenerate when the mood, the anchor setting or (while anchored) the base color changes.
+  const genKey = `${mood}|${anchor ?? ''}`
+  const lastKey = useRef<string | null>(null)
+  useEffect(() => {
+    if (lastKey.current === genKey && moodPals) return
+    lastKey.current = genKey
+    set({ moodPals: generatePals(mood, useStore.getState().seed, anchor) })
+  }, [genKey, moodPals, mood, anchor, set])
+
+  const dots = useMemo(() => Object.fromEntries(Moods.MOODS.map(m => [m.id, Moods.generate(m.id, { seed: 3, count: 1 })[0].colors.slice(0, 3)])), [])
+  const current = Moods.MOODS.find(m => m.id === mood)!
+
+  // Shuffle replaces palettes with nothing locked and rerolls the unlocked colors of the rest.
+  const shuffle = () => {
+    const before = moodPals?.map(clonePal) ?? null
+    const seedBefore = seed
+    pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore }))
+    const nextSeed = seed + 1
+    const fresh = generatePals(mood, nextSeed, anchor)
+    set({
+      seed: nextSeed,
+      moodPals: fresh.map((p, i) => {
+        const old = moodPals?.[i]
+        if (old && old.locked.some(Boolean)) {
+          return { ...clonePal(old), colors: Moods.reroll(mood, old.colors, old.locked, { seed: nextSeed * 31 + i, anchor }) }
+        }
+        return p
+      }),
+    })
+    showToast('Shuffled', undefined, undoAction())
+  }
+  const updatePal = (i: number, pal: Pal) => {
+    const pals = useStore.getState().moodPals
+    if (!pals) return
+    set({ moodPals: pals.map((p, k) => (k === i ? pal : p)) })
+  }
+
+  return (
+    <section className="panel" id="tab-mood" role="tabpanel">
+      <div className="mood-top">
+        <h1 className="display">What should it <em>feel</em> like?</h1>
+        <div className="mood-list" role="radiogroup" aria-label="Mood">
+          {Moods.MOODS.map(m => (
+            <button key={m.id} role="radio" aria-checked={m.id === mood} onClick={() => set({ mood: m.id, seed: 1 })}>
+              <span className="mood-dots" aria-hidden="true">{dots[m.id].map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+              {m.name}
+            </button>
+          ))}
+        </div>
+        <div className="mood-controls">
+          <label className="check">
+            <input type="checkbox" checked={anchorOn} onChange={e => set({ anchor: e.target.checked })} />
+            <span>Build around my color</span>
+            <span className="mini-chip" style={{ background: base }} />
+          </label>
+          <button className="btn" id="shuffleMood" onClick={shuffle}>Shuffle</button>
+        </div>
+      </div>
+      <div className="why">
+        <p><strong>{current.name}. </strong>{current.why}</p>
+        <div className="srcs">Sources: {current.src.map(id => {
+          const entry = LIBRARY.find(x => x.id === id)
+          return entry ? <button key={id} className="src" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
+        })}</div>
+      </div>
+      <div className="cards" id="moodCards">
+        {(moodPals ?? []).map((pal, i) => (
+          <PaletteCard key={i} title={`${current.name} — ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
+            pal={pal} showPad onChange={p => updatePal(i, p)}
+            onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
+            actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use lead as base</button>} />
+        ))}
+      </div>
+    </section>
+  )
+}

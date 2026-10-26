@@ -1,0 +1,173 @@
+/* The palette card used by every tab: harmony score, color strip with copy/edit/lock tools,
+   optional proportion and emotion bars, and actions. The card is controlled: it renders `pal`
+   and reports changes through onChange, recording an undo step for each. */
+import { useState, type ReactNode } from 'react'
+import * as Color from '../lib/color'
+import * as Theory from '../lib/theory'
+import type { Hex } from '../lib/color'
+import { useStore, clonePal, undoAction, type Pal } from '../state/store'
+import { copy } from '../state/helpers'
+import { CopyIcon, EditIcon, LockIcon, UnlockIcon } from './icons'
+import { ColorInput } from './ColorInput'
+
+interface ChipProps {
+  hex: Hex
+  locked: boolean
+  lockable: boolean
+  onEdit: (hex: Hex) => void
+  onToggleLock: () => void
+}
+
+function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
+  const ink = Color.bestText(hex)
+  const name = Color.describe(hex)
+  // The native picker fires `input` while dragging; commit once on `change` so one pick = one undo step.
+  const [draft, setDraft] = useState<Hex | null>(null)
+  const shown = draft ?? hex
+  return (
+    <div
+      className={'chip' + (locked ? ' locked' : '')}
+      style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown }}
+      tabIndex={0}
+      role="button"
+      title={`${hex} · ${name} — click to copy`}
+      aria-label={`${name} ${hex}${locked ? ', locked' : ''}. Press Enter to copy`}
+      onClick={() => copy(hex, hex)}
+      onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) copy(hex, hex) }}
+    >
+      <div className="chip-tools">
+        <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copy(hex, hex) }}>
+          <CopyIcon />
+        </button>
+        <label className="chip-tool" title="Change this color" onClick={e => e.stopPropagation()}>
+          <EditIcon />
+          <ColorInput value={hex} label={'Change ' + hex} onDraft={setDraft} onCommit={v => { setDraft(null); if (v !== hex) onEdit(v) }} />
+        </label>
+        {lockable && (
+          <button
+            className="chip-tool" aria-pressed={locked}
+            title={locked ? 'Unlock: reroll may replace it' : 'Lock: keep this color when rerolling'}
+            aria-label={(locked ? 'Unlock ' : 'Lock ') + hex}
+            onClick={e => { e.stopPropagation(); onToggleLock() }}
+          >
+            {locked ? <LockIcon /> : <UnlockIcon />}
+          </button>
+        )}
+      </div>
+      {locked && <span className="chip-lock"><LockIcon /></span>}
+      <span className="chip-hex" style={{ color: ink }}>{shown}</span>
+    </div>
+  )
+}
+
+export function PadBars({ colors }: { colors: Hex[] }) {
+  const p = Theory.pad(colors)
+  const row = (label: string, v: number) => (
+    <>
+      <span>{label}</span>
+      <span className="track" title={v > 0 ? 'Above average' : 'Below average'}>
+        <i style={v >= 0 ? { left: '50%', width: `${v * 50}%` } : { left: `${50 + v * 50}%`, width: `${-v * 50}%` }} />
+      </span>
+    </>
+  )
+  return (
+    <div className="pad" title="Estimated from brightness and saturation (Valdez & Mehrabian, 1994)">
+      {row('Pleasure', p.pleasure)}{row('Arousal', p.arousal)}{row('Dominance', p.dominance)}
+    </div>
+  )
+}
+
+export function PropBar({ colors }: { colors: Hex[] }) {
+  const p = Theory.proportions(colors)
+  return (
+    <>
+      <div className="prop" title="Suggested areas, after Itten's contrast of extension">
+        {colors.map((c, i) => <i key={i} style={{ background: c, width: `${p[i] * 100}%` }} />)}
+      </div>
+      <div className="prop-label">Suggested area: {p.map(v => Math.round(v * 100) + '%').join(' · ')}</div>
+    </>
+  )
+}
+
+export interface PaletteCardProps {
+  title: ReactNode
+  /** Plain-text name used for saving, exporting and undo labels. */
+  name: string
+  blurb?: string
+  pal: Pal
+  onChange: (pal: Pal) => void
+  /** When given, colors can be locked and the card gets a Reroll button. */
+  onReroll?: (pal: Pal) => Hex[]
+  meta?: ReactNode
+  showProps?: boolean
+  showPad?: boolean
+  actions?: ReactNode
+}
+
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions }: PaletteCardProps) {
+  const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
+  const ch = Theory.harmony(pal.colors)
+  const nLocked = pal.locked.filter(Boolean).length
+  const lockable = !!onReroll
+
+  const change = (next: Pal, label: string) => {
+    const before = clonePal(pal)
+    pushUndo(label, () => onChange(before))
+    onChange(next)
+  }
+  const edit = (i: number, hex: Hex) => {
+    const next = clonePal(pal)
+    next.colors[i] = hex
+    next.edited = true
+    change(next, 'color change in ' + name)
+  }
+  const toggleLock = (i: number) => {
+    const next = clonePal(pal)
+    next.locked[i] = !next.locked[i]
+    onChange(next)
+  }
+  const reroll = () => {
+    if (!onReroll) return
+    const next = clonePal(pal)
+    next.colors = onReroll(pal)
+    change(next, 'reroll of ' + name)
+    showToast(nLocked ? `Rerolled, kept ${nLocked} locked` : 'Rerolled', next.colors[0], undoAction())
+  }
+
+  return (
+    <article className="card">
+      <div className="card-head">
+        {typeof title === 'string' ? <h3 className="card-title">{title}</h3> : title}
+        <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
+          <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
+        </span>
+      </div>
+      {meta}
+      {blurb && <p className="card-blurb">{pal.edited ? blurb + ' (edited)' : blurb}</p>}
+      <div className="strip">
+        {pal.colors.map((hex, i) => (
+          <Chip key={i} hex={hex} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />
+        ))}
+      </div>
+      <div className="hexes">{pal.colors.map((c, i) => <span key={i}>{c}</span>)}</div>
+      {showProps && <PropBar colors={pal.colors} />}
+      {showPad && <PadBars colors={pal.colors} />}
+      <div className="actions">
+        <button className="btn tiny" onClick={() => openPreview(pal.colors)}>Preview on a site</button>
+        <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
+        <button className="btn tiny ghost" onClick={() => set({ exportDialog: { colors: [...pal.colors], name } })}>Export</button>
+        <button className="btn tiny ghost" title="Tint and shade scales (50–950) for each color"
+          onClick={() => set({ scalesDialog: { colors: [...new Set(pal.colors)], names: [...new Set(pal.colors)].map((_, i) => 'color-' + (i + 1)) } })}>
+          Shades
+        </button>
+        {lockable && (
+          <button className="btn tiny ghost" disabled={nLocked === pal.colors.length} onClick={reroll}
+            title={nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them'}>
+            {nLocked ? 'Reroll unlocked' : 'Reroll'}
+          </button>
+        )}
+        {actions}
+      </div>
+    </article>
+  )
+}

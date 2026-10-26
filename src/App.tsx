@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import { useStore, TABS, type TabId } from './state/store'
+import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash } from './state/helpers'
+import { Header } from './components/Header'
+import { Toast } from './components/Toast'
+import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
+import { HarmonyTab } from './tabs/HarmonyTab'
+import { MoodTab } from './tabs/MoodTab'
+import { ImageTab } from './tabs/ImageTab'
+import { PreviewTab } from './tabs/PreviewTab'
+import { SavedTab } from './tabs/SavedTab'
+import { TheoryTab, type TheoryCat } from './tabs/TheoryTab'
+
+/** Hash routing: #mood, #saved, … and shareable #preview/HEX-HEX palette links. */
+function useHashRoute() {
+  const tab = useStore(s => s.tab)
+  const colors = useStore(s => s.preview.colors)
+  useEffect(() => {
+    const route = () => {
+      const hash = decodeURIComponent(location.hash.slice(1))
+      const shared = parsePaletteHash(hash)
+      if (shared) { useStore.getState().openPreview(shared); return }
+      const name = hash.split('/')[0] as TabId
+      if (TABS.includes(name)) useStore.getState().set({ tab: name })
+    }
+    route()
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
+  }, [])
+  useEffect(() => {
+    const hash = tab === 'preview' ? paletteHash(colors) : tab
+    if (location.hash.slice(1) !== hash) history.replaceState(null, '', '#' + hash)
+  }, [tab, colors])
+}
+
+/** The viewing ground lives on <html> so the whole interface (and dialogs) follow it. */
+function useGround() {
+  const ground = useStore(s => s.ground)
+  const custom = useStore(s => s.groundCustom)
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.ground = ground
+    GROUND_VARS.forEach(v => root.style.removeProperty(v))
+    if (ground === 'custom') Object.entries(customGroundVars(custom)).forEach(([k, v]) => root.style.setProperty(k, v))
+  }, [ground, custom])
+}
+
+/** Ctrl/Cmd+Z undoes the last action, except while typing in a text field. */
+function useUndoShortcut() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return
+      const t = e.target as HTMLElement
+      if (t.matches?.('input[type="text"], input[type="search"], input:not([type]), textarea')) return
+      e.preventDefault()
+      useStore.getState().undo()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+}
+
+export default function App() {
+  const tab = useStore(s => s.tab)
+  const [theoryFilter, setTheoryFilter] = useState<TheoryCat>('All')
+  useHashRoute()
+  useGround()
+  useUndoShortcut()
+
+  const showEntry = (id: string) => {
+    setTheoryFilter('All')
+    useStore.getState().set({ tab: 'theory' })
+    requestAnimationFrame(() => {
+      const node = document.getElementById('entry-' + id)
+      if (!node) return
+      node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+      node.classList.add('flash')
+      setTimeout(() => node.classList.remove('flash'), 1600)
+    })
+  }
+
+  // Tabs stay mounted so an open image, picked colors and mood palettes survive switching.
+  return (
+    <>
+      <Header />
+      <main>
+        <div hidden={tab !== 'harmony'}><HarmonyTab /></div>
+        <div hidden={tab !== 'mood'}><MoodTab onShowEntry={showEntry} /></div>
+        <div hidden={tab !== 'image'}><ImageTab /></div>
+        <div hidden={tab !== 'preview'}><PreviewTab /></div>
+        <div hidden={tab !== 'saved'}><SavedTab /></div>
+        <div hidden={tab !== 'theory'}><TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} /></div>
+      </main>
+      <ExportDialog />
+      <ScalesDialog />
+      <SheetDialog />
+      <Toast />
+    </>
+  )
+}

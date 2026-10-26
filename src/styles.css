@@ -587,3 +587,7 @@ dialog#scalesDialog, dialog#sheetDialog { width: min(980px, calc(100vw - 32px));
   .tabs button, .seg button, .btn, .mood-list button, .field input, .field select { min-height: 44px; }
   .btn.tiny { min-height: 40px; }
 }
+
+/* ---------- React shell ---------- */
+.card-wrap { display: grid; }
+dialog.wide { width: min(980px, calc(100vw - 32px)); }

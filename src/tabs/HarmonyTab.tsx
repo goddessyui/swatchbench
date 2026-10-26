@@ -1,0 +1,166 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as Color from '../lib/color'
+import * as Theory from '../lib/theory'
+import type { Hex } from '../lib/color'
+import type { ModelId, SchemeId } from '../lib/theory'
+import { useStore, newPal, type Pal } from '../state/store'
+import { PaletteCard } from '../components/PaletteCard'
+import { ColorInput } from '../components/ColorInput'
+
+const MODEL_HINTS: Record<ModelId, string> = {
+  ryb: "The painter's wheel. Red↔green, blue↔orange and yellow↔violet are complements, which most people find most natural.",
+  oklch: 'Rotates hue at constant perceived lightness, so every color carries the same visual weight.',
+  hsl: "The wheel most screen tools use. Fast, but blue↔yellow complements and lightness steps aren't perceptually even.",
+}
+
+function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base: Hex; model: ModelId; schemeName: string; onHue: (angle: number) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const ground = useStore(s => s.ground + s.groundCustom)
+  useEffect(() => {
+    const wheel = ref.current
+    const ctx = wheel?.getContext('2d')
+    if (!wheel || !ctx) return
+    const ringColor = (angle: number) => {
+      if (model === 'oklch') return Color.oklchToHex(0.72, 0.15, angle)
+      const h = model === 'ryb' ? Theory.rybToHue(angle) : angle
+      return Color.hslToHex({ h, s: 0.85, l: 0.55 })
+    }
+    const W = wheel.width, c = W / 2, rOut = W / 2 - 18, rIn = rOut - 56
+    ctx.clearRect(0, 0, W, W)
+    for (let a = 0; a < 360; a++) {
+      const a0 = (a - 90 - 0.6) * Math.PI / 180, a1 = (a - 90 + 1.6) * Math.PI / 180
+      ctx.beginPath(); ctx.arc(c, c, rOut, a0, a1); ctx.arc(c, c, rIn, a1, a0, true); ctx.closePath()
+      ctx.fillStyle = ringColor(a); ctx.fill()
+    }
+    ctx.beginPath(); ctx.arc(c, c, rIn - 40, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
+    const rMid = (rOut + rIn) / 2
+    const pts = colors.map(hex => {
+      const ang = (Theory.wheelAngle(hex, model) - 90) * Math.PI / 180
+      return { hex, x: c + Math.cos(ang) * rMid, y: c + Math.sin(ang) * rMid, isBase: hex === base }
+    })
+    if (pts.length > 1) {
+      ctx.beginPath()
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+      if (pts.length > 2) ctx.closePath()
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([])
+    }
+    for (const p of pts) {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.isBase ? 19 : 14, 0, Math.PI * 2)
+      ctx.fillStyle = p.hex; ctx.fill()
+      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke()
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+    }
+  }, [colors, base, model, ground])
+
+  const dragging = useRef(false)
+  const angleAt = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect()
+    const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2
+    return Color.mod(Math.atan2(x, -y) * 180 / Math.PI, 360)
+  }
+  return (
+    <div className="wheel-wrap">
+      <canvas id="wheel" ref={ref} width={560} height={560} aria-label="Color wheel. Drag the ring to change hue."
+        onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onHue(angleAt(e)) }}
+        onPointerMove={e => { if (dragging.current) onHue(angleAt(e)) }}
+        onPointerUp={() => { dragging.current = false }} />
+      <p className="wheel-caption">{schemeName} · {Theory.MODELS[model]}. Drag the ring to change hue.</p>
+    </div>
+  )
+}
+
+/** A scheme card keeps its own editable copy, reset whenever the generated colors change. */
+function SchemeCard({ id, name, blurb, colors, base, onFocus }: { id: SchemeId; name: string; blurb: string; colors: Hex[]; base: Hex; onFocus: () => void }) {
+  const key = colors.join()
+  const [state, setState] = useState<{ key: string; pal: Pal }>({ key, pal: newPal(colors) })
+  const pal = state.key === key ? state.pal : newPal(colors)
+  return (
+    <div onMouseEnter={onFocus} onFocus={onFocus} data-scheme={id} className="card-wrap">
+      <PaletteCard title={name} name={`${name} · ${base}`} blurb={blurb} pal={pal} showProps onChange={p => setState({ key, pal: p })} />
+    </div>
+  )
+}
+
+export function HarmonyTab() {
+  const { base, model, vary, sort, focusScheme, set } = useStore()
+  const [hexDraft, setHexDraft] = useState<string | null>(null)
+  const schemes = useMemo(() => {
+    const list = Theory.SCHEMES.map(s => {
+      const colors = Theory.buildScheme(base, s.id, model, { vary })
+      return { s, colors, score: Theory.harmony(colors) }
+    })
+    return sort === 'harmony' ? [...list].sort((a, b) => b.score - a.score) : list
+  }, [base, model, vary, sort])
+  const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
+
+  const setBase = (hex: Hex | null) => { if (hex) set({ base: hex }) }
+  const onHue = (angle: number) => {
+    if (model === 'oklch') {
+      const { L, C } = Color.hexToOklch(base)
+      setBase(Color.oklchToHex(L, Math.max(C, 0.04), angle))
+    } else {
+      const { s, l } = Color.hexToHsl(base)
+      setBase(Color.hslToHex({ h: model === 'ryb' ? Theory.rybToHue(angle) : angle, s: Math.max(s, 0.2), l }))
+    }
+  }
+  const { r, g, b } = Color.hexToRgb(base)!, hsl = Color.hexToHsl(base), ok = Color.hexToOklch(base)
+  const pct = (v: number) => Math.round(v * 100) + '%'
+  const name = Color.describe(base)
+
+  return (
+    <section className="panel" id="tab-harmony" role="tabpanel">
+      <aside className="base">
+        <label className="base-chip" style={{ background: base, color: Color.bestText(base) }}>
+          <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />
+          <span className="base-chip-name">{name}</span>
+        </label>
+        <div className="field-row">
+          <label className="field">
+            <span>Hex</span>
+            <input className="mono" value={hexDraft ?? base} spellCheck={false} autoComplete="off"
+              onChange={e => { setHexDraft(e.target.value); const h = Color.normalizeHex(e.target.value); if (h) setBase(h) }}
+              onBlur={() => setHexDraft(null)} />
+          </label>
+          <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
+        </div>
+        <dl className="readout mono">
+          <dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(', ')}</dd>
+          <dt>HSL</dt><dd>{Math.round(hsl.h)}°, {pct(hsl.s)}, {pct(hsl.l)}</dd>
+          <dt>OKLCH</dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd>
+          <dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1 · on black {Color.contrast(base, '#000000').toFixed(2)}:1</dd>
+        </dl>
+        <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
+        <label className="field">
+          <span>Wheel</span>
+          <select value={model} onChange={e => set({ model: e.target.value as ModelId })}>
+            {Object.entries(Theory.MODELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <p className="hint">{MODEL_HINTS[model]}</p>
+        <label className="check">
+          <input type="checkbox" checked={vary} onChange={e => set({ vary: e.target.checked })} />
+          <span>Vary lightness</span>
+        </label>
+        <p className="hint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</p>
+      </aside>
+
+      <div className="results">
+        <div className="results-head">
+          <h1 className="display">Schemes for <em>{name}</em></h1>
+          <label className="sort">Sort
+            <select value={sort} onChange={e => set({ sort: e.target.value as 'classic' | 'harmony' })}>
+              <option value="classic">Classic order</option>
+              <option value="harmony">Most harmonious first</option>
+            </select>
+          </label>
+        </div>
+        <div className="cards" id="schemeCards">
+          {schemes.map(({ s, colors }) => (
+            <SchemeCard key={s.id} id={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => set({ focusScheme: s.id })} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

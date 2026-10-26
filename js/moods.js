@@ -111,19 +111,38 @@
     return { colors: [...new Set(colors)], scheme };
   }
 
+  const lab = h => global.Color.rgbToOklab(global.Color.hexToRgb(h));
+  function minGap(cols) {
+    let m = Infinity;
+    for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
+      const a = lab(cols[i]), b = lab(cols[j]);
+      m = Math.min(m, Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b));
+    }
+    return m;
+  }
+
+  // Replace only the unlocked colors of an existing palette, keeping its length and the
+  // positions of locked colors. Best of up to 40 valid candidates by harmony.
+  function reroll(moodId, colors, locked, { seed = 1, anchor = null } = {}) {
+    const mood = MOODS.find(m => m.id === moodId);
+    const r = rng(seed * 15485863 + 7);
+    let best = null, bestScore = -Infinity, valid = 0;
+    for (let i = 0; i < 400 && valid < 40; i++) {
+      const cand = candidate(mood, r, anchor).colors;
+      const next = colors.map((c, k) => (locked[k] ? c : cand[k] || cand[cand.length - 1]));
+      if (next.every((c, k) => c === colors[k])) continue;
+      if (minGap(next) < 0.06) continue;
+      valid++;
+      const s = harmony(next);
+      if (s > bestScore) { bestScore = s; best = next; }
+    }
+    return best || colors;
+  }
+
   function generate(moodId, { seed = 1, count = 6, anchor = null } = {}) {
     const mood = MOODS.find(m => m.id === moodId);
     const r = rng(seed * 7919 + moodId.length * 104729);
     const pool = [];
-    const lab = h => global.Color.rgbToOklab(global.Color.hexToRgb(h));
-    const minGap = cols => {
-      let m = Infinity;
-      for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
-        const a = lab(cols[i]), b = lab(cols[j]);
-        m = Math.min(m, Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b));
-      }
-      return m;
-    };
     for (let i = 0; i < 400 && pool.length < 48; i++) {
       const cand = candidate(mood, r, anchor);
       // Moon & Spencer: near-but-not-identical colors read as mistakes, so reject them.
@@ -144,5 +163,5 @@
     return out;
   }
 
-  global.Moods = { MOODS, generate };
+  global.Moods = { MOODS, generate, reroll };
 })(window);

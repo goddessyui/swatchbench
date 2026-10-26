@@ -9,6 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#D5D5D3">
 </head>
 <body>
   <header class="bar">
@@ -106,6 +110,17 @@
     <section class="panel" id="tab-image" role="tabpanel" hidden>
       <div class="image-grid">
         <div class="image-stage">
+          <div class="image-tools" id="imageTools" hidden>
+            <div class="seg" id="viewModes" role="group" aria-label="Image view">
+              <button data-view="color" aria-pressed="true">Color</button>
+              <button data-view="value" aria-pressed="false" title="Grayscale by luminance">Value</button>
+              <button data-view="notan3" aria-pressed="false" title="Three value bands: dark, mid, light">3 values</button>
+              <button data-view="notan5" aria-pressed="false" title="Five value bands">5 values</button>
+              <button data-view="temp" aria-pressed="false" title="Warm areas orange, cool areas blue">Warm/cool</button>
+            </div>
+            <button class="btn tiny ghost" id="newImage">New image</button>
+          </div>
+          <p class="view-note" id="viewNote" hidden></p>
           <div class="drop" id="drop" tabindex="0">
             <input type="file" id="fileInput" accept="image/*" hidden>
             <div class="drop-empty" id="dropEmpty">
@@ -114,9 +129,10 @@
               <p class="hint">The image stays on your computer; nothing is uploaded.</p>
             </div>
             <canvas id="imgCanvas" hidden></canvas>
+            <div class="area-box" id="areaBox" hidden></div>
             <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="96" height="96"></canvas><span class="mono" id="loupeHex"></span></div>
           </div>
-          <p class="hint" id="imgHint" hidden>Click anywhere on the image to pick that pixel. Picked colors collect below.</p>
+          <p class="hint" id="imgHint" hidden>Click to pick a pixel. Drag a box to get the palette of just that area. Picked colors collect below.</p>
           <div class="picked" id="picked"></div>
         </div>
         <div class="image-results" id="imageResults">
@@ -130,6 +146,13 @@
       <div class="preview-controls">
         <div class="pv-palette" id="pvPalette"></div>
         <div class="pv-opts">
+          <div class="seg" id="layoutSeg" role="group" aria-label="Layout">
+            <button data-layout="website" aria-pressed="true">Website</button>
+            <button data-layout="shop" aria-pressed="false">Shop</button>
+            <button data-layout="portfolio" aria-pressed="false">Portfolio</button>
+            <button data-layout="app" aria-pressed="false">Phone app</button>
+            <button data-layout="social" aria-pressed="false">Social post</button>
+          </div>
           <div class="seg" role="group" aria-label="Theme">
             <button data-theme="light" aria-pressed="true">Light</button>
             <button data-theme="dark" aria-pressed="false">Dark</button>
@@ -145,11 +168,15 @@
             </select>
           </label>
           <button class="btn" id="pvSave">Save palette</button>
+          <button class="btn ghost" id="pvScales">Tints &amp; shades</button>
+          <button class="btn ghost" id="pvSheet">Brand sheet</button>
+          <button class="btn ghost" id="pvShare">Copy link</button>
         </div>
       </div>
       <div class="roles" id="roles"></div>
       <div class="preview-grid">
-        <div class="site" id="site">
+        <div class="site" id="site" data-layout="website">
+          <div class="layout" data-for="website">
           <div class="site-nav">
             <span class="site-logo">Northfield</span>
             <span class="site-links"><a>Work</a><a>Studio</a><a>Journal</a></span>
@@ -167,9 +194,70 @@
             <div class="site-card"><span class="site-tag accent">New</span><h3>Brand refresh</h3><p>Keep what works, fix what doesn't, in four weeks.</p></div>
           </div>
           <div class="site-band"><p>“Our sign-ups doubled after the redesign.”</p><span>— Mara Lin, founder</span></div>
+          </div>
+
+          <!-- Online shop -->
+          <div class="layout" data-for="shop">
+            <div class="site-nav">
+              <span class="site-logo">Field &amp; Fern</span>
+              <span class="site-links"><a>Shop</a><a>New in</a><a>Gifts</a></span>
+              <a class="site-btn small ghost">Cart · 2</a>
+            </div>
+            <div class="shop-banner"><span class="site-tag accent">Sale</span> 20% off ceramics this week</div>
+            <div class="shop-grid">
+              <div class="product"><div class="product-img"><i class="blob p"></i><i class="blob s"></i></div><h3>Stoneware mug</h3><p class="price">$28 <s>$35</s></p><a class="site-btn small">Add to cart</a></div>
+              <div class="product"><div class="product-img"><i class="blob s"></i><i class="blob a"></i></div><h3>Linen napkins</h3><p class="price">$22</p><a class="site-btn small">Add to cart</a></div>
+              <div class="product"><div class="product-img"><i class="blob a"></i><i class="blob p"></i></div><h3>Bud vase</h3><p class="price">$18</p><a class="site-btn small">Add to cart</a></div>
+            </div>
+            <div class="shop-foot"><span>Free shipping over $50</span><a class="site-btn small ghost">Track an order</a></div>
+          </div>
+
+          <!-- Portfolio -->
+          <div class="layout" data-for="portfolio">
+            <div class="pf-head">
+              <h2>Ana Reyes</h2>
+              <p class="site-lede">Illustrator &amp; painter. Picture books, editorial, and the occasional mural.</p>
+              <span class="site-links"><a>Work</a><a>About</a><a>Shop prints</a><a>Contact</a></span>
+            </div>
+            <div class="pf-grid">
+              <div class="pf-tile t1"><span>Tide Pools — book cover</span></div>
+              <div class="pf-tile t2"><span>Night market</span></div>
+              <div class="pf-tile t3"><span>Self-portrait study</span></div>
+              <div class="pf-tile t4"><span>Mural, Cebu</span></div>
+            </div>
+            <div class="site-band"><p>Open for commissions.</p><a class="site-btn">Get in touch</a></div>
+          </div>
+
+          <!-- Phone app -->
+          <div class="layout" data-for="app">
+            <div class="phone">
+              <div class="phone-status"><span>9:41</span><span>●●● ▮</span></div>
+              <div class="phone-head"><span class="muted">Good morning</span><h3>Your plants</h3></div>
+              <div class="phone-card"><span class="muted-on">Next watering</span><strong>Monstera · today</strong><a class="site-btn small inverse">Mark as done</a></div>
+              <div class="phone-list">
+                <div class="phone-row"><i class="dot p"></i><span>Fiddle leaf fig</span><em>in 2 days</em></div>
+                <div class="phone-row"><i class="dot s"></i><span>Snake plant</span><em>in 5 days</em></div>
+                <div class="phone-row"><i class="dot a"></i><span>Pothos</span><em class="alert">overdue</em></div>
+              </div>
+              <div class="phone-nav"><span class="on">Home</span><span>Plants</span><span>Shop</span><span>Me</span></div>
+            </div>
+          </div>
+
+          <!-- Social post -->
+          <div class="layout" data-for="social">
+            <div class="post">
+              <div class="post-art"><i class="ring"></i><i class="sun"></i></div>
+              <p class="post-kicker">Workshop · Sat 14 June</p>
+              <h2>Paint what you see, not what you know.</h2>
+              <div class="post-foot"><span class="site-tag accent">Free</span><span>@northfield.studio</span></div>
+            </div>
+          </div>
         </div>
         <div class="report">
-          <h3 class="label">Contrast check</h3>
+          <div class="report-head">
+            <h3 class="label">Contrast check</h3>
+            <button class="btn tiny" id="fixAll" hidden>Fix all</button>
+          </div>
           <table class="contrast mono" id="contrastTable"></table>
           <p class="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
           <h3 class="label">Balance</h3>
@@ -181,7 +269,14 @@
 
     <!-- SAVED -->
     <section class="panel" id="tab-saved" role="tabpanel" hidden>
-      <h1 class="display">Saved palettes</h1>
+      <div class="saved-head">
+        <h1 class="display">Saved palettes</h1>
+        <label class="field search">
+          <span>Search</span>
+          <input type="search" id="savedSearch" placeholder="Name, tag or hex" autocomplete="off">
+        </label>
+      </div>
+      <div class="tag-filter" id="tagFilter"></div>
       <div class="cards" id="savedCards"></div>
     </section>
 
@@ -210,6 +305,40 @@
       <div class="export-actions">
         <button type="button" class="btn" id="exportCopy">Copy</button>
         <button type="button" class="btn ghost" id="exportDownload">Download</button>
+        <button type="button" class="btn ghost" id="exportLink">Copy link</button>
+      </div>
+      <h3 class="label">For art apps</h3>
+      <div class="art-exports">
+        <button type="button" class="btn ghost" data-art="procreate">Procreate <span>.swatches</span></button>
+        <button type="button" class="btn ghost" data-art="ase">Adobe / Affinity / Clip Studio <span>.ase</span></button>
+        <button type="button" class="btn ghost" data-art="gpl">Krita / GIMP / Aseprite <span>.gpl</span></button>
+      </div>
+      <p class="hint">Procreate: open the file from Files and it lands in your palettes. Photoshop: Swatches panel → Import Swatches. Krita: Palette docker → Import.</p>
+      <div class="export-actions"><button class="btn ghost">Close</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="scalesDialog">
+    <form method="dialog" class="export scales-form">
+      <h3 class="label">Tints &amp; shades</h3>
+      <p class="hint">The 50–950 steps design systems and Tailwind use. The dot marks your original color. Each step shows which text color reads on it and the contrast ratio.</p>
+      <div id="scalesBody"></div>
+      <div class="export-actions">
+        <button type="button" class="btn" id="scalesCopyCss">Copy CSS</button>
+        <button type="button" class="btn ghost" id="scalesCopyTw">Copy Tailwind</button>
+        <button class="btn ghost">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sheetDialog">
+    <form method="dialog" class="export sheet-form">
+      <h3 class="label">Brand sheet</h3>
+      <label class="field"><span>Name</span><input id="sheetName" value="Brand colors" autocomplete="off"></label>
+      <div class="sheet-preview"><img id="sheetImg" alt="Brand sheet preview"></div>
+      <div class="export-actions">
+        <button type="button" class="btn" id="sheetPng">Download PNG</button>
+        <button type="button" class="btn ghost" id="sheetPdf">Print / save as PDF</button>
         <button class="btn ghost">Close</button>
       </div>
     </form>
@@ -222,6 +351,8 @@
   <script src="js/moods.js"></script>
   <script src="js/image.js"></script>
   <script src="js/library.js"></script>
+  <script src="js/swatchfiles.js"></script>
+  <script src="js/brandsheet.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

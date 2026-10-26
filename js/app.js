@@ -42,13 +42,36 @@
   }
 
   let toastTimer;
-  function toast(msg, hex) {
+  function toast(msg, hex, action) {
     const t = $('#toast');
-    t.replaceChildren(...(hex ? [el('i', { style: { background: hex } })] : []), msg);
+    t.replaceChildren(...(hex ? [el('i', { style: { background: hex } })] : []), msg,
+      ...(action ? [el('button', { onclick: () => { t.classList.remove('show'); action.run(); } }, action.label)] : []));
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => t.classList.remove('show'), action ? 4500 : 1800);
   }
+
+  // ---------- Undo ----------
+  // Each undoable action records a closure that restores what it changed. Ctrl/Cmd+Z pops it.
+  const undoStack = [];
+  function pushUndo(label, restore) {
+    undoStack.push({ label, restore });
+    if (undoStack.length > 60) undoStack.shift();
+  }
+  function undo() {
+    const step = undoStack.pop();
+    if (!step) { toast('Nothing to undo'); return; }
+    step.restore();
+    toast('Undid ' + step.label);
+  }
+  const UNDO_ACTION = { label: 'Undo', run: undo };
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    const t = e.target;
+    if (t.matches && t.matches('input[type="text"], input[type="search"], input:not([type]), textarea')) return; // let fields undo their own typing
+    e.preventDefault();
+    undo();
+  });
   async function copy(text, hex) {
     try { await navigator.clipboard.writeText(text); toast('Copied ' + (text.length > 24 ? 'to clipboard' : text), hex); }
     catch { toast('Copy blocked by the browser — select the text and copy it manually'); }
@@ -56,11 +79,23 @@
 
   // ---------- Tabs ----------
   const TABS = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory'];
+  // Shareable links: #preview/2F6FB0-E59A3A-7FA7D6 opens that palette in Preview.
+  const paletteHash = colors => 'preview/' + colors.map(c => c.slice(1)).join('-');
+  function parsePaletteHash(hash) {
+    const m = /^preview\/([0-9a-f-]+)$/i.exec(hash);
+    if (!m) return null;
+    const cols = m[1].split('-').map(h => normalizeHex(h)).filter(Boolean).slice(0, 6);
+    return cols.length >= 2 ? cols : null;
+  }
+  function shareLink(colors) {
+    return location.href.split('#')[0] + '#' + paletteHash(colors);
+  }
   function showTab(name) {
     if (!TABS.includes(name)) name = 'harmony';
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     TABS.forEach(t => { $('#tab-' + t).hidden = t !== name; });
-    if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+    const hash = name === 'preview' ? paletteHash(state.preview.colors) : name;
+    if (location.hash.slice(1) !== hash) history.replaceState(null, '', '#' + hash);
     if (name === 'mood') renderMood({ keep: true });
     if (name === 'preview') renderPreview();
     if (name === 'saved') renderSaved();
@@ -156,23 +191,32 @@
 
   // A palette card that owns a mutable `pal` ({ colors, locked }). Edits re-render it in place.
   // onReroll(pal) returns new colors for the unlocked slots; onChange(pal) runs after any edit.
-  function paletteCard({ title, blurb, colors, pal, showProps = false, showPad = false, extraActions = [], name, onReroll, onChange }) {
+  // `title` may be a string or a node (Saved uses an editable name); `meta` is an optional node
+  // shown under the header.
+  function paletteCard({ title, blurb, colors, pal, showProps = false, showPad = false, extraActions = [], name, onReroll, onChange, meta }) {
     pal = pal || newPal(colors);
     const card = el('article', { class: 'card' });
     const lockable = !!onReroll;
+    const snapshot = () => ({ colors: [...pal.colors], locked: [...pal.locked], edited: pal.edited });
+    const restorer = snap => () => { Object.assign(pal, { colors: [...snap.colors], locked: [...snap.locked], edited: snap.edited }); render(); if (onChange) onChange(pal); };
+    const label = () => (typeof title === 'string' ? title : name || 'palette');
     const render = () => {
       const cols = pal.colors, ch = harmony(cols);
       const nLocked = pal.locked.filter(Boolean).length;
       card.replaceChildren(
         el('div', { class: 'card-head' },
-          el('h3', { class: 'card-title' }, title),
+          typeof title === 'string' ? el('h3', { class: 'card-title' }, title) : title,
           el('span', { class: 'score', title: 'Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.' },
             el('b', {}, harmonyLabel(ch)), ' ', (ch >= 0 ? '+' : '') + ch.toFixed(2))),
+        ...(meta ? [meta] : []),
         ...(blurb ? [el('p', { class: 'card-blurb' }, pal.edited ? blurb + ' (edited)' : blurb)] : []),
         el('div', { class: 'strip' }, cols.map((_, i) => chip(pal, i, {
           lockable,
           onEdit: (k, hex) => {
-            if (hex !== pal.colors[k]) { pal.colors[k] = hex; pal.edited = true; }
+            if (hex !== pal.colors[k]) {
+              pushUndo('color change in ' + label(), restorer(snapshot()));
+              pal.colors[k] = hex; pal.edited = true;
+            }
             render(); if (onChange) onChange(pal);
           },
         }))),
@@ -181,12 +225,16 @@
         ...(showPad ? [padBars(cols)] : []),
         el('div', { class: 'actions' },
           el('button', { class: 'btn tiny', onclick: () => openPreview(pal.colors) }, 'Preview on a site'),
-          el('button', { class: 'btn tiny ghost', onclick: () => savePalette(pal.colors, name || title) }, 'Save'),
-          el('button', { class: 'btn tiny ghost', onclick: () => openExport(pal.colors, name || title) }, 'Export'),
+          el('button', { class: 'btn tiny ghost', onclick: () => savePalette(pal.colors, name || label()) }, 'Save'),
+          el('button', { class: 'btn tiny ghost', onclick: () => openExport(pal.colors, name || label()) }, 'Export'),
+          el('button', { class: 'btn tiny ghost', title: 'Tint and shade scales (50–950) for each color', onclick: () => openScales(pal.colors) }, 'Shades'),
           lockable ? el('button', {
             class: 'btn tiny ghost', title: nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them',
             disabled: nLocked === cols.length,
-            onclick: () => { pal.colors = onReroll(pal); render(); if (onChange) onChange(pal); },
+            onclick: () => {
+              pushUndo('reroll of ' + label(), restorer(snapshot()));
+              pal.colors = onReroll(pal); render(); if (onChange) onChange(pal);
+            },
           }, nLocked ? 'Reroll unlocked' : 'Reroll') : null,
           ...extraActions.map(a => (typeof a === 'function' ? a(pal) : a))),
       );
@@ -334,7 +382,10 @@
   // Shuffle replaces palettes with nothing locked and rerolls the unlocked colors of the rest.
   let moodPals = null, rerolls = 0;
   const moodAnchor = () => (state.anchor ? state.base : null);
+  const clonePals = pals => pals && pals.map(p => ({ ...p, colors: [...p.colors], locked: [...p.locked] }));
   function shuffleMood() {
+    const before = clonePals(moodPals), seedBefore = state.seed, moodBefore = state.mood;
+    pushUndo('shuffle', () => { moodPals = before; state.seed = seedBefore; state.mood = moodBefore; renderMoodList(); renderMood({ keep: true }); });
     state.seed++;
     const fresh = Moods.generate(state.mood, { seed: state.seed, count: 6, anchor: moodAnchor() });
     moodPals = fresh.map((r, i) => {
@@ -372,9 +423,14 @@
   $('#anchorToggle').addEventListener('change', e => { state.anchor = e.target.checked; renderMood(); });
 
   // ---------- Image tab ----------
-  const drop = $('#drop'), imgCanvas = $('#imgCanvas'), ictx = imgCanvas.getContext('2d', { willReadFrequently: true });
+  // The visible canvas shows the current study view; picking and extraction always read the
+  // untouched original from an offscreen source canvas.
+  const drop = $('#drop'), imgCanvas = $('#imgCanvas'), ictx = imgCanvas.getContext('2d');
+  const srcCanvas = document.createElement('canvas'), sctx = srcCanvas.getContext('2d', { willReadFrequently: true });
   const loupe = $('#loupe'), lctx = $('#loupeCanvas').getContext('2d');
+  const areaBox = $('#areaBox');
   const picked = [];
+  let viewMode = 'color', region = null;
 
   function loadImageFile(file) {
     if (!file || !file.type.startsWith('image/')) { toast('That file isn\'t an image. Try a PNG, JPG, WebP or GIF.'); return; }
@@ -382,28 +438,69 @@
     const img = new Image();
     img.onload = () => {
       const max = 1400, s = Math.min(1, max / Math.max(img.width, img.height));
-      imgCanvas.width = Math.round(img.width * s); imgCanvas.height = Math.round(img.height * s);
-      ictx.drawImage(img, 0, 0, imgCanvas.width, imgCanvas.height);
+      const w = Math.round(img.width * s), h = Math.round(img.height * s);
+      srcCanvas.width = imgCanvas.width = w; srcCanvas.height = imgCanvas.height = h;
+      sctx.drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      imgCanvas.hidden = false; $('#dropEmpty').hidden = true; $('#imgHint').hidden = false;
+      imgCanvas.hidden = false; $('#dropEmpty').hidden = true; $('#imgHint').hidden = false; $('#imageTools').hidden = false;
       drop.classList.add('has-image');
-      state.image = ictx.getImageData(0, 0, imgCanvas.width, imgCanvas.height);
+      state.image = sctx.getImageData(0, 0, w, h);
+      region = null; areaBox.hidden = true;
+      setView(viewMode);
       extractFromImage();
     };
     img.onerror = () => { toast('That image couldn\'t be read. Try another file.'); URL.revokeObjectURL(url); };
     img.src = url;
   }
+
+  const VIEW_NOTES = {
+    color: '',
+    value: 'Value view: color removed, lightness kept. If the image still reads clearly in gray, the values are doing their job.',
+    notan3: 'Three values (notan): dark, mid and light. Strong images usually read even at this level.',
+    notan5: 'Five values: a classic painter\'s value study. Look for a clear light, mid and dark pattern.',
+    temp: null, // built with the counts
+  };
+  function setView(mode) {
+    viewMode = mode;
+    document.querySelectorAll('#viewModes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
+    const note = $('#viewNote');
+    if (!state.image) return;
+    if (mode === 'color') {
+      ictx.putImageData(state.image, 0, 0);
+      note.hidden = true;
+      return;
+    }
+    const { image, counts } = ImageTools.studyView(state.image, mode);
+    ictx.putImageData(image, 0, 0);
+    note.hidden = false;
+    if (mode === 'temp') {
+      const total = counts.warm + counts.cool + counts.neutral || 1;
+      const pct = n => Math.round(n / total * 100) + '%';
+      note.replaceChildren(
+        el('span', { class: 'temp-key' }, el('i', { style: { background: 'rgb(232,96,60)' } }), 'Warm ' + pct(counts.warm)),
+        el('span', { class: 'temp-key' }, el('i', { style: { background: 'rgb(60,120,232)' } }), 'Cool ' + pct(counts.cool)),
+        el('span', { class: 'temp-key' }, el('i', { style: { background: '#999' } }), 'Neutral ' + pct(counts.neutral)),
+        'Stronger tint means a stronger lean.');
+    } else note.textContent = VIEW_NOTES[mode];
+  }
+  document.querySelectorAll('#viewModes button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  $('#newImage').addEventListener('click', () => $('#fileInput').click());
+
   function extractFromImage() {
     const res = $('#imageResults');
     res.replaceChildren(el('p', { class: 'hint' }, 'Extracting…'));
     setTimeout(() => {
-      const { dominant, harmonious } = ImageTools.extract(state.image, 10);
+      const data = region ? ImageTools.cropData(state.image, region) : state.image;
+      const { dominant, harmonious } = ImageTools.extract(data, 10);
       const hexes = harmonious.map(c => c.hex);
+      const where = region ? 'the selected area' : 'this image';
       res.replaceChildren(
+        ...(region ? [el('div', { class: 'view-note' }, 'Showing colors from the selected area.',
+          el('button', { class: 'btn tiny ghost', onclick: clearRegion }, 'Use whole image'))] : []),
         paletteCard({
-          title: 'Colors from this image that work together',
-          blurb: 'Up to five clearly distinct colors from the image that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the image.',
-          colors: hexes, showProps: true, name: 'From image',
+          title: `Colors from ${where} that work together`,
+          blurb: 'Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area.',
+          colors: hexes, showProps: true, name: region ? 'From image area' : 'From image',
           extraActions: [el('button', { class: 'btn tiny ghost', onclick: extractFromImage }, 'Re-extract')],
         }),
         el('div', { class: 'card' },
@@ -414,39 +511,72 @@
             el('span', { class: 'bar-track' }, el('i', { style: { width: Math.max(2, c.share * 100) + '%' } })),
             el('button', { class: 'btn tiny ghost', onclick: () => { setBase(c.hex); showTab('harmony'); } }, 'Find matches'),
           ))),
-          el('p', { class: 'hint' }, 'Bars show each color\'s share of the image. "Find matches" opens harmony schemes for that color.'),
+          el('p', { class: 'hint' }, `Bars show each color's share of ${where}. "Find matches" opens harmony schemes for that color.`),
         ),
       );
     }, 20);
   }
+  function clearRegion() { region = null; areaBox.hidden = true; extractFromImage(); }
+
   function pixelAt(e) {
     const r = imgCanvas.getBoundingClientRect();
     const x = Math.floor((e.clientX - r.left) * imgCanvas.width / r.width);
     const y = Math.floor((e.clientY - r.top) * imgCanvas.height / r.height);
-    return { x: Math.max(0, Math.min(imgCanvas.width - 1, x)), y: Math.max(0, Math.min(imgCanvas.height - 1, y)), r };
+    return { x: Math.max(0, Math.min(imgCanvas.width - 1, x)), y: Math.max(0, Math.min(imgCanvas.height - 1, y)) };
   }
-  // Average a 3×3 block so a single noisy pixel doesn't skew the pick.
+  // Average a 3×3 block of the original so a single noisy pixel doesn't skew the pick.
   function sampleHex(x, y) {
-    const d = ictx.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data;
+    const d = sctx.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data;
     let r = 0, g = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
     return Color.rgbToHex({ r: r / n / 255, g: g / n / 255, b: b / n / 255 });
   }
-  imgCanvas.addEventListener('pointermove', e => {
-    const { x, y, r } = pixelAt(e);
+  function showLoupe(e) {
+    const { x, y } = pixelAt(e);
     const dr = drop.getBoundingClientRect();
     loupe.hidden = false;
     loupe.style.left = (e.clientX - dr.left) + 'px';
     loupe.style.top = (e.clientY - dr.top) + 'px';
     lctx.imageSmoothingEnabled = false;
     lctx.clearRect(0, 0, 96, 96);
-    lctx.drawImage(imgCanvas, x - 5, y - 5, 11, 11, 0, 0, 96, 96);
+    lctx.drawImage(srcCanvas, x - 5, y - 5, 11, 11, 0, 0, 96, 96);
     lctx.strokeStyle = '#fff'; lctx.lineWidth = 1.5; lctx.strokeRect(96 / 2 - 4.4, 96 / 2 - 4.4, 8.8, 8.8);
     $('#loupeHex').textContent = sampleHex(x, y);
-    void r;
+  }
+  // Pointer: a click picks a pixel; a drag of more than a few pixels selects an area.
+  let press = null;
+  function drawAreaBox(a, b) {
+    const cr = imgCanvas.getBoundingClientRect(), dr = drop.getBoundingClientRect();
+    const sx = cr.width / imgCanvas.width;
+    Object.assign(areaBox.style, {
+      left: (cr.left - dr.left + Math.min(a.x, b.x) * sx) + 'px', top: (cr.top - dr.top + Math.min(a.y, b.y) * sx) + 'px',
+      width: (Math.abs(b.x - a.x) * sx) + 'px', height: (Math.abs(b.y - a.y) * sx) + 'px',
+    });
+    areaBox.hidden = false;
+  }
+  imgCanvas.addEventListener('pointerdown', e => {
+    imgCanvas.setPointerCapture(e.pointerId);
+    press = { start: pixelAt(e), cx: e.clientX, cy: e.clientY, dragging: false };
   });
-  imgCanvas.addEventListener('pointerleave', () => { loupe.hidden = true; });
-  imgCanvas.addEventListener('click', e => {
+  imgCanvas.addEventListener('pointermove', e => {
+    if (press) {
+      if (!press.dragging && Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > 6) { press.dragging = true; loupe.hidden = true; }
+      if (press.dragging) { drawAreaBox(press.start, pixelAt(e)); return; }
+    }
+    if (e.pointerType !== 'touch') showLoupe(e);
+  });
+  imgCanvas.addEventListener('pointerup', e => {
+    if (!press) return;
+    const p = press; press = null;
+    if (p.dragging) {
+      const end = pixelAt(e);
+      const x = Math.min(p.start.x, end.x), y = Math.min(p.start.y, end.y);
+      const w = Math.abs(end.x - p.start.x) + 1, h = Math.abs(end.y - p.start.y) + 1;
+      if (w * h < 64) { areaBox.hidden = true; toast('That area is too small. Drag a bigger box.'); return; }
+      region = { x, y, w, h };
+      extractFromImage();
+      return;
+    }
     const { x, y } = pixelAt(e);
     const hex = sampleHex(x, y);
     if (!picked.includes(hex)) picked.unshift(hex);
@@ -454,6 +584,9 @@
     renderPicked();
     toast('Picked ' + hex, hex);
   });
+  imgCanvas.addEventListener('pointerleave', () => { if (!press) loupe.hidden = true; });
+  window.addEventListener('resize', () => { if (region) drawAreaBox({ x: region.x, y: region.y }, { x: region.x + region.w - 1, y: region.y + region.h - 1 }); });
+
   function renderPicked() {
     const box = $('#picked');
     box.replaceChildren(...picked.map(hex => el('div', { class: 'picked-item' },
@@ -467,7 +600,7 @@
       el('button', { class: 'btn tiny', style: { marginTop: '10px' }, onclick: () => openPreview(picked.slice(0, 6).reverse()) }, 'Preview picked colors')));
   }
   $('#browse').addEventListener('click', () => $('#fileInput').click());
-  $('#fileInput').addEventListener('change', e => loadImageFile(e.target.files[0]));
+  $('#fileInput').addEventListener('change', e => { loadImageFile(e.target.files[0]); e.target.value = ''; });
   drop.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !state.image) $('#fileInput').click(); });
   ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -496,20 +629,83 @@
     Object.assign(roles, p.overrides);
     return roles;
   }
+  // Wrap a Preview edit so it can be undone.
+  function previewSnapshot(label) {
+    const p = state.preview;
+    const snap = { colors: [...p.colors], overrides: { ...p.overrides }, theme: p.theme };
+    pushUndo(label, () => {
+      Object.assign(p, { colors: snap.colors, overrides: snap.overrides, theme: snap.theme });
+      document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.theme === p.theme)));
+      renderPreview();
+    });
+  }
+  // Replace a role's color everywhere it's used, so fixes carry into Save and Export.
+  function applyRoleColor(role, hex, roles) {
+    const p = state.preview, old = roles[role];
+    const i = p.colors.indexOf(old);
+    if (i >= 0) p.colors[i] = hex;
+    for (const k in p.overrides) if (p.overrides[k] === old) p.overrides[k] = hex;
+    p.overrides[role] = hex;
+  }
+
+  // Each check names the role a fix may change and the test the new color must pass.
+  function contrastChecks(roles) {
+    const on = fill => onColor(fill, roles);
+    const fillPasses = target => c => contrast(c, onColor(c, roles)) >= target;
+    return [
+      { label: 'Body text on background', fg: roles.text, bg: roles.bg, large: false, role: 'text', passes: c => contrast(c, roles.bg) >= 4.5 },
+      { label: 'Muted text on background', fg: roles.muted, bg: roles.bg, large: false, role: 'muted', passes: c => contrast(c, roles.bg) >= 4.5 },
+      { label: 'Text on surface cards', fg: roles.text, bg: roles.surface, large: false, role: 'surface', passes: c => contrast(roles.text, c) >= 4.5 },
+      { label: 'Button label on primary', fg: on(roles.primary), bg: roles.primary, large: false, role: 'primary', passes: fillPasses(4.5) },
+      { label: 'Quote on secondary band', fg: on(roles.secondary), bg: roles.secondary, large: true, role: 'secondary', passes: fillPasses(3) },
+      { label: 'Tag on accent', fg: on(roles.accent), bg: roles.accent, large: false, role: 'accent', passes: fillPasses(4.5) },
+      { label: 'Logo (primary) on background', fg: roles.primary, bg: roles.bg, large: true, role: 'primary', passes: c => contrast(c, roles.bg) >= 3 },
+      { label: 'Ghost-button border vs background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => contrast(c, roles.bg) >= 3 },
+    ];
+  }
+  const checkFails = ck => contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5);
+  function fixCheck(ck, roles) {
+    const fixed = Theory.nudgeToPass(roles[ck.role], ck.passes);
+    if (!fixed) return false;
+    applyRoleColor(ck.role, fixed, roles);
+    return true;
+  }
+  function fixAll() {
+    previewSnapshot('contrast fixes');
+    // Fixes can interact (primary serves the logo and the button), so take a few passes.
+    for (let pass = 0; pass < 3; pass++) {
+      const roles = currentRoles();
+      const failing = contrastChecks(roles).filter(checkFails);
+      if (!failing.length) break;
+      failing.forEach(ck => fixCheck(ck, currentRoles()));
+    }
+    renderPreview();
+    const left = contrastChecks(currentRoles()).filter(checkFails).length;
+    toast(left ? `Fixed what was possible; ${left} pair${left > 1 ? 's' : ''} still need a different color` : 'All pairs pass', null, UNDO_ACTION);
+  }
+  $('#fixAll').addEventListener('click', fixAll);
+
   function renderPreview() {
     const p = state.preview;
+    if (!$('#tab-preview').hidden && location.hash.slice(1) !== paletteHash(p.colors)) history.replaceState(null, '', '#' + paletteHash(p.colors));
     // Palette editor
     $('#pvPalette').replaceChildren(
       ...p.colors.map((hex, i) => el('label', { class: 'pv-swatch', style: { background: hex }, title: hex + ' — click to change' },
-        el('input', { type: 'color', value: hex.toLowerCase(), 'aria-label': 'Change color ' + (i + 1), oninput: e => {
-          const old = p.colors[i];
-          p.colors[i] = normalizeHex(e.target.value);
-          for (const k in p.overrides) if (p.overrides[k] === old) p.overrides[k] = p.colors[i];
-          renderPreview();
-        } }),
-        p.colors.length > 2 ? el('button', { 'aria-label': 'Remove ' + hex, onclick: e => { e.preventDefault(); p.colors.splice(i, 1); p.overrides = {}; renderPreview(); } }, '×') : null)),
+        el('input', {
+          type: 'color', value: hex.toLowerCase(), 'aria-label': 'Change color ' + (i + 1),
+          onclick: () => previewSnapshot('color change'),
+          oninput: e => {
+            const old = p.colors[i];
+            p.colors[i] = normalizeHex(e.target.value);
+            for (const k in p.overrides) if (p.overrides[k] === old) p.overrides[k] = p.colors[i];
+            renderPreview();
+          },
+        }),
+        p.colors.length > 2 ? el('button', { 'aria-label': 'Remove ' + hex, onclick: e => {
+          e.preventDefault(); previewSnapshot('removing ' + hex); p.colors.splice(i, 1); p.overrides = {}; renderPreview();
+        } }, '×') : null)),
       ...(p.colors.length < 6 ? [el('button', { class: 'pv-add', title: 'Add a color', 'aria-label': 'Add a color', onclick: () => {
-        p.colors.push(Theory.rotate(p.colors[0], 180, 'ryb')); renderPreview();
+        previewSnapshot('adding a color'); p.colors.push(Theory.rotate(p.colors[0], 180, 'ryb')); renderPreview();
       } }, '+')] : []),
     );
 
@@ -518,7 +714,7 @@
     const auto = uiPalette(p.colors, { dark: p.theme === 'dark' });
     $('#roles').replaceChildren(...ROLES.map(([key, label]) => {
       const options = [...new Set([...p.colors, auto[key], roles[key]])];
-      const sel = el('select', { 'aria-label': label + ' color', onchange: e => { p.overrides[key] = e.target.value; renderPreview(); } },
+      const sel = el('select', { 'aria-label': label + ' color', onchange: e => { previewSnapshot(label.toLowerCase() + ' change'); p.overrides[key] = e.target.value; renderPreview(); } },
         options.map(h => el('option', { value: h, selected: h === roles[key] }, h)));
       return el('label', { class: 'role' }, el('i', { style: { background: roles[key] } }), label, sel);
     }));
@@ -526,6 +722,7 @@
     // Apply (through CVD simulation if chosen)
     const sim = h => simulateCvd(h, p.cvd);
     const site = $('#site');
+    site.dataset.layout = p.layout || 'website';
     const vars = {
       bg: roles.bg, surface: roles.surface, text: roles.text, muted: roles.muted,
       primary: roles.primary, secondary: roles.secondary, accent: roles.accent,
@@ -533,25 +730,24 @@
     };
     Object.entries(vars).forEach(([k, v]) => site.style.setProperty('--s-' + k, sim(v)));
 
-    // Contrast report (computed on the real colors)
-    const checks = [
-      ['Body text on background', roles.text, roles.bg, false],
-      ['Muted text on background', roles.muted, roles.bg, false],
-      ['Text on surface cards', roles.text, roles.surface, false],
-      ['Button label on primary', vars['on-primary'], roles.primary, false],
-      ['Quote on secondary band', vars['on-secondary'], roles.secondary, true],
-      ['Tag on accent', vars['on-accent'], roles.accent, false],
-      ['Logo (primary) on background', roles.primary, roles.bg, true],
-      ['Ghost-button border vs background', roles.secondary, roles.bg, true],
-    ];
-    $('#contrastTable').replaceChildren(...checks.map(([label, fg, bg, large]) => {
-      const ratio = contrast(fg, bg), lvl = wcagLevel(ratio, large);
+    // Contrast report (computed on the real colors), with a Fix for each failure
+    const checks = contrastChecks(roles);
+    $('#contrastTable').replaceChildren(...checks.map(ck => {
+      const ratio = contrast(ck.fg, ck.bg), lvl = wcagLevel(ratio, ck.large);
+      const fails = checkFails(ck);
       return el('tr', {},
-        el('td', {}, label, large ? el('span', { class: 'hint' }, ' (large/UI)') : null),
-        el('td', {}, el('span', { class: 'pair', style: { background: sim(bg), color: sim(fg) } }, 'Aa')),
+        el('td', {}, ck.label, ck.large ? el('span', { class: 'hint' }, ' (large/UI)') : null),
+        el('td', {}, el('span', { class: 'pair', style: { background: sim(ck.bg), color: sim(ck.fg) } }, 'Aa')),
         el('td', {}, ratio.toFixed(2) + ':1'),
-        el('td', {}, el('span', { class: 'badge' + (lvl === 'Fail' ? ' fail' : '') }, lvl)));
+        el('td', {}, fails
+          ? el('button', { class: 'btn fix', title: `Adjust the ${ck.role} color's lightness just enough to pass`, onclick: () => {
+            previewSnapshot('contrast fix');
+            if (fixCheck(ck, roles)) { renderPreview(); toast('Fixed ' + ck.label.toLowerCase(), currentRoles()[ck.role], UNDO_ACTION); }
+            else { undoStack.pop(); toast('No lightness change fixes this. Try a different color for ' + ck.role + '.'); }
+          } }, 'Fix')
+          : el('span', { class: 'badge' }, lvl)));
     }));
+    $('#fixAll').hidden = !checks.some(checkFails);
 
     // Balance: 60-30-10 using the roles.
     const parts = [[roles.bg, 60], [roles.surface, 18], [roles.secondary, 12], [roles.primary, 7], [roles.accent, 3]];
@@ -561,46 +757,141 @@
       p.colors.map((c, i) => `${c} ${Math.round(prop[i] * 100)}%`).join(', ') + '.';
   }
   document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+    if (state.preview.theme === b.dataset.theme) return;
+    previewSnapshot('theme switch');
     state.preview.theme = b.dataset.theme;
     state.preview.overrides = {};
     document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     renderPreview();
   }));
+  document.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => {
+    state.preview.layout = b.dataset.layout;
+    document.querySelectorAll('#layoutSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderPreview();
+  }));
   $('#cvdSelect').addEventListener('change', e => { state.preview.cvd = e.target.value; renderPreview(); });
   $('#pvSave').addEventListener('click', () => savePalette(state.preview.colors, 'From preview'));
+  $('#pvScales').addEventListener('click', () => {
+    const r = currentRoles();
+    openScales([r.primary, r.secondary, r.accent], ['primary', 'secondary', 'accent']);
+  });
+  $('#pvShare').addEventListener('click', () => copyShareLink(state.preview.colors));
+  $('#pvSheet').addEventListener('click', openSheet);
+
+  function copyShareLink(colors) {
+    const link = shareLink(colors);
+    navigator.clipboard.writeText(link).then(
+      () => toast(location.protocol === 'file:' ? 'Link copied. It works on this computer now, and for anyone once the app is online.' : 'Link copied'),
+      () => toast('Copy blocked by the browser. The link is in the address bar.'));
+  }
+
+  // ---------- Tints & shades ----------
+  let scalesState = { colors: [], names: [] };
+  function openScales(colors, names) {
+    colors = [...new Set(colors)];
+    scalesState = { colors, names: names || colors.map((_, i) => 'color-' + (i + 1)) };
+    $('#scalesBody').replaceChildren(...colors.map((hex, row) => el('div', { class: 'scale-row' },
+      el('b', { title: hex }, scalesState.names[row]),
+      ...Theory.scale(hex).map(s => {
+        const on = bestText(s.hex), ratio = contrast(s.hex, on);
+        return el('button', {
+          type: 'button', class: 'scale-step' + (s.source ? ' source' : ''), style: { background: s.hex, color: on },
+          title: `${s.step} · ${s.hex} · ${on === '#FFFFFF' ? 'white' : 'dark'} text ${ratio.toFixed(1)}:1 — click to copy`,
+          onclick: () => copy(s.hex, s.hex),
+        }, el('span', {}, s.step), el('small', {}, s.hex.slice(1)), el('small', {}, `${on === '#FFFFFF' ? 'W' : 'D'} ${ratio.toFixed(1)}`));
+      }))));
+    $('#scalesDialog').showModal();
+  }
+  const scalesFor = () => scalesState.colors.map((hex, i) => ({ name: scalesState.names[i], steps: Theory.scale(hex) }));
+  $('#scalesCopyCss').addEventListener('click', () => copy(':root {\n' + scalesFor().map(({ name, steps }) =>
+    steps.map(s => `  --${name}-${s.step}: ${s.hex};`).join('\n')).join('\n\n') + '\n}\n'));
+  $('#scalesCopyTw').addEventListener('click', () => copy('// tailwind.config.js → theme.extend.colors\ncolors: {\n' + scalesFor().map(({ name, steps }) =>
+    `  '${name}': {\n` + steps.map(s => `    ${s.step}: '${s.hex}',`).join('\n') + '\n  },').join('\n') + '\n}\n'));
+
+  // ---------- Brand sheet ----------
+  let sheetCanvas = null;
+  async function renderSheet() {
+    sheetCanvas = await BrandSheet.render({ name: $('#sheetName').value.trim() || 'Brand colors', roles: currentRoles() });
+    $('#sheetImg').src = sheetCanvas.toDataURL('image/png');
+  }
+  async function openSheet() {
+    $('#sheetDialog').showModal();
+    await renderSheet();
+  }
+  let sheetTimer;
+  $('#sheetName').addEventListener('input', () => { clearTimeout(sheetTimer); sheetTimer = setTimeout(renderSheet, 300); });
+  const sheetFile = () => ($('#sheetName').value.trim() || 'brand-colors').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  $('#sheetPng').addEventListener('click', () => sheetCanvas && sheetCanvas.toBlob(b => SwatchFiles.download(b, sheetFile() + '.png')));
+  $('#sheetPdf').addEventListener('click', () => {
+    if (!sheetCanvas) return;
+    const w = window.open('', '_blank');
+    if (!w) { toast('Pop-up blocked. Allow pop-ups for this page, or download the PNG.'); return; }
+    w.document.write(`<!doctype html><title>${sheetFile()}</title><style>@page{size:auto;margin:10mm}body{margin:0}img{width:100%;display:block}</style>` +
+      `<img src="${sheetCanvas.toDataURL('image/png')}" onload="setTimeout(()=>print(),200)">`);
+    w.document.close();
+  });
 
   // ---------- Saved ----------
+  let savedQuery = '', savedTag = null;
   function persistSaved() { store.set('saved', state.saved); $('#savedCount').textContent = state.saved.length; }
   function savePalette(colors, name) {
     const key = colors.join(',');
     if (state.saved.some(s => s.colors.join(',') === key)) { toast('Already saved'); return; }
-    state.saved.unshift({ id: Date.now(), name: name || 'Palette', colors: [...colors], at: new Date().toISOString() });
+    state.saved.unshift({ id: Date.now(), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() });
     persistSaved();
     toast('Saved to Saved palettes', colors[0]);
   }
+  const parseTags = s => [...new Set(s.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))];
+  function matchesSaved(s) {
+    if (savedTag && !(s.tags || []).includes(savedTag)) return false;
+    const q = savedQuery.trim().toLowerCase().replace(/^#/, '');
+    if (!q) return true;
+    return s.name.toLowerCase().includes(q) || (s.tags || []).some(t => t.includes(q)) || s.colors.some(c => c.toLowerCase().includes(q));
+  }
   function renderSaved() {
     const box = $('#savedCards');
+    const allTags = [...new Set(state.saved.flatMap(s => s.tags || []))].sort();
+    if (savedTag && !allTags.includes(savedTag)) savedTag = null;
+    $('#tagFilter').replaceChildren(...(allTags.length ? [
+      el('button', { class: 'src', 'aria-pressed': String(!savedTag), onclick: () => { savedTag = null; renderSaved(); } }, 'All'),
+      ...allTags.map(t => el('button', { class: 'src', 'aria-pressed': String(savedTag === t), onclick: () => { savedTag = savedTag === t ? null : t; renderSaved(); } }, '#' + t)),
+    ] : []));
     if (!state.saved.length) {
       box.replaceChildren(el('p', { class: 'empty' }, 'No saved palettes yet. Use "Save" on any palette in Harmony, Mood, Image or Preview to keep it here.'));
       return;
     }
-    box.replaceChildren(...state.saved.map(s => paletteCard({
-      title: s.name, blurb: 'Saved ' + new Date(s.at).toLocaleDateString(), colors: s.colors, showProps: true,
+    const list = state.saved.filter(matchesSaved);
+    if (!list.length) { box.replaceChildren(el('p', { class: 'empty' }, 'No saved palettes match. Try a different name, tag or hex code.')); return; }
+    box.replaceChildren(...list.map(s => paletteCard({
+      title: el('input', { class: 'title-input', value: s.name, 'aria-label': 'Palette name', onchange: e => { s.name = e.target.value.trim() || 'Palette'; persistSaved(); } }),
+      meta: el('label', { class: 'tags-row' }, 'Tags',
+        el('input', { value: (s.tags || []).join(', '), placeholder: 'e.g. client, warm, logo', 'aria-label': 'Tags, separated by commas',
+          onchange: e => { s.tags = parseTags(e.target.value); persistSaved(); renderSaved(); } })),
+      blurb: 'Saved ' + new Date(s.at).toLocaleDateString(), colors: s.colors, showProps: true, name: s.name,
       onChange: pal => { s.colors = [...pal.colors]; persistSaved(); },
       extraActions: [el('button', { class: 'btn tiny ghost', onclick: () => {
-        state.saved = state.saved.filter(x => x.id !== s.id); persistSaved(); renderSaved(); toast('Deleted ' + s.name);
+        const index = state.saved.indexOf(s);
+        state.saved.splice(index, 1); persistSaved(); renderSaved();
+        pushUndo('delete of ' + s.name, () => { state.saved.splice(index, 0, s); persistSaved(); renderSaved(); });
+        toast('Deleted ' + s.name, s.colors[0], UNDO_ACTION);
       } }, 'Delete')],
     })));
   }
+  $('#savedSearch').addEventListener('input', e => { savedQuery = e.target.value; renderSaved(); });
 
   // ---------- Export ----------
+  const scaleObj = hex => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]));
   const FORMATS = {
     'CSS': (c, roles) => ':root {\n' + c.map((h, i) => `  --color-${i + 1}: ${h};`).join('\n') + '\n\n' +
       Object.entries(roles).map(([k, v]) => `  --${k}: ${v};`).join('\n') + '\n}\n',
     'SCSS': (c, roles) => c.map((h, i) => `$color-${i + 1}: ${h};`).join('\n') + '\n\n' + Object.entries(roles).map(([k, v]) => `$${k}: ${v};`).join('\n') + '\n',
-    'Tailwind': (c, roles) => '// tailwind.config.js → theme.extend.colors\ncolors: {\n' +
-      Object.entries(roles).map(([k, v]) => `  ${k}: '${v}',`).join('\n') + '\n  palette: {\n' + c.map((h, i) => `    ${(i + 1) * 100}: '${h}',`).join('\n') + '\n  },\n}\n',
-    'JSON': (c, roles) => JSON.stringify({ palette: c, roles }, null, 2) + '\n',
+    'Tailwind': (c, roles) => {
+      const block = (name, hex) => `  '${name}': {\n` + Object.entries(scaleObj(hex)).map(([k, v]) => `    ${k}: '${v}',`).join('\n') + `\n    DEFAULT: '${hex}',\n  },`;
+      return '// tailwind.config.js → theme.extend.colors\n// Full 50–950 scales for the brand roles; DEFAULT is your exact color.\ncolors: {\n' +
+        [block('primary', roles.primary), block('secondary', roles.secondary), block('accent', roles.accent)].join('\n') + '\n' +
+        ['bg', 'surface', 'text', 'muted'].map(k => `  '${k}': '${roles[k]}',`).join('\n') + '\n}\n';
+    },
+    'JSON': (c, roles) => JSON.stringify({ palette: c, roles, scales: Object.fromEntries(c.map(h => [h, scaleObj(h)])) }, null, 2) + '\n',
     'Hex list': c => c.join('\n') + '\n',
   };
   let exportState = { colors: [], name: '', fmt: 'CSS' };
@@ -616,14 +907,24 @@
     renderExport();
     $('#exportDialog').showModal();
   }
+  const exportFile = () => (exportState.name || 'palette').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'palette';
   $('#exportCopy').addEventListener('click', () => copy($('#exportText').value));
+  $('#exportLink').addEventListener('click', () => copyShareLink(exportState.colors));
   $('#exportDownload').addEventListener('click', () => {
     const ext = { CSS: 'css', SCSS: 'scss', Tailwind: 'js', JSON: 'json', 'Hex list': 'txt' }[exportState.fmt];
-    const blob = new Blob([$('#exportText').value], { type: 'text/plain' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: `palette.${ext}` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    SwatchFiles.download(new Blob([$('#exportText').value], { type: 'text/plain' }), `${exportFile()}.${ext}`);
   });
+  document.querySelectorAll('[data-art]').forEach(b => b.addEventListener('click', () => {
+    const { colors, name } = exportState, label = name || 'Swatchbench';
+    const names = colors.map(c => `${describe(c)} ${c}`);
+    const file = {
+      procreate: [SwatchFiles.procreate(colors, label), '.swatches'],
+      ase: [SwatchFiles.ase(colors, names), '.ase'],
+      gpl: [SwatchFiles.gpl(colors, label, names), '.gpl'],
+    }[b.dataset.art];
+    SwatchFiles.download(file[0], exportFile() + file[1]);
+    toast('Downloaded ' + exportFile() + file[1]);
+  }));
 
   // ---------- Theory ----------
   const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'];
@@ -661,5 +962,18 @@
   setGround(store.get('ground', 'light'));
   renderMoodList();
   setBase(state.base);
-  showTab(location.hash.slice(1));
+  function route() {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    const shared = parsePaletteHash(hash);
+    if (shared) { state.preview.colors = shared; state.preview.overrides = {}; showTab('preview'); }
+    else showTab(hash.split('/')[0]);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  // Offline install. Service workers only run over http(s), so this does nothing when the
+  // file is opened straight from disk.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ });
+  }
 })();

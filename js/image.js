@@ -112,5 +112,56 @@
     };
   }
 
-  global.ImageTools = { extract };
+  // ---------- Study views ----------
+  // value:  grayscale by luminance — what's left when hue and saturation are removed.
+  // notan3 / notan5: lightness bands by CIE L* (a painter's value study / notan).
+  // temp:   warm–cool map. Each pixel's OKLab chroma is projected onto the orange↔blue axis
+  //         (OKLCH hue 55° vs 235°); low-chroma pixels stay gray.
+  const toLin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const fromLin = c => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+  const BANDS3 = [0.13, 0.5, 0.92], BANDS5 = [0.08, 0.3, 0.5, 0.72, 0.95];
+  const WARM = [232, 96, 60], COOL = [60, 120, 232];
+
+  function studyView(src, mode) {
+    const out = new ImageData(src.width, src.height);
+    const s = src.data, d = out.data;
+    const axis = 55 * Math.PI / 180, ax = Math.cos(axis), ay = Math.sin(axis);
+    const counts = mode === 'temp' ? { warm: 0, cool: 0, neutral: 0 } : null;
+    for (let i = 0; i < s.length; i += 4) {
+      const r = s[i] / 255, g = s[i + 1] / 255, b = s[i + 2] / 255;
+      const Y = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+      const Lstar = Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : Y * 24389 / 27;
+      let v;
+      if (mode === 'value') v = fromLin(Y);
+      else if (mode === 'notan3' || mode === 'notan5') {
+        const bands = mode === 'notan3' ? BANDS3 : BANDS5;
+        v = bands[Math.min(bands.length - 1, Math.floor(Lstar / 100 * bands.length))];
+      }
+      if (mode === 'temp') {
+        const lab = rgbToOklab({ r, g, b });
+        const t = lab.a * ax + lab.b * ay;              // + warm, − cool
+        const gray = fromLin(Y) * 255;
+        const k = Math.min(1, Math.abs(t) / 0.1);
+        const tint = t > 0 ? WARM : COOL;
+        if (Math.abs(t) < 0.02) counts.neutral++; else if (t > 0) counts.warm++; else counts.cool++;
+        for (let c = 0; c < 3; c++) d[i + c] = gray * (1 - k * 0.85) + tint[c] * k * 0.85;
+      } else {
+        const g8 = Math.round(v * 255);
+        d[i] = d[i + 1] = d[i + 2] = g8;
+      }
+      d[i + 3] = s[i + 3];
+    }
+    return { image: out, counts };
+  }
+
+  function cropData(src, { x, y, w, h }) {
+    const out = new ImageData(w, h);
+    for (let row = 0; row < h; row++) {
+      const from = ((y + row) * src.width + x) * 4;
+      out.data.set(src.data.subarray(from, from + w * 4), row * w * 4);
+    }
+    return out;
+  }
+
+  global.ImageTools = { extract, studyView, cropData };
 })(window);

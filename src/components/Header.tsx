@@ -11,6 +11,7 @@ const GROUNDS: { id: Exclude<GroundId, 'custom'>; title: string }[] = [
 
 export function Header() {
   const tab = useStore(s => s.tab)
+  const info = useStore(s => s.info)
   const ground = useStore(s => s.ground)
   const groundCustom = useStore(s => s.groundCustom)
   const savedCount = useStore(s => s.saved.length)
@@ -37,7 +38,7 @@ export function Header() {
       <nav className="tabs" role="tablist" aria-label="Sections">
         {TABS.map(t => (
           <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
-            aria-selected={tab === t} aria-controls={'panel-' + t} tabIndex={tab === t ? 0 : -1}
+            aria-selected={!info && tab === t} aria-controls={'panel-' + t} tabIndex={tab === t ? 0 : -1}
             onClick={() => set({ tab: t })} onKeyDown={onTabKey}>
             {TAB_LABELS[t]}{t === 'saved' && <span className="count" aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
           </button>

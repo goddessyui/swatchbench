@@ -8,6 +8,10 @@ import type { ModelId, SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
 
 export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
+/** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
+export type InfoId = 'privacy' | 'accessibility' | 'licenses'
+export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
+export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
 export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
   harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
@@ -49,6 +53,7 @@ interface UndoStep { label: string; restore: () => void }
 
 interface State {
   tab: TabId
+  info: InfoId | null
   base: Hex
   model: ModelId
   vary: boolean
@@ -91,6 +96,7 @@ const safeStorage: StateStorage = {
 
 export const useStore = create<State>()(persist((set, get) => ({
   tab: 'harmony',
+  info: null,
   base: '#2F6FB0',
   model: 'ryb',
   vary: true,
@@ -110,7 +116,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   scalesDialog: null,
   sheetOpen: false,
 
-  set: patch => set(patch),
+  // Choosing a tab always leaves a footer page.
+  set: patch => set('tab' in patch && !('info' in patch) ? { ...patch, info: null } : patch),
   setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
   showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
   pushUndo: (label, restore) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore }] })),

@@ -208,11 +208,25 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   void errors
 })
 
+test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Privacy and terms' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible()
+  await expect(page).toHaveTitle(/^Privacy · Swatchbench/)
+  await page.getByRole('link', { name: 'Credits and licenses' }).click()
+  for (const pkg of ['react', 'zustand', '@fontsource/instrument-serif']) await expect(page.getByText(pkg, { exact: true })).toBeVisible()
+  await page.getByText('@fontsource/instrument-serif', { exact: true }).click()
+  await expect(page.locator('pre').filter({ hasText: 'Instrument Serif Project Authors' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Mood' }).click()
+  await expect(page.locator('#moodCards .card').first()).toBeVisible()
+  void errors
+})
+
 test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // axe injects its own styles while auditing; the CSP is checked by every other test.
   test.use({ bypassCSP: true })
-  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
-    test(`${t.split('/')[0]} tab @phone`, async ({ page, errors }) => {
+  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses']) {
+    test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)
       await page.waitForTimeout(200)
       const results = await new AxeBuilder({ page })

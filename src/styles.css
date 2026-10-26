@@ -634,3 +634,19 @@ dialog.wide { width: min(980px, calc(100vw - 32px)); }
   .hexes { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); row-gap: 2px; }
   .hexes span { overflow: visible; }
 }
+
+/* ---------- Footer pages ---------- */
+.footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; font-size: 0.8333rem; }
+.footer-links a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.info-page { max-width: 68ch; padding: 16px 0 48px; }
+.info-page .display { margin-bottom: 4px; }
+.info-page .lede { font-size: 1.2rem; color: var(--ink); margin: 24px 0 8px; }
+.info-page h2 { font-size: 1.2rem; font-weight: 600; margin: 32px 0 8px; }
+.info-page p, .info-page li { color: var(--ink-2); line-height: 1.65; }
+.info-page ul { padding-left: 1.25em; margin: 8px 0; }
+.info-page li + li { margin-top: 8px; }
+.info-page a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.license-list { list-style: none; padding: 0 !important; border-top: 1px solid var(--rule); }
+.license-list li { border-bottom: 1px solid var(--rule); margin: 0 !important; }
+.license-list summary { cursor: pointer; padding: 12px 0; color: var(--ink); }
+.license-list pre { white-space: pre-wrap; font-family: var(--mono); font-size: 0.8333rem; background: var(--panel); padding: 16px; border-radius: var(--r); max-height: 24rem; overflow: auto; }

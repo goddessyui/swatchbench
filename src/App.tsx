@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useStore, TABS, TAB_LABELS, type TabId } from './state/store'
+import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash } from './state/helpers'
 import { Header } from './components/Header'
+import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
 import { HarmonyTab } from './tabs/HarmonyTab'
@@ -11,26 +12,28 @@ import { PreviewTab } from './tabs/PreviewTab'
 import { SavedTab } from './tabs/SavedTab'
 import { TheoryTab, type TheoryCat } from './tabs/TheoryTab'
 
-/** Hash routing: #mood, #saved, … and shareable #preview/HEX-HEX palette links. */
+/** Hash routing: #mood, #saved, …, footer pages (#privacy …) and shareable #preview/HEX-HEX links. */
 function useHashRoute() {
   const tab = useStore(s => s.tab)
+  const info = useStore(s => s.info)
   const colors = useStore(s => s.preview.colors)
   useEffect(() => {
     const route = () => {
       const hash = decodeURIComponent(location.hash.slice(1))
       const shared = parsePaletteHash(hash)
       if (shared) { useStore.getState().openPreview(shared); return }
-      const name = hash.split('/')[0] as TabId
-      if (TABS.includes(name)) useStore.getState().set({ tab: name })
+      const name = hash.split('/')[0]
+      if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
+      if (TABS.includes(name as TabId)) useStore.getState().set({ tab: name as TabId })
     }
     route()
     window.addEventListener('hashchange', route)
     return () => window.removeEventListener('hashchange', route)
   }, [])
   useEffect(() => {
-    const hash = tab === 'preview' ? paletteHash(colors) : tab
+    const hash = info ?? (tab === 'preview' ? paletteHash(colors) : tab)
     if (location.hash.slice(1) !== hash) history.replaceState(null, '', '#' + hash)
-  }, [tab, colors])
+  }, [tab, info, colors])
 }
 
 /** The viewing ground lives on <html> so the whole interface (and dialogs) follow it. */
@@ -62,6 +65,7 @@ function useUndoShortcut() {
 
 export default function App() {
   const tab = useStore(s => s.tab)
+  const info = useStore(s => s.info)
   const [theoryFilter, setTheoryFilter] = useState<TheoryCat>('All')
   // Tabs are built the first time they're opened, then kept, so an open image and mood palettes
   // survive switching. Building Mood up front cost ~0.5s of main-thread time on a mid-range phone.
@@ -71,7 +75,7 @@ export default function App() {
   useGround()
   useUndoShortcut()
   // A distinct title per section (guide §16), e.g. "Mood · Swatchbench".
-  useEffect(() => { document.title = `${TAB_LABELS[tab]} · Swatchbench: color palettes for artists and designers` }, [tab])
+  useEffect(() => { document.title = `${info ? INFO_TITLES[info] : TAB_LABELS[tab]} · Swatchbench: color palettes for artists and designers` }, [tab, info])
 
   const showEntry = (id: string) => {
     setTheoryFilter('All')
@@ -94,17 +98,23 @@ export default function App() {
           harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
           preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
-          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={tab !== t}>
+          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
             {visited.has(t) || t === 'image' ? view : null}
           </div>
         ))}
+        {info && <InfoPage id={info} />}
       </main>
       <footer className="site-footer">
         <p>
           Made by <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>, an illustrator and IT graduate.
           Free to use. It runs entirely in your browser: images and palettes never leave your device.
         </p>
+        <nav className="footer-links" aria-label="About Swatchbench">
+          <a href="#privacy">Privacy and terms</a>
+          <a href="#accessibility">Accessibility</a>
+          <a href="#licenses">Credits and licenses</a>
+        </nav>
       </footer>
       <ExportDialog />
       <ScalesDialog />

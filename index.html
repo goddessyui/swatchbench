@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-ground="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swatchbench</title>
+  <meta name="description" content="Find colors that work together — by harmony, by mood, or from an image.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">Swatchbench</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="harmony" aria-selected="true">Harmony</button>
+      <button role="tab" data-tab="mood" aria-selected="false">Mood</button>
+      <button role="tab" data-tab="image" aria-selected="false">Image</button>
+      <button role="tab" data-tab="preview" aria-selected="false">Preview</button>
+      <button role="tab" data-tab="saved" aria-selected="false">Saved <span class="count" id="savedCount">0</span></button>
+      <button role="tab" data-tab="theory" aria-selected="false">Theory</button>
+    </nav>
+    <div class="ground" role="group" aria-label="Viewing ground">
+      <span class="ground-label">Ground</span>
+      <button data-ground="light" aria-pressed="true" title="Light neutral (N8.5)"></button>
+      <button data-ground="mid" aria-pressed="false" title="Mid neutral (N5)"></button>
+      <button data-ground="dark" aria-pressed="false" title="Dark neutral (N2)"></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HARMONY -->
+    <section class="panel" id="tab-harmony" role="tabpanel">
+      <aside class="base">
+        <label class="base-chip" id="baseChip">
+          <input type="color" id="baseInput" value="#2F6FB0" aria-label="Pick a base color">
+          <span class="base-chip-name" id="baseName"></span>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Hex</span>
+            <input id="baseHex" class="mono" value="#2F6FB0" spellcheck="false" autocomplete="off">
+          </label>
+          <button class="btn ghost" id="randomBase" title="Random color">Random</button>
+        </div>
+        <dl class="readout mono" id="baseReadout"></dl>
+
+        <div class="wheel-wrap">
+          <canvas id="wheel" width="560" height="560" aria-label="Color wheel. Drag the ring to change hue."></canvas>
+          <p class="wheel-caption" id="wheelCaption">Hover a scheme to see it on the wheel. Drag the ring to change hue.</p>
+        </div>
+
+        <label class="field">
+          <span>Wheel</span>
+          <select id="modelSelect"></select>
+        </label>
+        <p class="hint" id="modelHint"></p>
+        <label class="check">
+          <input type="checkbox" id="varyToggle" checked>
+          <span>Vary lightness</span>
+        </label>
+        <p class="hint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</p>
+      </aside>
+
+      <div class="results">
+        <div class="results-head">
+          <h1 class="display">Schemes for <em id="headBase">your color</em></h1>
+          <label class="sort">Sort
+            <select id="schemeSort">
+              <option value="classic">Classic order</option>
+              <option value="harmony">Most harmonious first</option>
+            </select>
+          </label>
+        </div>
+        <div class="cards" id="schemeCards"></div>
+      </div>
+    </section>
+
+    <!-- MOOD -->
+    <section class="panel" id="tab-mood" role="tabpanel" hidden>
+      <div class="mood-top">
+        <h1 class="display">What should it <em>feel</em> like?</h1>
+        <div class="mood-list" id="moodList" role="radiogroup" aria-label="Mood"></div>
+        <div class="mood-controls">
+          <label class="check">
+            <input type="checkbox" id="anchorToggle">
+            <span>Build around my color</span>
+            <span class="mini-chip" id="anchorChip"></span>
+          </label>
+          <button class="btn" id="shuffleMood">Shuffle</button>
+        </div>
+      </div>
+      <div class="why" id="moodWhy"></div>
+      <div class="cards" id="moodCards"></div>
+    </section>
+
+    <!-- IMAGE -->
+    <section class="panel" id="tab-image" role="tabpanel" hidden>
+      <div class="image-grid">
+        <div class="image-stage">
+          <div class="drop" id="drop" tabindex="0">
+            <input type="file" id="fileInput" accept="image/*" hidden>
+            <div class="drop-empty" id="dropEmpty">
+              <p class="display small">Drop an image here</p>
+              <p>or <button class="link" id="browse">choose a file</button>, or paste one with Ctrl+V.</p>
+              <p class="hint">The image stays on your computer; nothing is uploaded.</p>
+            </div>
+            <canvas id="imgCanvas" hidden></canvas>
+            <div class="loupe" id="loupe" hidden><canvas id="loupeCanvas" width="96" height="96"></canvas><span class="mono" id="loupeHex"></span></div>
+          </div>
+          <p class="hint" id="imgHint" hidden>Click anywhere on the image to pick that pixel. Picked colors collect below.</p>
+          <div class="picked" id="picked"></div>
+        </div>
+        <div class="image-results" id="imageResults">
+          <p class="hint">Add an image to extract its palette.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREVIEW -->
+    <section class="panel" id="tab-preview" role="tabpanel" hidden>
+      <div class="preview-controls">
+        <div class="pv-palette" id="pvPalette"></div>
+        <div class="pv-opts">
+          <div class="seg" role="group" aria-label="Theme">
+            <button data-theme="light" aria-pressed="true">Light</button>
+            <button data-theme="dark" aria-pressed="false">Dark</button>
+          </div>
+          <label class="field inline">
+            <span>Simulate</span>
+            <select id="cvdSelect">
+              <option value="none">Typical vision</option>
+              <option value="protanopia">Protanopia (no red cones)</option>
+              <option value="deuteranopia">Deuteranopia (no green cones)</option>
+              <option value="tritanopia">Tritanopia (no blue cones)</option>
+              <option value="achromatopsia">Achromatopsia (no color)</option>
+            </select>
+          </label>
+          <button class="btn" id="pvSave">Save palette</button>
+        </div>
+      </div>
+      <div class="roles" id="roles"></div>
+      <div class="preview-grid">
+        <div class="site" id="site">
+          <div class="site-nav">
+            <span class="site-logo">Northfield</span>
+            <span class="site-links"><a>Work</a><a>Studio</a><a>Journal</a></span>
+            <a class="site-btn small">Book a call</a>
+          </div>
+          <div class="site-hero">
+            <p class="site-eyebrow">Branding &amp; web</p>
+            <h2>Brands people remember after the tab closes.</h2>
+            <p class="site-lede">We design identities and websites for small teams who want to look as good as they are.</p>
+            <div class="site-ctas"><a class="site-btn">See our work</a><a class="site-btn ghost">How we price</a></div>
+          </div>
+          <div class="site-cards">
+            <div class="site-card"><span class="site-tag">Identity</span><h3>Logo &amp; system</h3><p>Marks, type, color, and the rules that hold them together.</p></div>
+            <div class="site-card"><span class="site-tag alt">Web</span><h3>Sites that convert</h3><p>Fast, accessible pages built around one clear next step.</p></div>
+            <div class="site-card"><span class="site-tag accent">New</span><h3>Brand refresh</h3><p>Keep what works, fix what doesn't, in four weeks.</p></div>
+          </div>
+          <div class="site-band"><p>“Our sign-ups doubled after the redesign.”</p><span>— Mara Lin, founder</span></div>
+        </div>
+        <div class="report">
+          <h3 class="label">Contrast check</h3>
+          <table class="contrast mono" id="contrastTable"></table>
+          <p class="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
+          <h3 class="label">Balance</h3>
+          <div class="balance" id="balance"></div>
+          <p class="hint" id="balanceNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAVED -->
+    <section class="panel" id="tab-saved" role="tabpanel" hidden>
+      <h1 class="display">Saved palettes</h1>
+      <div class="cards" id="savedCards"></div>
+    </section>
+
+    <!-- THEORY -->
+    <section class="panel" id="tab-theory" role="tabpanel" hidden>
+      <div class="theory-head">
+        <h1 class="display">The theory behind the suggestions</h1>
+        <p class="lede">The color models, harmony theories and studies this app uses, each labeled with how much weight the evidence can bear.</p>
+        <div class="legend">
+          <span class="ev standard">Standard</span> physics, measurement or a formal standard
+          <span class="ev empirical">Empirical</span> peer-reviewed and held up reasonably well
+          <span class="ev mixed">Mixed</span> published, but shaky in replication or context
+          <span class="ev heuristic">Heuristic</span> practitioner rule of thumb
+        </div>
+        <div class="seg" id="theoryFilter" role="group" aria-label="Filter"></div>
+      </div>
+      <div class="theory-list" id="theoryList"></div>
+    </section>
+  </main>
+
+  <dialog id="exportDialog">
+    <form method="dialog" class="export">
+      <h3 class="label">Export palette</h3>
+      <div class="seg" id="exportFormats" role="group" aria-label="Format"></div>
+      <textarea id="exportText" class="mono" rows="12" readonly></textarea>
+      <div class="export-actions">
+        <button type="button" class="btn" id="exportCopy">Copy</button>
+        <button type="button" class="btn ghost" id="exportDownload">Download</button>
+        <button class="btn ghost">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/color.js"></script>
+  <script src="js/theory.js"></script>
+  <script src="js/moods.js"></script>
+  <script src="js/image.js"></script>
+  <script src="js/library.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

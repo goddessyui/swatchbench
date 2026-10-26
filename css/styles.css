@@ -20,6 +20,12 @@
   --chip-r: 4px;
   --shadow: 0 1px 0 rgba(0,0,0,.06), 0 6px 18px -10px rgba(0,0,0,.25);
 }
+:root[data-ground="white"] {
+  --ground: #FFFFFF;
+  --panel: #F3F3F2;
+  --panel-2: #E9E9E8;
+  --rule: #CDCDCB;
+}
 :root[data-ground="mid"] {
   --ground: #777776;      /* N5 */
   --panel: #8A8A89;
@@ -86,10 +92,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ground button {
   width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule); cursor: pointer; padding: 0;
 }
+.ground button[data-ground="white"] { background: #FFFFFF; }
 .ground button[data-ground="light"] { background: #D5D5D3; }
 .ground button[data-ground="mid"] { background: #777776; }
 .ground button[data-ground="dark"] { background: #29292A; }
-.ground button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink); }
+/* Custom ground: a hue ring until a color is chosen, then that color. */
+.ground-custom {
+  position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule); cursor: pointer;
+  background: var(--custom-swatch, conic-gradient(#f66, #fd5, #6d6, #5cf, #a6f, #f6c, #f66));
+}
+.ground-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
+.ground-custom:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ground button[aria-pressed="true"], .ground-custom[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink); }
 
 /* ---------- Layout ---------- */
 main { max-width: 1440px; margin: 0 auto; padding: 28px; }
@@ -383,7 +397,8 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
   .tabs button { padding: 8px 10px; }
   .ground { margin-left: auto; }
   .ground-label { display: none; }
-  .ground button { width: 26px; height: 26px; }
+  .ground button, .ground-custom { width: 26px; height: 26px; }
+  .ground { gap: 5px; }
   .base { grid-template-columns: 1fr; }
   .base > .wheel-wrap { grid-column: 1; grid-row: auto; }
   .base-chip { height: 132px; }

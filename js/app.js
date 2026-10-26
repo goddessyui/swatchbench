@@ -69,13 +69,39 @@
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
   // ---------- Ground ----------
-  function setGround(g) {
-    document.documentElement.dataset.ground = g;
-    document.querySelectorAll('.ground button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ground === g)));
+  // Interface tokens derived from any custom ground: panels a step lighter (or darker on
+  // very light grounds) in the same hue, ink chosen for contrast.
+  const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--rule', '--ink', '--ink-2', '--ink-3', '--focus'];
+  function customGroundVars(hex) {
+    const { L, C, H } = hexToOklch(hex);
+    const dark = L < 0.6, c = Math.min(C, 0.06);
+    const step = d => oklchToHex(Math.min(0.995, Math.max(0.08, L + d)), c, H);
+    const ink = dark ? ['#EDEDEC', '#C4C4C2', '#A2A2A0'] : ['#18181A', '#3E3E41', '#5E5E61'];
+    const toward = dark ? 1 : L > 0.9 ? -1 : 1;
+    return {
+      '--ground': hex, '--panel': step(0.05 * toward), '--panel-2': step(0.025 * toward), '--rule': step(dark ? 0.12 : -0.16),
+      '--ink': ink[0], '--ink-2': ink[1], '--ink-3': ink[2], '--focus': ink[0],
+    };
+  }
+  function setGround(g, customHex) {
+    const root = document.documentElement;
+    root.dataset.ground = g;
+    GROUND_VARS.forEach(v => root.style.removeProperty(v));
+    if (g === 'custom') {
+      customHex = normalizeHex(customHex || store.get('groundCustom', '#F3EAD8'));
+      Object.entries(customGroundVars(customHex)).forEach(([k, v]) => root.style.setProperty(k, v));
+      root.style.setProperty('--custom-swatch', customHex);
+      $('#groundInput').value = customHex.toLowerCase();
+      store.set('groundCustom', customHex);
+    }
+    document.querySelectorAll('.ground [data-ground]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ground === g)));
     store.set('ground', g);
     drawWheel();
   }
   document.querySelectorAll('.ground button').forEach(b => b.addEventListener('click', () => setGround(b.dataset.ground)));
+  $('#groundInput').addEventListener('input', e => setGround('custom', e.target.value));
+  $('#groundInput').addEventListener('click', () => { if (document.documentElement.dataset.ground !== 'custom') setGround('custom'); });
+  if (store.get('groundCustom', null)) document.documentElement.style.setProperty('--custom-swatch', store.get('groundCustom'));
 
   // ---------- Shared palette card ----------
   const ICON = {

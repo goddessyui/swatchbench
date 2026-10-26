@@ -26,9 +26,13 @@
     </nav>
     <div class="ground" role="group" aria-label="Viewing ground">
       <span class="ground-label">Ground</span>
+      <button data-ground="white" aria-pressed="false" title="Pure white — how most websites and print will show it"></button>
       <button data-ground="light" aria-pressed="true" title="Light neutral (N8.5)"></button>
       <button data-ground="mid" aria-pressed="false" title="Mid neutral (N5)"></button>
       <button data-ground="dark" aria-pressed="false" title="Dark neutral (N2)"></button>
+      <label class="ground-custom" data-ground="custom" aria-pressed="false" title="Your own background — test against the color your palette will actually sit on">
+        <input type="color" id="groundInput" value="#f3ead8" aria-label="Custom background color">
+      </label>
     </div>
   </header>
 

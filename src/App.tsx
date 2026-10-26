@@ -63,6 +63,10 @@ function useUndoShortcut() {
 export default function App() {
   const tab = useStore(s => s.tab)
   const [theoryFilter, setTheoryFilter] = useState<TheoryCat>('All')
+  // Tabs are built the first time they're opened, then kept, so an open image and mood palettes
+  // survive switching. Building Mood up front cost ~0.5s of main-thread time on a mid-range phone.
+  const [visited, setVisited] = useState<Set<TabId>>(() => new Set([tab]))
+  if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
   useHashRoute()
   useGround()
   useUndoShortcut()
@@ -81,7 +85,6 @@ export default function App() {
     })
   }
 
-  // Tabs stay mounted so an open image, picked colors and mood palettes survive switching.
   return (
     <>
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
@@ -91,7 +94,10 @@ export default function App() {
           harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
           preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
-          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={tab !== t}>{view}</div>
+          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={tab !== t}>
+            {/* Image stays mounted: it listens for pasted images from any tab. */}
+            {visited.has(t) || t === 'image' ? view : null}
+          </div>
         ))}
       </main>
       <footer className="site-footer">

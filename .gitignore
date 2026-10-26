@@ -29,3 +29,6 @@ playwright-report/
 
 # Generated before dev/typecheck/build
 src/generated/
+
+# Local tool output (brainstorming sessions)
+.superpowers/

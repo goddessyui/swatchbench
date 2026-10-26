@@ -67,7 +67,7 @@ export function PreviewTab() {
       <div className="preview-controls">
         <div className="pv-palette">
           {p.colors.map((hex, i) => (
-            <label key={i} className="pv-swatch" style={{ background: hex }} title={hex + ' — click to change'}>
+            <label key={i} className="pv-swatch" style={{ background: hex }} title={hex + '. Click to change'}>
               <ColorInput value={hex} label={'Change color ' + (i + 1)}
                 onDraft={h => draftColor(i, h)} onCommit={h => { draftColor(i, h); draftStart.current = null }} />
               {p.colors.length > 2 && (

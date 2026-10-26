@@ -30,7 +30,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
       style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown }}
       tabIndex={0}
       role="button"
-      title={`${hex} · ${name} — click to copy`}
+      title={`${hex} · ${name}. Click to copy`}
       aria-label={`${name} ${hex}${locked ? ', locked' : ''}. Press Enter to copy`}
       onClick={() => copy(hex, hex)}
       onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) copy(hex, hex) }}

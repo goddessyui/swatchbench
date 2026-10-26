@@ -86,7 +86,7 @@ export function ScalesDialog() {
               const on = Color.bestText(s.hex), ratio = Color.contrast(s.hex, on)
               return (
                 <button key={s.step} type="button" className={'scale-step' + (s.source ? ' source' : '')} style={{ background: s.hex, color: on }}
-                  title={`${s.step} · ${s.hex} · ${on === '#FFFFFF' ? 'white' : 'dark'} text ${ratio.toFixed(1)}:1 — click to copy`}
+                  title={`${s.step} · ${s.hex} · ${on === '#FFFFFF' ? 'white' : 'dark'} text ${ratio.toFixed(1)}:1. Click to copy`}
                   onClick={() => copy(s.hex, s.hex)}>
                   <span>{s.step}</span><small>{s.hex.slice(1)}</small><small>{on === '#FFFFFF' ? 'W' : 'D'} {ratio.toFixed(1)}</small>
                 </button>

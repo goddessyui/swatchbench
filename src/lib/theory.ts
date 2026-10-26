@@ -44,7 +44,7 @@ export const hueToRyb = (h: number): number => interp(RYB_TABLE, h, 1, 0);
 // ---------- Harmony schemes ----------
 export const SCHEMES: Scheme[] = [
   { id: 'complementary', name: 'Complementary', offsets: [0, 180],
-    blurb: 'Opposites on the wheel. Maximum hue contrast — strong for a call-to-action against a calm field.' },
+    blurb: 'Opposites on the wheel. Maximum hue contrast, strong for a call-to-action against a calm field.' },
   { id: 'split', name: 'Split-complementary', offsets: [0, 150, 210],
     blurb: 'The base plus the two neighbors of its complement. Nearly the punch of complementary with less tension.' },
   { id: 'analogous', name: 'Analogous', offsets: [-30, 0, 30],
@@ -54,7 +54,7 @@ export const SCHEMES: Scheme[] = [
   { id: 'triadic', name: 'Triadic', offsets: [0, 120, 240],
     blurb: 'Three evenly spaced hues. Lively and balanced; let one dominate and mute the others.' },
   { id: 'tetradic', name: 'Tetradic (rectangle)', offsets: [0, 60, 180, 240],
-    blurb: 'Two complementary pairs. Rich but hard to balance — pick one lead and keep the rest small.' },
+    blurb: 'Two complementary pairs. Rich but hard to balance. Pick one lead and keep the rest small.' },
   { id: 'square', name: 'Square', offsets: [0, 90, 180, 270],
     blurb: 'Four hues 90° apart. The most varied scheme; works best with one hue carrying most of the area.' },
   { id: 'monochrome', name: 'Monochromatic', offsets: null,

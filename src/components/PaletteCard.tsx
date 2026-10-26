@@ -135,7 +135,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
   return (
     <article className="card">
       <div className="card-head">
-        {typeof title === 'string' ? <h3 className="card-title">{title}</h3> : title}
+        {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
         <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
           <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
         </span>
@@ -151,15 +151,15 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
       {showProps && <PropBar colors={pal.colors} />}
       {showPad && <PadBars colors={pal.colors} />}
       <div className="actions">
-        <button className="btn tiny" onClick={() => openPreview(pal.colors)}>Preview on a site</button>
+        <button className="btn tiny ghost" onClick={() => openPreview(pal.colors)}>Preview on a site</button>
         <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
         <button className="btn tiny ghost" onClick={() => set({ exportDialog: { colors: [...pal.colors], name } })}>Export</button>
-        <button className="btn tiny ghost" title="Tint and shade scales (50–950) for each color"
+        <button className="btn tiny ghost" title="Tint and shade scales (50 to 950) for each color"
           onClick={() => set({ scalesDialog: { colors: [...new Set(pal.colors)], names: [...new Set(pal.colors)].map((_, i) => 'color-' + (i + 1)) } })}>
-          Shades
+          Tints &amp; shades
         </button>
         {lockable && (
-          <button className="btn tiny ghost" disabled={nLocked === pal.colors.length} onClick={reroll}
+          <button className="btn tiny ghost" onClick={nLocked === pal.colors.length ? () => showToast('All colors are locked. Unlock one to reroll it.') : reroll}
             title={nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them'}>
             {nLocked ? 'Reroll unlocked' : 'Reroll'}
           </button>

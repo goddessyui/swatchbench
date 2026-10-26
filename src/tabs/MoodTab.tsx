@@ -60,7 +60,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   }
 
   return (
-    <section className="panel" id="tab-mood" role="tabpanel">
+    <section className="panel" id="tab-mood">
       <div className="mood-top">
         <h1 className="display">What should it <em>feel</em> like?</h1>
         <div className="mood-list" role="radiogroup" aria-label="Mood">
@@ -92,7 +92,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           <PaletteCard key={i} title={`${current.name} ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
             pal={pal} showPad onChange={p => updatePal(i, p)}
             onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
-            actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use lead as base</button>} />
+            actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use first color as base</button>} />
         ))}
       </div>
     </section>

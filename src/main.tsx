@@ -1,5 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// Fonts ship with the app (no request to Google), so nothing blocks the first paint and no
+// third party sees the visit.
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource/instrument-serif/latin-400-italic.css'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
 import './styles.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'

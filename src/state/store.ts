@@ -9,6 +9,9 @@ import type { MoodId } from '../lib/moods'
 
 export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
 export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
+export const TAB_LABELS: Record<TabId, string> = {
+  harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
+}
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 export type LayoutId = 'website' | 'shop' | 'portfolio' | 'app' | 'social'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'

@@ -45,7 +45,7 @@ export function ExportDialog() {
   }
   return (
     <Dialog open={!!state} onClose={() => set({ exportDialog: null })} id="exportDialog">
-      <h3 className="label">Export palette</h3>
+      <h2 className="label">Export palette</h2>
       <div className="seg" role="group" aria-label="Format">
         {Object.keys(FORMATS).map(f => <button key={f} type="button" aria-pressed={f === fmt} onClick={() => setFmt(f)}>{f}</button>)}
       </div>
@@ -55,7 +55,7 @@ export function ExportDialog() {
         <button type="button" className="btn ghost" onClick={() => SwatchFiles.download(new Blob([text], { type: 'text/plain' }), `${file}.${FORMATS[fmt].ext}`)}>Download</button>
         <button type="button" className="btn ghost" onClick={() => copyShareLink(colors)}>Copy link</button>
       </div>
-      <h3 className="label">For art apps</h3>
+      <h2 className="label">For art apps</h2>
       <div className="art-exports">
         <button type="button" className="btn ghost" onClick={() => art('procreate')}>Procreate <span>.swatches</span></button>
         <button type="button" className="btn ghost" onClick={() => art('ase')}>Adobe / Affinity / Clip Studio <span>.ase</span></button>
@@ -76,7 +76,7 @@ export function ScalesDialog() {
     `  '${r.name}': {\n` + r.steps.map(s => `    ${s.step}: '${s.hex}',`).join('\n') + '\n  },').join('\n') + '\n}\n'
   return (
     <Dialog open={!!state} onClose={() => set({ scalesDialog: null })} id="scalesDialog" wide>
-      <h3 className="label">Tints &amp; shades</h3>
+      <h2 className="label">Tints &amp; shades</h2>
       <p className="hint">The 50–950 steps design systems and Tailwind use. The dot marks your original color. Each step shows which text color reads on it (W white, D dark) and the contrast ratio.</p>
       <div>
         {rows.map(r => (
@@ -150,7 +150,7 @@ export function SheetDialog() {
   }
   return (
     <Dialog open={open} onClose={() => set({ sheetOpen: false })} id="sheetDialog" wide>
-      <h3 className="label">Brand sheet</h3>
+      <h2 className="label">Brand sheet</h2>
       <label className="field"><span>Name</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="off" /></label>
       <div className="sheet-preview">{url && <img src={url} alt="Brand sheet preview" id="sheetImg" />}</div>
       <div className="export-actions">

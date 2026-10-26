@@ -28,12 +28,10 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
     <div
       className={'chip' + (locked ? ' locked' : '')}
       style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown }}
-      tabIndex={0}
-      role="button"
       title={`${hex} · ${name}. Click to copy`}
-      aria-label={`${name} ${hex}${locked ? ', locked' : ''}. Press Enter to copy`}
+      // Mouse shortcut only: keyboard and screen-reader users get the same action from the
+      // Copy button inside, so the swatch itself isn't a (nested) interactive control.
       onClick={() => copy(hex, hex)}
-      onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) copy(hex, hex) }}
     >
       <div className="chip-tools">
         <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copy(hex, hex) }}>
@@ -54,7 +52,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
           </button>
         )}
       </div>
-      {locked && <span className="chip-lock"><LockIcon /></span>}
+      {locked && <span className="chip-lock" role="img" aria-label="Locked"><LockIcon /></span>}
       <span className="chip-hex" style={{ color: ink }}>{shown}</span>
     </div>
   )

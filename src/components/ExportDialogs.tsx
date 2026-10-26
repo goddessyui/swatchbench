@@ -121,13 +121,32 @@ export function SheetDialog() {
     return () => { live = false; clearTimeout(t) }
   }, [open, name, preview])
   const file = slug(name, 'brand-colors')
+  // Print in place: a print-only copy of the sheet goes on <body>, the print stylesheet hides
+  // everything else, and the browser's print dialog offers "Save as PDF". Works under a strict
+  // Content Security Policy, unlike writing a pop-up window with an inline script.
   const printPdf = () => {
-    if (!canvas) return
-    const w = window.open('', '_blank')
-    if (!w) { showToast('Pop-up blocked. Allow pop-ups for this page, or download the PNG.'); return }
-    w.document.write(`<!doctype html><title>${file}</title><style>@page{size:auto;margin:10mm}body{margin:0}img{width:100%;display:block}</style>` +
-      `<img src="${url}" onload="setTimeout(()=>print(),200)">`)
-    w.document.close()
+    if (!url) return
+    const holder = document.createElement('div')
+    holder.className = 'print-sheet'
+    const img = document.createElement('img')
+    img.alt = 'Brand sheet'
+    holder.append(img)
+    document.body.append(holder)
+    const title = document.title
+    const cleanup = () => {
+      document.body.classList.remove('printing-sheet')
+      holder.remove()
+      document.title = title
+      window.removeEventListener('afterprint', cleanup)
+    }
+    img.onload = () => {
+      document.body.classList.add('printing-sheet')
+      document.title = file // becomes the suggested PDF file name
+      window.addEventListener('afterprint', cleanup)
+      window.print()
+    }
+    img.onerror = () => { cleanup(); showToast("Couldn't prepare the sheet for printing. Download the PNG instead.") }
+    img.src = url
   }
   return (
     <Dialog open={open} onClose={() => set({ sheetOpen: false })} id="sheetDialog" wide>

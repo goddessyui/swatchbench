@@ -138,7 +138,7 @@ export function PreviewTab() {
                 return (
                   <tr key={ck.label}>
                     <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
-                    <td><span className="pair" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
+                    <td><span className="pair" aria-hidden="true" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
                     <td>{ratio.toFixed(2)}:1</td>
                     <td>
                       {checkFails(ck) ? (

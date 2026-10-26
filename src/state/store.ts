@@ -72,6 +72,8 @@ interface State {
   undo: () => void
   savePalette: (colors: Hex[], name: string) => void
   updateSaved: (id: number, patch: Partial<SavedPalette>) => void
+  /** Merge palettes from a backup file; skips ones already saved. Returns how many were added. */
+  importSaved: (items: SavedPalette[]) => number
   deleteSaved: (id: number) => void
   openPreview: (colors: Hex[]) => void
 }
@@ -124,6 +126,13 @@ export const useStore = create<State>()(persist((set, get) => ({
     get().showToast('Saved to Saved palettes', colors[0])
   },
   updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
+  importSaved: items => {
+    const existing = new Set(get().saved.map(s => s.colors.join(',')))
+    const fresh = items.filter(i => !existing.has(i.colors.join(',')) && existing.add(i.colors.join(',')))
+    const base = Date.now()
+    if (fresh.length) set(s => ({ saved: [...s.saved, ...fresh.map((p, i) => ({ ...p, id: base + i }))] }))
+    return fresh.length
+  },
   deleteSaved: id => {
     const s = get(), index = s.saved.findIndex(p => p.id === id)
     if (index < 0) return

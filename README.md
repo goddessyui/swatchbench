@@ -20,7 +20,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 
 **Everywhere**
 - **Undo:** Ctrl+Z undoes edits, rerolls, shuffles, fixes and deletions.
-- **Saved palettes:** names, tags and search.
+- **Saved palettes:** names, tags and search, with backup to a file and restore.
 - **Sharing:** shareable palette links.
 - **Install:** installs as an app and works offline.
 
@@ -41,7 +41,9 @@ Suggestions come from published color research, and the app's **Theory** tab lab
 
 - **React 19 + TypeScript** (strict) with **Vite**
 - **zustand** for app state, persisted to `localStorage`; undo is a stack of restore closures
-- **Vitest** unit tests for the color logic; **oxlint** for linting
+- **Vitest** unit tests for the color logic and backups; **oxlint** for linting
+- **Playwright** end-to-end tests on desktop and phone sizes, run against the production build under the live site's Content Security Policy, plus **axe-core** accessibility audits (WCAG 2.2 A/AA) of every tab
+- **GitHub Actions** runs lint, type-check, unit tests, build and end-to-end tests on every push
 - No runtime dependencies beyond React and zustand. Color science, k-means image extraction, ZIP/ASE file writing and the brand sheet renderer are written from scratch.
 
 ```
@@ -67,7 +69,11 @@ npm run dev        # local dev server
 npm test           # unit tests
 npm run lint       # oxlint
 npm run build      # type-check + production build into dist/
+npm run test:e2e   # end-to-end + accessibility tests against the build
+npm run check      # everything CI runs
 npm run preview    # serve the production build
 ```
 
-The build uses relative paths, so `dist/` can be hosted at a domain root or under a subpath. On Vercel, import the repo and the defaults work (Vite preset, `npm run build`, output `dist`).
+`BASE_URL=https://swatchbench.vercel.app npm run test:e2e` runs the end-to-end tests against the live site.
+
+The build uses relative paths, so `dist/` can be hosted at a domain root or under a subpath. It's deployed on Vercel, which builds every push to `main`; `vercel.json` sets the security headers (strict CSP, no framing, no tracking).

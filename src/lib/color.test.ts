@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, hexToHsl, hexToOklch, hexToRgb, normalizeHex, oklchToHex, rgbToHex, simulateCvd, wcagLevel } from './color';
+import { apca, apcaUse, contrast, hexToHsl, hexToOklch, hexToRgb, normalizeHex, oklchToHex, rgbToHex, simulateCvd, wcagLevel } from './color';
 
 describe('color', () => {
   it('round-trips hex and rgb', () => {
@@ -45,5 +45,24 @@ describe('color', () => {
   it('reads HSL hue', () => {
     expect(hexToHsl('#FF0000').h).toBe(0);
     expect(hexToHsl('#0000FF').h).toBe(240);
+  });
+});
+
+describe('APCA (WCAG 3 draft)', () => {
+  // Reference values published with APCA-W3 0.0.98G.
+  it('matches the published black/white values', () => {
+    expect(apca('#000000', '#FFFFFF')).toBeCloseTo(106.04, 1);
+    expect(apca('#FFFFFF', '#000000')).toBeCloseTo(-107.88, 1);
+  });
+  it('is polarity-aware and zero for identical colors', () => {
+    expect(apca('#777777', '#777777')).toBe(0);
+    expect(apca('#333333', '#EEEEEE')).toBeGreaterThan(0);
+    expect(apca('#EEEEEE', '#333333')).toBeLessThan(0);
+  });
+  it('maps Lc to draft use levels', () => {
+    expect(apcaUse(106)).toBe('Body text');
+    expect(apcaUse(-62)).toBe('Large text');
+    expect(apcaUse(50)).toBe('Large UI only');
+    expect(apcaUse(20)).toBe('Too low');
   });
 });

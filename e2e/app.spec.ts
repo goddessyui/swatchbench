@@ -55,6 +55,9 @@ test('shared links open Preview, and Fix all repairs contrast', async ({ page, e
   await page.goto('/#preview/F2C14E-F5E6A8-A8D5E2')
   await expect(page.locator('.pv-swatch')).toHaveCount(3)
   await expect(page.locator('#contrastTable .fix').first()).toBeVisible()
+  // APCA (WCAG 3 draft) shown beside every WCAG ratio as a second opinion.
+  await expect(page.locator('#contrastTable .lc')).toHaveCount(8)
+  await expect(page.locator('#contrastTable .lc').first()).toHaveText(/^Lc \d+$/)
   await page.locator('#fixAll').click()
   await expect(page.locator('#contrastTable .fix')).toHaveCount(0)
   await undo(page)

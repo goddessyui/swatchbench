@@ -64,10 +64,12 @@
 
   function monochrome(hex) {
     const { L, C, H } = hexToOklch(hex);
-    const steps = [-0.32, -0.16, 0, 0.14, 0.28];
-    return steps.map(d => {
-      if (d === 0) return hex;
-      const l = clamp(L + d, 0.16, 0.97);
+    // Five evenly spaced lightness levels; the one nearest the base becomes the base itself,
+    // so very light or very dark bases still get four distinct partners.
+    const levels = [0.22, 0.4, 0.58, 0.76, 0.94];
+    const nearest = levels.reduce((bi, l, i) => (Math.abs(l - L) < Math.abs(levels[bi] - L) ? i : bi), 0);
+    return levels.map((l, i) => {
+      if (i === nearest) return hex;
       // Chroma tapers toward white and black, as real tints and shades do.
       const c = C * (1 - Math.pow(Math.abs(l - 0.6) / 0.45, 2) * 0.7);
       return oklchToHex(l, Math.max(0, c), H);
@@ -82,7 +84,7 @@
   function varyLightness(hexes, baseHex) {
     const baseL = hexToOklch(baseHex).L;
     const used = [baseL];
-    return hexes.map(h => {
+    return ensureRange(hexes.map(h => {
       if (h === baseHex) return h;
       const { C, H } = hexToOklch(h);
       let best = h, bestScore = -Infinity, bestL = baseL;
@@ -95,7 +97,52 @@
       });
       used.push(bestL);
       return best;
+    }), baseHex);
+  }
+
+  // Re-light one color, choosing among target lightnesses by Ou & Luo score against the base.
+  function relight(hex, targets, baseHex) {
+    const { C, H } = hexToOklch(hex);
+    let best = hex, bestScore = -Infinity;
+    // Dark yellows and yellow-greens read as olive/mud: Palmer & Schloss found them among
+    // the least liked colors, so they lose to any other way of filling the dark role.
+    const muddy = l => l < 0.5 && H > 70 && H < 135 && C > 0.03;
+    targets.forEach(l => {
+      const cand = oklchToHex(clamp(l, 0.16, 0.97), C, H);
+      const s = ouLuo(baseHex, cand) - (muddy(l) ? 0.8 : 0);
+      if (s > bestScore) { bestScore = s; best = cand; }
     });
+    return { hex: best, score: bestScore };
+  }
+
+  // The harmony model prefers light colors, so left alone it drifts to all-pastel schemes.
+  // A website needs somewhere to put text: guarantee a dark and a light (or, for a pair,
+  // a clear lightness gap). The color that harmonizes best in that role takes it.
+  function ensureRange(out, baseHex) {
+    const L = h => hexToOklch(h).L;
+    const idx = out.map((_, i) => i).filter(i => out[i] !== baseHex);
+    if (!idx.length) return out;
+    const baseL = L(baseHex);
+    if (out.length === 2) {
+      const i = idx[0];
+      if (Math.abs(L(out[i]) - baseL) < 0.3) {
+        const t = baseL > 0.55 ? [baseL - 0.32, baseL - 0.4, baseL - 0.48] : [baseL + 0.32, baseL + 0.38, baseL + 0.45];
+        out[i] = relight(out[i], t, baseHex).hex;
+      }
+      return out;
+    }
+    const taken = new Set();
+    const assign = targets => {
+      let bestI = -1, best = null;
+      idx.filter(i => !taken.has(i)).forEach(i => {
+        const r = relight(out[i], targets, baseHex);
+        if (!best || r.score > best.score) { best = r; bestI = i; }
+      });
+      if (bestI >= 0) { out[bestI] = best.hex; taken.add(bestI); }
+    };
+    if (!out.some(h => L(h) <= 0.4)) assign([0.26, 0.32, 0.38]);
+    if (!out.some(h => L(h) >= 0.8)) assign([0.84, 0.9, 0.94]);
+    return out;
   }
 
   function buildScheme(hex, schemeId, model, { vary = false } = {}) {

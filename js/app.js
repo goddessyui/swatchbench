@@ -32,7 +32,7 @@
     for (const [k, v] of Object.entries(attrs)) {
       if (v == null || v === false) continue;
       if (k === 'class') n.className = v;
-      else if (k === 'style' && typeof v === 'object') Object.assign(n.style, v);
+      else if (k === 'style' && typeof v === 'object') Object.entries(v).forEach(([p, val]) => (p.startsWith('--') ? n.style.setProperty(p, val) : (n.style[p] = val)));
       else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
       else if (k === 'html') n.innerHTML = v;
       else n.setAttribute(k, v === true ? '' : v);
@@ -61,7 +61,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     TABS.forEach(t => { $('#tab-' + t).hidden = t !== name; });
     if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
-    if (name === 'mood') renderMood();
+    if (name === 'mood') renderMood({ keep: true });
     if (name === 'preview') renderPreview();
     if (name === 'saved') renderSaved();
     if (name === 'theory') renderTheory();
@@ -78,11 +78,32 @@
   document.querySelectorAll('.ground button').forEach(b => b.addEventListener('click', () => setGround(b.dataset.ground)));
 
   // ---------- Shared palette card ----------
-  function chip(hex) {
-    return el('button', {
-      class: 'chip', style: { background: hex, color: bestText(hex) }, title: `${hex} · ${describe(hex)} — click to copy`,
-      'aria-label': `${describe(hex)} ${hex}, copy`, onclick: () => copy(hex, hex),
-    }, el('span', {}, hex));
+  const ICON = {
+    copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5"/></svg>',
+    edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
+    lock: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+    unlock: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>',
+  };
+
+  // One color in a palette strip. Clicking the color copies it; the tools edit or lock it.
+  function chip(pal, i, { lockable, onEdit }) {
+    const hex = pal.colors[i], ink = bestText(hex), locked = pal.locked[i];
+    const tools = el('div', { class: 'chip-tools' },
+      el('button', { class: 'chip-tool', title: 'Copy ' + hex, 'aria-label': 'Copy ' + hex, html: ICON.copy, onclick: e => { e.stopPropagation(); copy(hex, hex); } }),
+      el('label', { class: 'chip-tool', title: 'Change this color', html: ICON.edit, onclick: e => e.stopPropagation() },
+        el('input', { type: 'color', value: hex.toLowerCase(), 'aria-label': 'Change ' + hex,
+          onchange: e => onEdit(i, normalizeHex(e.target.value)) })),
+      lockable ? el('button', {
+        class: 'chip-tool', 'aria-pressed': String(locked), title: locked ? 'Unlock: reroll may replace it' : 'Lock: keep this color when rerolling',
+        'aria-label': (locked ? 'Unlock ' : 'Lock ') + hex, html: locked ? ICON.lock : ICON.unlock,
+        onclick: e => { e.stopPropagation(); pal.locked[i] = !pal.locked[i]; onEdit(i, pal.colors[i]); },
+      }) : null,
+    );
+    return el('div', {
+      class: 'chip' + (locked ? ' locked' : ''), style: { background: hex, color: ink, '--chip-bg': hex }, tabindex: '0', role: 'button',
+      title: `${hex} · ${describe(hex)} — click to copy`, 'aria-label': `${describe(hex)} ${hex}${locked ? ', locked' : ''}. Press Enter to copy`,
+      onclick: () => copy(hex, hex), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) copy(hex, hex); },
+    }, tools, locked ? el('span', { class: 'chip-lock', html: ICON.lock }) : null, el('span', { class: 'chip-hex' }, hex));
   }
 
   function padBars(colors) {
@@ -105,24 +126,47 @@
     ];
   }
 
-  function paletteCard({ title, blurb, colors, showProps = false, showPad = false, extraActions = [], name }) {
-    const ch = harmony(colors);
-    return el('article', { class: 'card' },
-      el('div', { class: 'card-head' },
-        el('h3', { class: 'card-title' }, title),
-        el('span', { class: 'score', title: 'Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.' },
-          el('b', {}, harmonyLabel(ch)), ' ', (ch >= 0 ? '+' : '') + ch.toFixed(2))),
-      blurb ? el('p', { class: 'card-blurb' }, blurb) : null,
-      el('div', { class: 'strip' }, colors.map(chip)),
-      el('div', { class: 'hexes' }, colors.map(c => el('span', {}, c))),
-      showProps ? propBar(colors) : null,
-      showPad ? padBars(colors) : null,
-      el('div', { class: 'actions' },
-        el('button', { class: 'btn tiny', onclick: () => openPreview(colors) }, 'Preview on a site'),
-        el('button', { class: 'btn tiny ghost', onclick: () => savePalette(colors, name || title) }, 'Save'),
-        el('button', { class: 'btn tiny ghost', onclick: () => openExport(colors, name || title) }, 'Export'),
-        ...extraActions),
-    );
+  const newPal = colors => ({ colors: [...colors], locked: colors.map(() => false), edited: false });
+
+  // A palette card that owns a mutable `pal` ({ colors, locked }). Edits re-render it in place.
+  // onReroll(pal) returns new colors for the unlocked slots; onChange(pal) runs after any edit.
+  function paletteCard({ title, blurb, colors, pal, showProps = false, showPad = false, extraActions = [], name, onReroll, onChange }) {
+    pal = pal || newPal(colors);
+    const card = el('article', { class: 'card' });
+    const lockable = !!onReroll;
+    const render = () => {
+      const cols = pal.colors, ch = harmony(cols);
+      const nLocked = pal.locked.filter(Boolean).length;
+      card.replaceChildren(
+        el('div', { class: 'card-head' },
+          el('h3', { class: 'card-title' }, title),
+          el('span', { class: 'score', title: 'Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.' },
+            el('b', {}, harmonyLabel(ch)), ' ', (ch >= 0 ? '+' : '') + ch.toFixed(2))),
+        ...(blurb ? [el('p', { class: 'card-blurb' }, pal.edited ? blurb + ' (edited)' : blurb)] : []),
+        el('div', { class: 'strip' }, cols.map((_, i) => chip(pal, i, {
+          lockable,
+          onEdit: (k, hex) => {
+            if (hex !== pal.colors[k]) { pal.colors[k] = hex; pal.edited = true; }
+            render(); if (onChange) onChange(pal);
+          },
+        }))),
+        el('div', { class: 'hexes' }, cols.map(c => el('span', {}, c))),
+        ...(showProps ? propBar(cols) : []),
+        ...(showPad ? [padBars(cols)] : []),
+        el('div', { class: 'actions' },
+          el('button', { class: 'btn tiny', onclick: () => openPreview(pal.colors) }, 'Preview on a site'),
+          el('button', { class: 'btn tiny ghost', onclick: () => savePalette(pal.colors, name || title) }, 'Save'),
+          el('button', { class: 'btn tiny ghost', onclick: () => openExport(pal.colors, name || title) }, 'Export'),
+          lockable ? el('button', {
+            class: 'btn tiny ghost', title: nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them',
+            disabled: nLocked === cols.length,
+            onclick: () => { pal.colors = onReroll(pal); render(); if (onChange) onChange(pal); },
+          }, nLocked ? 'Reroll unlocked' : 'Reroll') : null,
+          ...extraActions.map(a => (typeof a === 'function' ? a(pal) : a))),
+      );
+    };
+    render();
+    return card;
   }
 
   // ---------- Harmony tab ----------
@@ -260,9 +304,29 @@
       onclick: () => { state.mood = m.id; state.seed = 1; renderMoodList(); renderMood(); },
     }, el('span', { class: 'mood-dots', 'aria-hidden': 'true' }, moodDots(m).map(c => el('i', { style: { background: c } }))), m.name)));
   }
-  function renderMood() {
+  // Mood palettes persist between renders so locks and edits survive Shuffle.
+  // Shuffle replaces palettes with nothing locked and rerolls the unlocked colors of the rest.
+  let moodPals = null, rerolls = 0;
+  const moodAnchor = () => (state.anchor ? state.base : null);
+  function shuffleMood() {
+    state.seed++;
+    const fresh = Moods.generate(state.mood, { seed: state.seed, count: 6, anchor: moodAnchor() });
+    moodPals = fresh.map((r, i) => {
+      const old = moodPals && moodPals[i];
+      if (old && old.locked.some(Boolean)) {
+        old.colors = Moods.reroll(state.mood, old.colors, old.locked, { seed: state.seed * 31 + i, anchor: moodAnchor() });
+        return old;
+      }
+      return Object.assign(newPal(r.colors), { scheme: r.scheme });
+    });
+    renderMood({ keep: true });
+  }
+  function renderMood({ keep = false } = {}) {
     const mood = Moods.MOODS.find(m => m.id === state.mood);
-    const results = Moods.generate(mood.id, { seed: state.seed, count: 6, anchor: state.anchor ? state.base : null });
+    if (!keep || !moodPals) {
+      moodPals = Moods.generate(mood.id, { seed: state.seed, count: 6, anchor: moodAnchor() })
+        .map(r => Object.assign(newPal(r.colors), { scheme: r.scheme }));
+    }
     $('#moodWhy').replaceChildren(
       el('p', {}, el('strong', {}, mood.name + '. '), mood.why),
       el('div', { class: 'srcs' }, 'Sources: ', mood.src.map(id => {
@@ -271,13 +335,14 @@
       })),
     );
     const schemeName = id => (SCHEMES.find(s => s.id === id) || { name: id }).name;
-    $('#moodCards').replaceChildren(...results.map((r, i) => paletteCard({
-      title: `${mood.name} — ${i + 1}`, blurb: `Structure: ${schemeName(r.scheme).toLowerCase()}.`,
-      colors: r.colors, showPad: true, name: mood.name,
-      extraActions: [el('button', { class: 'btn tiny ghost', onclick: () => { setBase(r.colors[0]); showTab('harmony'); } }, 'Use lead as base')],
+    $('#moodCards').replaceChildren(...moodPals.map((pal, i) => paletteCard({
+      title: `${mood.name} — ${i + 1}`, blurb: `Structure: ${schemeName(pal.scheme).toLowerCase()}.`,
+      pal, showPad: true, name: mood.name,
+      onReroll: p => Moods.reroll(mood.id, p.colors, p.locked, { seed: state.seed * 997 + i * 31 + (++rerolls), anchor: moodAnchor() }),
+      extraActions: [p => el('button', { class: 'btn tiny ghost', onclick: () => { setBase(p.colors[0]); showTab('harmony'); } }, 'Use lead as base')],
     })));
   }
-  $('#shuffleMood').addEventListener('click', () => { state.seed++; renderMood(); });
+  $('#shuffleMood').addEventListener('click', shuffleMood);
   $('#anchorToggle').addEventListener('change', e => { state.anchor = e.target.checked; renderMood(); });
 
   // ---------- Image tab ----------
@@ -417,9 +482,9 @@
           renderPreview();
         } }),
         p.colors.length > 2 ? el('button', { 'aria-label': 'Remove ' + hex, onclick: e => { e.preventDefault(); p.colors.splice(i, 1); p.overrides = {}; renderPreview(); } }, '×') : null)),
-      p.colors.length < 6 ? el('button', { class: 'pv-add', title: 'Add a color', 'aria-label': 'Add a color', onclick: () => {
+      ...(p.colors.length < 6 ? [el('button', { class: 'pv-add', title: 'Add a color', 'aria-label': 'Add a color', onclick: () => {
         p.colors.push(Theory.rotate(p.colors[0], 180, 'ryb')); renderPreview();
-      } }, '+') : null,
+      } }, '+')] : []),
     );
 
     const roles = currentRoles();
@@ -495,6 +560,7 @@
     }
     box.replaceChildren(...state.saved.map(s => paletteCard({
       title: s.name, blurb: 'Saved ' + new Date(s.at).toLocaleDateString(), colors: s.colors, showProps: true,
+      onChange: pal => { s.colors = [...pal.colors]; persistSaved(); },
       extraActions: [el('button', { class: 'btn tiny ghost', onclick: () => {
         state.saved = state.saved.filter(x => x.id !== s.id); persistSaved(); renderSaved(); toast('Deleted ' + s.name);
       } }, 'Delete')],

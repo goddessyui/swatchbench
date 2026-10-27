@@ -79,7 +79,7 @@ export function SavedTab() {
         </div>
       )}
       <div className="cards" id="savedCards">
-        {!saved.length && <p className="empty">No saved palettes yet. Use "Save" on any palette in Harmony, Mood, Image or Preview to keep it here.</p>}
+        {!saved.length && <p className="empty">No saved palettes yet. Use “Save” on any palette in Harmony, Mood, Image or Preview to keep it here.</p>}
         {saved.length > 0 && !list.length && <p className="empty">No saved palettes match. Try a different name, tag or hex code.</p>}
         {list.map(s => <SavedCard key={s.id} s={s} />)}
       </div>

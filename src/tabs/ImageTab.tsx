@@ -12,6 +12,8 @@ type View = 'color' | 'value' | 'notan3' | 'notan5' | 'temp'
 interface Region { x: number; y: number; w: number; h: number }
 interface Extraction { key: string; pal: Pal; dominant: ImageTools.ExtractedColor[] }
 
+// Pasting is a keyboard habit; name the key the visitor's system uses (the hint hides on touch).
+const PASTE_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 const PALETTE_MOODS: [ImageTools.PaletteMood, string][] = [['balanced', 'Balanced'], ['bright', 'Bright'], ['muted', 'Muted'], ['deep', 'Deep'], ['dark', 'Dark']]
 const MOOD_BLURBS: Record<ImageTools.PaletteMood, string> = {
   balanced: 'Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area.',
@@ -212,7 +214,7 @@ export function ImageTab() {
             {!image && (
               <div className="drop-empty">
                 <p className="display small">Drop an image here</p>
-                <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button>, or paste one with Ctrl+V.</p>
+                <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button><span className="shortcut-hint">, or paste one with <kbd>{PASTE_KEY}</kbd></span>.</p>
                 <p className="hint">The image stays on your computer; nothing is uploaded.</p>
               </div>
             )}

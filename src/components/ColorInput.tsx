@@ -14,7 +14,7 @@ interface Props {
   className?: string
 }
 
-export function ColorInput({ value, label, onDraft, onCommit, onOpen, className }: Props) {
+export function ColorInput({ value, label, onDraft, onCommit, onOpen, className = 'color-overlay' }: Props) {
   const ref = useRef<HTMLInputElement>(null)
   const commit = useRef(onCommit)
   const draft = useRef(onDraft)

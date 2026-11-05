@@ -15,8 +15,12 @@ const Contact = () => (
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="info-page">
-      <h1 className="display">{title}</h1>
-      <p className="hint">Last updated {UPDATED}</p>
+      <header className="page-head">
+        <hgroup className="page-title">
+          <h1 className="display">{title}</h1>
+          <p className="hint">Last updated {UPDATED}</p>
+        </hgroup>
+      </header>
       {children}
     </article>
   )

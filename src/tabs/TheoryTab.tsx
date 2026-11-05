@@ -3,24 +3,31 @@ import { LIBRARY, type Evidence } from '../lib/library'
 const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as const
 export type TheoryCat = typeof CATS[number]
 const EV_LABEL: Record<Evidence, string> = { standard: 'Standard', empirical: 'Empirical', mixed: 'Mixed', heuristic: 'Heuristic' }
+const EV_DESC: Record<Evidence, string> = {
+  standard: 'physics, measurement or a formal standard',
+  empirical: 'peer-reviewed and held up reasonably well',
+  mixed: 'published, but shaky in replication or context',
+  heuristic: 'practitioner rule of thumb',
+}
 
 export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (c: TheoryCat) => void }) {
   const list = LIBRARY.filter(e => filter === 'All' || e.cat === filter)
   return (
     <section className="panel" id="tab-theory">
-      <div className="theory-head">
-        <h1 className="display">The theory behind the suggestions</h1>
-        <p className="lede">The color models, harmony theories and studies this app uses, each labeled with how much weight the evidence can bear.</p>
+      <header className="page-head">
+        <hgroup className="page-title">
+          <h1 className="display">The theory behind the suggestions</h1>
+          <p className="lede">The color models, harmony theories and studies this app uses, each labeled with how much weight the evidence can bear.</p>
+        </hgroup>
         <div className="legend">
-          <span className="ev standard">Standard</span> physics, measurement or a formal standard
-          <span className="ev empirical">Empirical</span> peer-reviewed and held up reasonably well
-          <span className="ev mixed">Mixed</span> published, but shaky in replication or context
-          <span className="ev heuristic">Heuristic</span> practitioner rule of thumb
+          {(Object.keys(EV_LABEL) as Evidence[]).map(ev => (
+            <span className="legend-item" key={ev}><span className={'ev ' + ev}>{EV_LABEL[ev]}</span> {EV_DESC[ev]}</span>
+          ))}
         </div>
         <div className="seg" role="group" aria-label="Filter">
           {CATS.map(c => <button key={c} aria-pressed={c === filter} onClick={() => onFilter(c)}>{c}</button>)}
         </div>
-      </div>
+      </header>
       <div className="theory-list">
         {list.map(e => (
           <article className="entry" id={'entry-' + e.id} key={e.id}>

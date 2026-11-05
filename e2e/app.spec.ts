@@ -134,7 +134,7 @@ test('saved palettes: tags, search, delete with undo, backup and restore', async
   const tags = page.getByLabel('Tags, separated by commas')
   await tags.fill('client, Warm')
   await tags.press('Enter')
-  await expect(page.locator('#tagFilter .src')).toHaveText(['All', '#client', '#warm'])
+  await expect(page.locator('#tagFilter .pill')).toHaveText(['All', '#client', '#warm'])
   await page.locator('#savedSearch').fill('zzz')
   await expect(page.locator('#savedCards .empty')).toBeVisible()
   await page.locator('#savedSearch').fill('warm')

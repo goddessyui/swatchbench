@@ -1,13 +1,14 @@
-import { useRef, type KeyboardEvent } from 'react'
-import { useStore, TABS, TAB_LABELS, type GroundId, type TabId } from '../state/store'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useStore, TABS, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type GroundId, type TabId } from '../state/store'
 import { ColorInput } from './ColorInput'
 
-const GROUNDS: { id: Exclude<GroundId, 'custom'>; title: string }[] = [
-  { id: 'white', title: 'White background: how most websites and print will show it' },
-  { id: 'light', title: 'Light gray background' },
-  { id: 'mid', title: 'Mid gray background' },
-  { id: 'dark', title: 'Dark background' },
+const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
+  { id: 'white', name: 'White', note: 'how most websites and print will show it' },
+  { id: 'light', name: 'Light gray' },
+  { id: 'mid', name: 'Mid gray' },
+  { id: 'dark', name: 'Dark' },
 ]
+const groundTitle = (g: typeof GROUNDS[number]) => g.name + ' background' + (g.note ? ': ' + g.note : '')
 
 export function Header() {
   const tab = useStore(s => s.tab)
@@ -17,6 +18,41 @@ export function Header() {
   const savedCount = useStore(s => s.saved.length)
   const set = useStore(s => s.set)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
+  const barRef = useRef<HTMLElement>(null)
+  const groundRef = useRef<HTMLDivElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  // On phones the five background buttons don't fit beside the brand at 44px each,
+  // so they sit behind one toggle. On wider screens the toggle is hidden and this does nothing.
+  const [groundOpen, setGroundOpen] = useState(false)
+
+  // The header's height changes as it wraps; publish it so scroll-padding and sticky
+  // offsets keep focused content clear of it (WCAG 2.4.11).
+  useEffect(() => {
+    const el = barRef.current
+    if (!el) return
+    let last = 0
+    const ro = new ResizeObserver(() => {
+      if (el.offsetHeight === last) return
+      last = el.offsetHeight
+      document.documentElement.style.setProperty('--header-h', last + 'px')
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // On phones the tab strip scrolls sideways; keep the current tab in view.
+  useEffect(() => { tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [tab])
+
+  useEffect(() => {
+    if (!groundOpen) return
+    const onDown = (e: PointerEvent) => { if (!groundRef.current?.contains(e.target as Node)) setGroundOpen(false) }
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setGroundOpen(false); toggleRef.current?.focus() } }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [groundOpen])
+
+  const groundName = ground === 'custom' ? 'Custom ' + groundCustom : GROUNDS.find(g => g.id === ground)?.name ?? ''
 
   // ARIA tabs pattern: one tab in the Tab order; arrow keys, Home and End move between tabs.
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -30,7 +66,7 @@ export function Header() {
   }
 
   return (
-    <header className="bar">
+    <header className="bar" ref={barRef}>
       <button className="brand" onClick={() => set({ tab: 'harmony' })} aria-label="Swatchbench, go to Harmony">
         <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
         <span className="brand-name">Swatchbench</span>
@@ -44,19 +80,25 @@ export function Header() {
           </button>
         ))}
       </nav>
-      <div className="ground" role="group" aria-label="Background behind the colors">
-        <span className="ground-label" aria-hidden="true">Background</span>
-        {GROUNDS.map(g => (
-          <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={g.title} aria-label={g.title} onClick={() => set({ ground: g.id })} />
-        ))}
-        <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
-          title="Your own background: test against the color your palette will actually sit on"
-          style={ground === 'custom' || groundCustom !== '#F3EAD8' ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
-          <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
-            onOpen={() => set({ ground: 'custom' })}
-            onDraft={h => set({ ground: 'custom', groundCustom: h })}
-            onCommit={h => set({ ground: 'custom', groundCustom: h })} />
-        </label>
+      <div className="ground-wrap" ref={groundRef}
+        style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
+        <button ref={toggleRef} className="ground-toggle" aria-expanded={groundOpen} aria-controls="groundOptions"
+          aria-label={'Background: ' + groundName} title="Background behind the colors" onClick={() => setGroundOpen(o => !o)}>
+          <i data-ground={ground} />
+        </button>
+        <div className="ground" id="groundOptions" data-open={groundOpen} role="group" aria-label="Background behind the colors">
+          <span className="ground-label" aria-hidden="true">Background</span>
+          {GROUNDS.map(g => (
+            <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id })} />
+          ))}
+          <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
+            title="Your own background: test against the color your palette will actually sit on">
+            <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
+              onOpen={() => set({ ground: 'custom' })}
+              onDraft={h => set({ ground: 'custom', groundCustom: h })}
+              onCommit={h => set({ ground: 'custom', groundCustom: h })} />
+          </label>
+        </div>
       </div>
     </header>
   )

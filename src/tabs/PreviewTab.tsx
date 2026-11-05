@@ -34,9 +34,8 @@ export function PreviewTab() {
   const draftColor = (i: number, hex: Hex) => {
     const cur = useStore.getState().preview
     if (!draftStart.current) {
-      const before = cur
-      draftStart.current = before
-      pushUndo('color change', () => useStore.setState({ preview: before }))
+      draftStart.current = cur
+      pushUndo('color change', () => useStore.setState({ preview: cur }))
     }
     const old = cur.colors[i]
     const overrides = Object.fromEntries(Object.entries(cur.overrides).map(([k, v]) => [k, v === old ? hex : v]))
@@ -64,6 +63,9 @@ export function PreviewTab() {
 
   return (
     <section className="panel" id="tab-preview">
+      <header className="page-head">
+        <h1 className="display">See it on a <em>layout</em></h1>
+      </header>
       <div className="preview-controls">
         <div className="pv-palette">
           {p.colors.map((hex, i) => (

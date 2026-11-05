@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
 import { backupJson, parseBackup } from '../state/backup'
 import { download } from '../lib/swatchfiles'
@@ -13,19 +13,21 @@ function matches(s: SavedPalette, query: string, tag: string | null) {
   return s.name.toLowerCase().includes(q) || s.tags.some(t => t.includes(q)) || s.colors.some(c => c.toLowerCase().includes(q))
 }
 
+const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
+
 /** Name and tag fields edit locally and save on blur/Enter, so typing doesn't write storage per key. */
 function SavedCard({ s }: { s: SavedPalette }) {
   const { updateSaved, deleteSaved } = useStore.getState()
   const [name, setName] = useState(s.name)
   const [tags, setTags] = useState(s.tags.join(', '))
-  const pal = { ...newPal(s.colors) }
+  const pal = newPal(s.colors)
   return (
     <PaletteCard
       title={<input className="title-input" value={name} aria-label="Palette name" onChange={e => setName(e.target.value)}
-        onBlur={() => updateSaved(s.id, { name: name.trim() || 'Palette' })} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />}
+        onBlur={() => updateSaved(s.id, { name: name.trim() || 'Palette' })} onKeyDown={blurOnEnter} />}
       meta={<label className="tags-row">Tags
         <input value={tags} placeholder="e.g. client, warm, logo" aria-label="Tags, separated by commas" onChange={e => setTags(e.target.value)}
-          onBlur={() => updateSaved(s.id, { tags: parseTags(tags) })} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+          onBlur={() => updateSaved(s.id, { tags: parseTags(tags) })} onKeyDown={blurOnEnter} />
       </label>}
       name={s.name} blurb={'Saved ' + new Date(s.at).toLocaleDateString()} pal={pal} showProps
       onChange={p => updateSaved(s.id, { colors: p.colors })}
@@ -58,24 +60,28 @@ export function SavedTab() {
   }
   return (
     <section className="panel" id="tab-saved">
-      <div className="saved-head">
-        <h1 className="display">Saved palettes</h1>
-        <div className="saved-tools">
-          <label className="field search">
-            <span>Search</span>
-            <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
-          </label>
-          <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
-          <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
-            onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
+      <header className="page-head">
+        <div className="page-title">
+          <div className="page-head-row">
+            <h1 className="display">Saved palettes</h1>
+            <div className="saved-tools">
+              <label className="field inline search">
+                <span>Search</span>
+                <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+              </label>
+              <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
+              <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
+              <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
+                onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
+            </div>
+          </div>
+          <p className="hint">Saved palettes live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
         </div>
-      </div>
-      <p className="hint saved-note">Saved palettes live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
+      </header>
       {allTags.length > 0 && (
         <div className="tag-filter" id="tagFilter">
-          <button className="src" aria-pressed={!activeTag} onClick={() => setTag(null)}>All</button>
-          {allTags.map(t => <button key={t} className="src" aria-pressed={activeTag === t} onClick={() => setTag(activeTag === t ? null : t)}>#{t}</button>)}
+          <button className="pill" aria-pressed={!activeTag} onClick={() => setTag(null)}>All</button>
+          {allTags.map(t => <button key={t} className="pill" aria-pressed={activeTag === t} onClick={() => setTag(activeTag === t ? null : t)}>#{t}</button>)}
         </div>
       )}
       <div className="cards" id="savedCards">

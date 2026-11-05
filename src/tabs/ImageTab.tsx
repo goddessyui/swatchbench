@@ -183,6 +183,9 @@ export function ImageTab() {
 
   return (
     <section className="panel" id="tab-image">
+      <header className="page-head">
+        <h1 className="display">Colors from an <em>image</em></h1>
+      </header>
       <div className="image-grid">
         <div className="image-stage">
           {image && (
@@ -239,7 +242,7 @@ export function ImageTab() {
             ))}
             {picked.length > 1 && (
               <div className="picked-item">
-                <button className="btn tiny" style={{ marginTop: 10 }} onClick={() => openPreview(picked.slice(0, 6).reverse())}>Preview picked colors</button>
+                <button className="btn tiny picked-preview" onClick={() => openPreview(picked.slice(0, 6).reverse())}>Preview picked colors</button>
               </div>
             )}
           </div>
@@ -255,17 +258,19 @@ export function ImageTab() {
                   <button className="btn tiny ghost" onClick={() => { setRegion(null); setBox(null) }}>Use whole image</button>
                 </div>
               )}
-              <div className="palette-moods">
-                <span className="label">Palette</span>
-                <div className="seg" role="group" aria-label="Palette mood">
-                  {PALETTE_MOODS.map(([id, label]) => <button key={id} data-mood={id} aria-pressed={mood === id} onClick={() => setMood(id)}>{label}</button>)}
+              <div className="palette-group">
+                <div className="palette-moods">
+                  <span className="label">Palette</span>
+                  <div className="seg" role="group" aria-label="Palette mood">
+                    {PALETTE_MOODS.map(([id, label]) => <button key={id} data-mood={id} aria-pressed={mood === id} onClick={() => setMood(id)}>{label}</button>)}
+                  </div>
                 </div>
+                <PaletteCard title={mood === 'balanced' ? `Colors from ${where} that work together` : `${PALETTE_MOODS.find(m => m[0] === mood)![1]} colors from ${where}`}
+                  name={region ? 'From image area' : 'From image'}
+                  blurb={MOOD_BLURBS[mood]}
+                  pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
+                  actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Extract again</button>} />
               </div>
-              <PaletteCard title={mood === 'balanced' ? `Colors from ${where} that work together` : `${PALETTE_MOODS.find(m => m[0] === mood)![1]} colors from ${where}`}
-                name={region ? 'From image area' : 'From image'}
-                blurb={MOOD_BLURBS[mood]}
-                pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
-                actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Extract again</button>} />
               <div className="card">
                 <h2 className="card-title">Most common colors</h2>
                 <div className="share-list">

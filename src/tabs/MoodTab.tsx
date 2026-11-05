@@ -78,11 +78,11 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
 
   return (
     <section className="panel" id="tab-mood">
-      <div className="mood-top">
+      <header className="page-head">
         <h1 className="display">What should it <em>feel</em> like?</h1>
         <div className="mood-list" role="radiogroup" aria-label="Mood">
           {Moods.MOODS.map(m => (
-            <button key={m.id} role="radio" aria-checked={m.id === mood} onClick={() => set({ mood: m.id, seed: 1 })}>
+            <button key={m.id} className="pill" role="radio" aria-checked={m.id === mood} onClick={() => set({ mood: m.id, seed: 1 })}>
               <span className="mood-dots" aria-hidden="true">{dots[m.id].map((c, i) => <i key={i} style={{ background: c }} />)}</span>
               {m.name}
             </button>
@@ -97,12 +97,12 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           <button className="btn" id="shuffleMood" onClick={shuffle} aria-keyshortcuts="Space">Shuffle</button>
           <span className="hint shortcut-hint">or press <kbd>Space</kbd></span>
         </div>
-      </div>
+      </header>
       <div className="why">
         <p><strong>{current.name}. </strong>{current.why}</p>
         <div className="srcs">Sources: {current.src.map(id => {
           const entry = LIBRARY.find(x => x.id === id)
-          return entry ? <button key={id} className="src" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
+          return entry ? <button key={id} className="pill" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
         })}</div>
       </div>
       <div className="cards" id="moodCards">

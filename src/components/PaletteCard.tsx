@@ -78,12 +78,12 @@ export function PadBars({ colors }: { colors: Hex[] }) {
 export function PropBar({ colors }: { colors: Hex[] }) {
   const p = Theory.proportions(colors)
   return (
-    <>
+    <div className="prop-group">
       <div className="prop" title="Suggested areas, after Itten's contrast of extension">
         {colors.map((c, i) => <i key={i} style={{ background: c, width: `${p[i] * 100}%` }} />)}
       </div>
       <div className="prop-label">Suggested area: {p.map(v => Math.round(v * 100) + '%').join(' · ')}</div>
-    </>
+    </div>
   )
 }
 
@@ -100,9 +100,11 @@ export interface PaletteCardProps {
   showProps?: boolean
   showPad?: boolean
   actions?: ReactNode
+  /** Called when the card is hovered or focused. */
+  onActivate?: () => void
 }
 
-export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions }: PaletteCardProps) {
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate }: PaletteCardProps) {
   const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
   const ch = Theory.harmony(pal.colors)
   const nLocked = pal.locked.filter(Boolean).length
@@ -133,7 +135,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
   }
 
   return (
-    <article className="card">
+    <article className="card" onMouseEnter={onActivate} onFocus={onActivate}>
       <div className="card-head">
         {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
         <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
@@ -155,7 +157,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
         <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
         <button className="btn tiny ghost" onClick={() => set({ exportDialog: { colors: [...pal.colors], name } })}>Export</button>
         <button className="btn tiny ghost" title="Tint and shade scales (50 to 950) for each color"
-          onClick={() => set({ scalesDialog: { colors: [...new Set(pal.colors)], names: [...new Set(pal.colors)].map((_, i) => 'color-' + (i + 1)) } })}>
+          onClick={() => { const colors = [...new Set(pal.colors)]; set({ scalesDialog: { colors, names: colors.map((_, i) => 'color-' + (i + 1)) } }) }}>
           Tints &amp; shades
         </button>
         {lockable && (

@@ -7,6 +7,9 @@ import type { Hex } from '../lib/color'
 import type { ModelId, SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
 
+/** The custom background before anyone picks one; the swatch shows a hue ring until then. */
+export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
+
 export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
 /** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
 export type InfoId = 'privacy' | 'accessibility' | 'licenses'
@@ -103,7 +106,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   sort: 'classic',
   focusScheme: 'complementary',
   ground: 'light',
-  groundCustom: '#F3EAD8',
+  groundCustom: DEFAULT_GROUND_CUSTOM,
   mood: 'calm',
   seed: 1,
   anchor: false,

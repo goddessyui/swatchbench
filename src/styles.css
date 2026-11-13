@@ -53,7 +53,6 @@
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
   --text-ui: 0.875rem;                /* 14px: controls, nav, descriptions, hints */
   --text-mono: 0.75rem;               /* 12px: hex codes, ratios and other values (mono only) */
-  --tracking-caps: .08em;             /* uppercase labels: interface uses are removed in Task 10, then only the sample site keeps it */
 
   --body: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -644,9 +643,9 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .bar { gap: var(--s-4); }
 }
 @media (max-width: 900px) {
-  .harmony-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .harmony-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .base { position: static; }
-  .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .preview-controls { align-items: flex-start; }
 }
 /* Tablets: the color picker sits beside the wheel. */
@@ -659,7 +658,6 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
   .bar { flex-wrap: wrap; padding-bottom: 0; gap: var(--s-2); }
-  .brand-name { font-size: var(--text-heading); }
   /* Tabs become a swipeable strip; the fade at the edge shows there's more. */
   .tabs {
     order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--space-gutter)); padding: 0 var(--space-gutter) var(--s-2);
@@ -679,7 +677,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
     padding: var(--s-2) var(--s-3); gap: var(--space-inline);
     background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow);
   }
-  .base-chip { height: 132px; }
+  .base-chip { height: 96px; }
   .strip { height: 96px; }
   /* Mood chips scroll sideways instead of stacking ten rows deep. */
   .mood-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-gutter)); padding: var(--space-hairline) var(--space-gutter) var(--s-1); }
@@ -740,6 +738,6 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .ground button, .ground-custom { width: var(--ground-dot); height: var(--ground-dot); }
   .ground button::after, .ground-custom::after { content: ""; position: absolute; inset: calc((var(--ground-dot) - var(--target-touch)) / 2); }
   /* iOS zooms into inputs smaller than 16px. */
-  input, select, textarea, .field input, .field select, .role select, .tags-row input, .title-input { font-size: 1rem; }
+  input, select, textarea, .field input, .field select, .role select, .tags-row input, .title-input { font-size: var(--text-body); }
   .shortcut-hint { display: none; }
 }

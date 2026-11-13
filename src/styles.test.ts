@@ -7,21 +7,46 @@ import { contrast, type Hex } from './lib/color'
 // can't quietly break the contrast rules in the spec (docs/superpowers/specs/2026-11-13-minimal-redesign-design.md).
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
 
+const CHECKED = /^(ground|panel|panel-2|rule-strong|ink|ink-2|ink-3)$/
+
+// Returns the hex tokens a block declares itself. A checked token written in any other form
+// (var(), rgb(), #abc, 8-digit hex) throws, so it can't be skipped and silently inherited.
 function tokens(selector: string): Record<string, Hex> {
   const start = css.indexOf(selector + ' {')
   if (start < 0) throw new Error('Missing block ' + selector)
-  const block = css.slice(start, css.indexOf('\n}', start))
+  const end = css.indexOf('\n}', start)
+  if (end < 0) throw new Error('Unclosed block ' + selector)
   const out: Record<string, Hex> = {}
-  for (const m of block.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})\b/g)) out[m[1]] = m[2].toUpperCase() as Hex
+  for (const m of css.slice(start, end).matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+    const [, name, value] = m
+    const hex = /^#[0-9A-Fa-f]{6}$/.test(value.trim())
+    if (hex) out[name] = value.trim().toUpperCase() as Hex
+    else if (CHECKED.test(name) && name !== 'ground')
+      throw new Error(`${selector} --${name} must be a 6-digit hex, found "${value.trim()}"`)
+  }
   return out
 }
 
+function need(t: Record<string, Hex>, key: string): Hex {
+  if (!t[key]) throw new Error('Missing --' + key)
+  return t[key]
+}
+
+// Each non-light block must declare its own tokens; otherwise the light value is tested in its place.
+function own(selector: string, keys: string[]): Record<string, Hex> {
+  const t = tokens(selector)
+  for (const key of keys) if (!t[key]) throw new Error(`${selector} must declare its own --${key}`)
+  return t
+}
+
 const root = tokens(':root')
+const surfaces = ['panel', 'panel-2', 'rule-strong']
+const inks = ['ink', 'ink-2', 'ink-3']
 const grounds: Record<string, Record<string, Hex>> = {
-  light: { ...root, ground: root['ground-light'] },
-  white: { ...root, ...tokens(':root[data-ground="white"]'), ground: root['ground-white'] },
-  mid: { ...root, ...tokens(':root[data-ground="mid"]'), ground: root['ground-mid'] },
-  dark: { ...root, ...tokens(':root[data-ground="dark"]'), ground: root['ground-dark'] },
+  light: { ...root, ground: need(root, 'ground-light') },
+  white: { ...root, ...own(':root[data-ground="white"]', surfaces), ground: need(root, 'ground-white') },
+  mid: { ...root, ...own(':root[data-ground="mid"]', [...surfaces, ...inks]), ground: need(root, 'ground-mid') },
+  dark: { ...root, ...own(':root[data-ground="dark"]', [...surfaces, ...inks]), ground: need(root, 'ground-dark') },
 }
 
 describe('interface tokens', () => {
@@ -31,11 +56,10 @@ describe('interface tokens', () => {
     it(`text passes on the ${name} ground`, () => {
       for (const surface of ['ground', 'panel', 'panel-2'] as const)
         for (const [ink, ratio] of Object.entries(min))
-          expect(contrast(t[ink], t[surface]), `${ink} on ${surface}`).toBeGreaterThanOrEqual(ratio)
+          expect(contrast(need(t, ink), need(t, surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(ratio)
     })
     it(`control borders reach 3:1 on the ${name} ground`, () => {
-      expect(t['rule-strong'], 'rule-strong is defined').toBeDefined()
-      expect(contrast(t['rule-strong'], t.ground)).toBeGreaterThanOrEqual(3)
+      expect(contrast(need(t, 'rule-strong'), need(t, 'ground'))).toBeGreaterThanOrEqual(3)
     })
   }
 })

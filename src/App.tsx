@@ -18,17 +18,23 @@ function useHashRoute() {
   const info = useStore(s => s.info)
   const colors = useStore(s => s.preview.colors)
   useEffect(() => {
-    const route = () => {
+    const route = (fromLink = false) => {
       const hash = readHash(location.hash.slice(1))
       const shared = parsePaletteHash(hash)
       if (shared) { useStore.getState().openPreview(shared); return }
       const name = hash.split('/')[0]
       if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
-      if (TABS.includes(name as TabId)) useStore.getState().set({ tab: name as TabId })
+      if (TABS.includes(name as TabId)) {
+        useStore.getState().set({ tab: name as TabId })
+        // A link (the footer's Tools and Theory) arrives by hashchange: open the tab at its top with focus
+        // on the content, as the skip link does. Tab clicks use replaceState and never get here.
+        if (fromLink) { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
+      }
     }
+    const onHash = () => route(true)
     route()
-    window.addEventListener('hashchange', route)
-    return () => window.removeEventListener('hashchange', route)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
     const hash = info ?? (tab === 'preview' ? paletteHash(colors) : tab)
@@ -120,12 +126,12 @@ export default function App() {
             </div>
             <p>Colors that work together, for artists and designers. It runs in your browser: images and palettes never leave your device.</p>
           </div>
-          <nav className="footer-nav" aria-label="Tools">
-            <h2>Tools</h2>
+          <nav className="footer-nav" aria-labelledby="footer-tools">
+            <h2 id="footer-tools">Tools</h2>
             <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'#' + t}>{TAB_LABELS[t]}</a></li>)}</ul>
           </nav>
-          <nav className="footer-nav" aria-label="Learn">
-            <h2>Learn</h2>
+          <nav className="footer-nav" aria-labelledby="footer-learn">
+            <h2 id="footer-learn">Learn</h2>
             <ul>
               <li><a href="#theory">Theory</a></li>
               <li><a href="#privacy">Privacy and terms</a></li>

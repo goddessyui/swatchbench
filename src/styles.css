@@ -291,7 +291,7 @@ select option { background: var(--panel); color: var(--ink); }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-4); flex-wrap: wrap; }
 .card-title { font-weight: 600; font-size: var(--text-body); margin: 0; }
 /* Title, tags and description belong together: 4px apart, then the card's 16px to the swatches. */
-.card-top { display: grid; gap: var(--space-label); }
+.card-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-label); }
 .card-blurb { font-size: var(--text-ui); color: var(--ink-2); margin: 0; }
 /* contain keeps the hover resize of a chip from relaying out the whole card grid. */
 .strip { display: flex; height: 112px; border-radius: var(--chip-r); overflow: hidden; contain: strict; }
@@ -344,7 +344,8 @@ select option { background: var(--panel); color: var(--ink); }
 .mood-dots i { width: 9px; height: 9px; border-radius: 50%; margin-left: calc(-1 * var(--s-1)); box-shadow: 0 0 0 1.5px var(--ground); }
 .mood-list .pill[aria-checked="true"] .mood-dots i { box-shadow: 0 0 0 1.5px var(--ink); }
 .mood-controls { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
-.why { padding: var(--space-card); margin-bottom: var(--space-cards); max-width: 65ch; font-size: var(--text-ui); color: var(--ink-2); }
+/* The research note: a quiet aside with a hairline on the left, not a box. */
+.why { margin-bottom: var(--space-cards); max-width: 65ch; font-size: var(--text-ui); color: var(--ink-2); padding-left: var(--s-4); border-left: 2px solid var(--rule); }
 .why p { margin: 0 0 var(--s-2); }
 .srcs { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 

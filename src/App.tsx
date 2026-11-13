@@ -44,7 +44,13 @@ function useGround() {
     const root = document.documentElement
     root.dataset.ground = ground
     GROUND_VARS.forEach(v => root.style.removeProperty(v))
-    if (ground === 'custom') Object.entries(customGroundVars(custom)).forEach(([k, v]) => root.style.setProperty(k, v))
+    root.style.colorScheme = ''
+    if (ground === 'custom') {
+      const vars = customGroundVars(custom)
+      Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v))
+      // Native controls (scrollbars, date pickers) follow a dark custom ground.
+      if (vars['--swatch-edge']) root.style.colorScheme = 'dark'
+    }
   }, [ground, custom])
 }
 

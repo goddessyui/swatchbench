@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { contrast, type Hex } from '../lib/color'
 import { copy, customGroundVars, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
@@ -51,6 +52,14 @@ describe('custom ground swatch edge', () => {
     expect(customGroundVars('#1E1E24')['--swatch-edge']).toContain('255,255,255')
     expect(customGroundVars('#F4F1EA')['--swatch-edge']).toBeUndefined()
   })
+})
+
+describe('custom ground control borders', () => {
+  it.each(['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#202040', '#F4F1EA'])(
+    'keeps --rule-strong at 3:1 or more on %s (WCAG 1.4.11)', ground => {
+      const vars = customGroundVars(ground as Hex)
+      expect(contrast(vars['--rule-strong'] as Hex, ground as Hex)).toBeGreaterThanOrEqual(3)
+    })
 })
 
 describe('copy', () => {

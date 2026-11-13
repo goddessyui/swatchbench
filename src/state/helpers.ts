@@ -92,6 +92,14 @@ export function customGroundVars(hex: Hex): Record<string, string> {
     Theory.nudgeToPass(start, c2 => on.every(s => Color.contrast(c2, s) >= target)) || fallback(on)
   const ink0Start: Hex = dark ? '#EDEDEC' : '#141414'
   const ink2Start: Hex = dark ? '#C4C4C2' : '#3E3E41'
+  // Secondary text: 6:1 where the surfaces allow it, else down to the 4.5:1 minimum, and never stronger
+  // than --ink on its weakest surface (when it would be, it takes --ink's color: hierarchy by size and weight).
+  const secondaryInk = (primary: Hex, on: Hex[]): Hex => {
+    const cand = Theory.nudgeToPass(ink2Start, c2 => on.every(s => Color.contrast(c2, s) >= 6))
+      || Theory.nudgeToPass(ink2Start, c2 => on.every(s => Color.contrast(c2, s) >= 4.5))
+      || fallback(on)
+    return minContrast(cand, on) > minContrast(primary, on) + 0.01 ? primary : cand
+  }
 
   // The current tab's fill (--raised) only has to be distinct from the track (--panel-2): more than
   // 1.05:1 away. On a very light ground the panels step darker, so the tab is the ground itself.
@@ -110,8 +118,8 @@ export function customGroundVars(hex: Hex): Record<string, string> {
         if (minContrast('#000000', on) < target && minContrast('#FFFFFF', on) < target) continue
         const ink0 = ink(ink0Start, target, on)
         if (minContrast(ink0, on) < target) continue
-        const ink2 = ink(ink2Start, 6, [...surfaces, raised])
-        if (Color.contrast(ink2, raised) >= 4.5) return { raised, ink0, ink2 }
+        const ink2 = secondaryInk(ink0, on)
+        if (minContrast(ink2, on) >= 4.5) return { raised, ink0, ink2 }
       }
     }
     return null
@@ -129,7 +137,7 @@ export function customGroundVars(hex: Hex): Record<string, string> {
   }
   const raised = picked?.raised ?? step(0.05)
   const ink0 = picked?.ink0 ?? fallback([...surfaces, raised])
-  const ink2 = picked?.ink2 ?? ink(ink2Start, 6, [...surfaces, raised])
+  const ink2 = picked?.ink2 ?? secondaryInk(ink0, [...surfaces, raised])
   const ink3 = ink(dark ? '#A5A5A3' : '#5B5B5E', 4.5, surfaces)
   const inks = [ink0, ink2, ink3]
   const darker = Color.hexToOklch(raised).L < Color.hexToOklch(surfaces[2]).L

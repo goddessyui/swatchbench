@@ -303,6 +303,13 @@ test('a footer tool link opens its tab at the top, with focus on the content', a
   await expect(page.getByRole('tab', { name: 'Mood' })).toHaveAttribute('aria-selected', 'true')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.locator('#main')).toBeFocused()
+
+  // The link for the tab that is already open does nothing in the browser (no hashchange); it still goes to the top.
+  await page.locator('.site-footer').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await page.locator('.site-footer').getByRole('link', { name: 'Mood', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.locator('#main')).toBeFocused()
   void errors
 })
 

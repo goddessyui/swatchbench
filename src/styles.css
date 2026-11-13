@@ -247,6 +247,7 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
   .tabs-track { border: 1px solid CanvasText; }
   .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .tabs button[aria-selected="true"] .count { color: HighlightText; }
+  .tabs button[aria-selected="true"]:focus-visible { outline-color: HighlightText; }
   .ground button, .ground-custom, .ground-toggle i { forced-color-adjust: none; }
 }
 

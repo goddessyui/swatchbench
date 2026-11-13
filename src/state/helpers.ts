@@ -82,30 +82,33 @@ export function customGroundVars(hex: Hex): Record<string, string> {
   const ink = (start: Hex, target: number, on = surfaces) =>
     Theory.nudgeToPass(start, c2 => on.every(s => Color.contrast(c2, s) >= target)) || fallback(on)
   const [ink2, ink3] = dark ? [ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)] : [ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
-  // The current tab's fill (--raised) is lighter than the track (--panel-2, +0.025). On a very light
-  // ground the panels step darker, so the raised tab is the ground itself. Elsewhere it starts a
-  // clear step above the track and shrinks (never below +0.035) until --ink, the label drawn on it,
-  // reaches 7:1; on mid-tone grounds a lighter tab leaves no room for readable text.
+  // The current tab's fill (--raised) only has to be distinct from the track (--panel-2, +0.025):
+  // more than 1.05:1 away. On a very light ground the panels step darker, so the raised tab is the
+  // ground itself. Elsewhere it starts a clear step lighter than the track and shrinks (never below
+  // +0.035) until --ink, the label drawn on it, reaches 7:1. Dark grounds with light ink can't always
+  // get there by going lighter (the lighter the tab, the weaker light ink gets), so they may also
+  // step darker than the track, away from the ink. Mid-tone grounds can't give any ink 7:1 (even on
+  // the panels), so a second pass settles for the 4.5:1 AA minimum on --ink and --ink-2.
   const ink0Start: Hex = dark ? '#EDEDEC' : '#141414'
   let raised: Hex = hex, ink0: Hex = ink(ink0Start, 7, [...surfaces, raised])
   if (L <= 0.9) {
-    // Steps to try, best look first. Near-black grounds can need a bigger step than 0.07 before
-    // the tab is distinct from the track (more than 1.05:1), so dark grounds may also go lighter.
     const steps: number[] = []
     for (let d = dark ? 0.07 : 0.075; d >= 0.035 - 1e-9; d -= 0.005) steps.push(d)
+    // Near-black grounds can need a bigger step than 0.07 before the tab is distinct from the track.
     if (dark) for (let d = 0.08; d <= 0.3; d += 0.01) steps.push(d)
-    let best = -1
-    for (const d of steps) {
-      const r = step(d)
-      if (Color.contrast(r, surfaces[2]) <= 1.05) continue
-      const on = [...surfaces, r]
-      const found = Theory.nudgeToPass(ink0Start, c2 => on.every(s => Color.contrast(c2, s) >= 7))
-      const cand = found || fallback(on)
-      const score = minContrast(cand, on)
-      if (found) { raised = r; ink0 = found; break }
-      // No ink reaches 7:1 on this tone (true of mid-tone grounds even on the panels): keep the best we found.
-      if (score > best) { best = score; raised = r; ink0 = cand }
+    if (dark) for (let d = 0.015; d >= -0.15; d -= 0.005) steps.push(d)
+    const tries = steps.map(d => step(d)).filter(r => Color.contrast(r, surfaces[2]) > 1.05)
+    let done = false
+    for (const target of [7, 4.5]) {
+      for (const r of tries) {
+        const on = target === 7 ? [...surfaces, r] : [r]
+        const cand = Theory.nudgeToPass(ink0Start, c2 => on.every(s => Color.contrast(c2, s) >= target)) || fallback([...surfaces, r])
+        if (Color.contrast(cand, r) < target || Color.contrast(ink2, r) < 4.5) continue
+        raised = r; ink0 = cand; done = true; break
+      }
+      if (done) break
     }
+    if (!done) { raised = tries[0] ?? step(0.05); ink0 = fallback([...surfaces, raised]) }
   }
   const inks = [ink0, ink2, ink3]
   return {

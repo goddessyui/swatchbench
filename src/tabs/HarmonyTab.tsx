@@ -129,7 +129,7 @@ export function HarmonyTab() {
     <section className="panel" id="tab-harmony">
       <header className="page-head">
         <div className="page-head-row">
-          <h1 className="display">Schemes for <em>{name}</em></h1>
+          <h1 className="display">Schemes for {name}</h1>
           <label className="field inline">Sort
             <select value={sort} onChange={e => set({ sort: e.target.value as 'classic' | 'harmony' })}>
               <option value="classic">Classic order</option>

@@ -267,28 +267,30 @@ select option { background: var(--panel); color: var(--ink); }
 .check input { width: 16px; height: 16px; accent-color: var(--ink); }
 
 /* ========== Harmony ========== */
-.harmony-grid { display: grid; grid-template-columns: 320px 1fr; gap: var(--space-group); align-items: start; }
-.base { position: sticky; top: calc(var(--header-h) + var(--s-4)); display: grid; gap: var(--space-field); }
+.harmony-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-group); align-items: start; }
+.base { position: sticky; top: calc(var(--header-h) + var(--s-6)); display: grid; gap: var(--s-4); }
 .base-chip {
-  position: relative; display: block; height: 168px; border-radius: var(--r); cursor: pointer;
-  box-shadow: var(--shadow); overflow: hidden;
+  position: relative; display: block; height: 120px; border-radius: var(--r); cursor: pointer;
+  box-shadow: var(--swatch-edge); overflow: hidden;
 }
-.base-chip-name { position: absolute; left: 14px; bottom: 12px; font-family: var(--site-display); font-size: var(--text-heading); font-style: italic; pointer-events: none; }
-.readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-hairline) var(--s-4); margin: 0; font-size: var(--text-ui); color: var(--ink-2); }
+.base-chip-name { position: absolute; left: var(--s-3); bottom: var(--s-2); font-size: var(--text-ui); font-weight: 600; pointer-events: none; }
+.readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: 0; font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); }
 .readout dt { color: var(--ink-3); }
 .readout dd { margin: 0; overflow-wrap: anywhere; }
-.wheel-wrap { display: grid; justify-items: center; gap: var(--s-2); }
-#wheel { width: 280px; height: 280px; cursor: grab; touch-action: none; }
+.wheel-wrap { display: grid; justify-items: center; gap: var(--s-2); margin-top: var(--s-4); }
+#wheel { width: 220px; height: 220px; cursor: grab; touch-action: none; }
 #wheel:active { cursor: grabbing; }
 #wheel:focus-visible { outline-offset: 4px; border-radius: 50%; }
-.wheel-caption { font-size: var(--text-ui); color: var(--ink-3); text-align: center; margin: 0; min-height: 2.6em; }
+.wheel-caption { font-size: var(--text-ui); color: var(--ink-3); text-align: center; margin: 0; min-height: 3em; }
 
 /* ========== Palette cards ========== */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: var(--space-cards); }
-.card { display: grid; gap: var(--space-stack); grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-3); flex-wrap: wrap; }
-.card-title { font-weight: 600; font-size: 1rem; margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: var(--space-cards) var(--space-columns); }
+.card { display: grid; gap: var(--space-stack); grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-4); flex-wrap: wrap; }
+.card-title { font-weight: 600; font-size: var(--text-body); margin: 0; }
+/* The description belongs to the title: 4px under it, not the card's 16px. */
 .card-blurb { font-size: var(--text-ui); color: var(--ink-2); margin: 0; }
+.card-head + .card-blurb { margin-top: calc(var(--space-label) - var(--space-stack)); }
 /* contain keeps the hover resize of a chip from relaying out the whole card grid. */
 .strip { display: flex; height: 112px; border-radius: var(--chip-r); overflow: hidden; contain: strict; }
 .chip {
@@ -297,7 +299,7 @@ select option { background: var(--panel); color: var(--ink); }
 }
 .chip:hover, .chip:focus-within { flex-grow: 1.7; }
 .chip:focus-visible { outline-offset: -3px; }
-.chip-hex { font-family: var(--mono); font-size: var(--text-ui); padding: var(--s-2); opacity: 0; transition: opacity .15s; white-space: nowrap; overflow: hidden; }
+.chip-hex { font-family: var(--mono); font-size: var(--text-mono); padding: var(--s-2); opacity: 0; transition: opacity .15s; white-space: nowrap; overflow: hidden; }
 .chip-tools { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: var(--s-1); opacity: 0; transition: opacity .15s; }
 .chip:hover .chip-hex, .chip:focus-within .chip-hex, .chip:hover .chip-tools, .chip:focus-within .chip-tools { opacity: 1; }
 .chip-tool {
@@ -314,13 +316,13 @@ select option { background: var(--panel); color: var(--ink); }
 .chip-lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; display: block; }
 .chip.locked { box-shadow: inset 0 -4px 0 color-mix(in srgb, currentColor 55%, transparent); }
 .chip:hover .chip-lock, .chip:focus-within .chip-lock { opacity: 0; }
-.hexes { display: flex; font-family: var(--mono); font-size: var(--text-ui); color: var(--ink-2); }
+.hexes { display: flex; font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); margin-top: calc(var(--space-inline) - var(--space-stack)); }
 .hexes span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .prop-group { display: grid; gap: var(--s-1); }
 .prop-label { font-size: var(--text-ui); color: var(--ink-3); }
-.score { font-family: var(--mono); font-size: var(--text-ui); color: var(--ink-2); white-space: nowrap; }
-.score b { font-weight: 500; color: var(--ink); }
-.actions { display: flex; gap: var(--space-inline); flex-wrap: wrap; }
+.score { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); white-space: nowrap; }
+.score b { font-weight: 600; color: var(--ink); }
+.actions { display: flex; gap: var(--s-2) var(--s-4); flex-wrap: wrap; }
 .pad { display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-3); align-items: center; font-size: var(--text-ui); color: var(--ink-3); }
 .pad .track { position: relative; height: 5px; background: var(--panel-2); border-radius: var(--r-xs); }
 .pad .track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--rule); }

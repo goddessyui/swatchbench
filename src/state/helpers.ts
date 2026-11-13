@@ -71,18 +71,43 @@ export const isDarkGround = (hex: Hex) => Color.hexToOklch(hex).L < 0.6
 export function customGroundVars(hex: Hex): Record<string, string> {
   const { L, C, H } = Color.hexToOklch(hex)
   const dark = isDarkGround(hex), c = Math.min(C, 0.06)
-  const step = (d: number) => Color.oklchToHex(Math.min(0.995, Math.max(0.08, L + d)), c, H)
+  // Step from a clamped base so a near-black ground still gets panels distinct from it.
+  const base = Math.max(L, 0.08)
+  const step = (d: number) => Color.oklchToHex(Math.min(0.995, Math.max(0.08, base + d)), c, H)
   const toward = dark ? 1 : L > 0.9 ? -1 : 1
   const surfaces = [hex, step(0.05 * toward), step(0.025 * toward)]
-  // The current tab's fill: lighter than the track (--panel-2) on every ground. On a very light
-  // ground the panels step darker, so the raised tab is the ground itself.
-  const raised = L > 0.9 ? hex : step(dark ? 0.07 : 0.075)
+  const minContrast = (c2: Hex, on: Hex[]) => Math.min(...on.map(s => Color.contrast(c2, s)))
+  // When no nudged ink reaches the target, take black or white, whichever is weakest-surface best.
+  const fallback = (on: Hex[]) => (['#000000', '#FFFFFF'] as Hex[]).reduce((a, b) => minContrast(b, on) > minContrast(a, on) ? b : a)
   const ink = (start: Hex, target: number, on = surfaces) =>
-    Theory.nudgeToPass(start, c2 => on.every(s => Color.contrast(c2, s) >= target)) || Color.bestText(hex, ['#000000', '#FFFFFF'])
-  // --ink is the only text drawn on --raised, so it must clear 7:1 there too.
-  const inks = dark
-    ? [ink('#EDEDEC', 7, [...surfaces, raised]), ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)]
-    : [ink('#141414', 7, [...surfaces, raised]), ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
+    Theory.nudgeToPass(start, c2 => on.every(s => Color.contrast(c2, s) >= target)) || fallback(on)
+  const [ink2, ink3] = dark ? [ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)] : [ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
+  // The current tab's fill (--raised) is lighter than the track (--panel-2, +0.025). On a very light
+  // ground the panels step darker, so the raised tab is the ground itself. Elsewhere it starts a
+  // clear step above the track and shrinks (never below +0.035) until --ink, the label drawn on it,
+  // reaches 7:1; on mid-tone grounds a lighter tab leaves no room for readable text.
+  const ink0Start: Hex = dark ? '#EDEDEC' : '#141414'
+  let raised: Hex = hex, ink0: Hex = ink(ink0Start, 7, [...surfaces, raised])
+  if (L <= 0.9) {
+    // Steps to try, best look first. Near-black grounds can need a bigger step than 0.07 before
+    // the tab is distinct from the track (more than 1.05:1), so dark grounds may also go lighter.
+    const steps: number[] = []
+    for (let d = dark ? 0.07 : 0.075; d >= 0.035 - 1e-9; d -= 0.005) steps.push(d)
+    if (dark) for (let d = 0.08; d <= 0.3; d += 0.01) steps.push(d)
+    let best = -1
+    for (const d of steps) {
+      const r = step(d)
+      if (Color.contrast(r, surfaces[2]) <= 1.05) continue
+      const on = [...surfaces, r]
+      const found = Theory.nudgeToPass(ink0Start, c2 => on.every(s => Color.contrast(c2, s) >= 7))
+      const cand = found || fallback(on)
+      const score = minContrast(cand, on)
+      if (found) { raised = r; ink0 = found; break }
+      // No ink reaches 7:1 on this tone (true of mid-tone grounds even on the panels): keep the best we found.
+      if (score > best) { best = score; raised = r; ink0 = cand }
+    }
+  }
+  const inks = [ink0, ink2, ink3]
   return {
     ...(dark ? { '--swatch-edge': 'inset 0 0 0 1px rgba(255,255,255,.16)' } : {}),
     '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--raised': raised, '--rule': step(dark ? 0.12 : -0.16),

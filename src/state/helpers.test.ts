@@ -97,9 +97,12 @@ describe('custom ground text contrast over a grid of grounds', () => {
     for (const ground of grounds) {
       const v = customGroundVars(ground as Hex)
       const ratio = (fg: string, bg: string) => contrast(v[fg] as Hex, v[bg] as Hex)
+      const surfaceTokens = ['--ground', '--panel', '--panel-2', '--raised']
       const bad = [
-        ...['--ground', '--panel', '--panel-2', '--raised'].filter(s => ratio('--ink', s) < 4.5).map(s => 'ink on ' + s),
-        ...(ratio('--ink-2', '--raised') < 4.5 ? ['ink-2 on --raised'] : []),
+        ...surfaceTokens.filter(s => ratio('--ink', s) < 4.5).map(s => 'ink on ' + s),
+        ...surfaceTokens.filter(s => ratio('--ink-2', s) < 4.5).map(s => 'ink-2 on ' + s),
+        // Secondary text stays quieter than primary: never stronger than --ink on its weakest surface.
+        ...(Math.min(...surfaceTokens.map(s => ratio('--ink-2', s))) > Math.min(...surfaceTokens.map(s => ratio('--ink', s))) + 0.01 ? ['ink-2 stronger than ink'] : []),
         ...(ratio('--raised', '--panel-2') <= 1.05 ? ['raised vs panel-2'] : []),
       ]
       if (bad.length) failures.push(ground + ': ' + bad.join(', '))

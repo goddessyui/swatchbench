@@ -56,6 +56,12 @@ test('a copied swatch says so on the swatch itself', async ({ page, context, err
   await chip.click({ position: { x: 10, y: 40 } })
   await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
   await expect(chip.locator('.chip-hex')).toHaveText('#2F6FB0', { timeout: 3000 })
+  // A second copy restarts the timer: still confirmed 900ms after it, though 1500ms after the first.
+  await chip.click({ position: { x: 10, y: 40 } })
+  await page.waitForTimeout(600)
+  await chip.click({ position: { x: 10, y: 40 } })
+  await page.waitForTimeout(900)
+  await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
   void errors
 })
 

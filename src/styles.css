@@ -52,7 +52,7 @@
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
   --text-ui: 0.875rem;                /* 14px: controls, nav, descriptions, hints */
   --text-mono: 0.75rem;               /* 12px: hex codes, ratios and other values (mono only) */
-  --tracking-caps: .08em;             /* only the sample site's uppercase labels; removed from the interface */
+  --tracking-caps: .08em;             /* uppercase labels: interface uses are removed in Task 10, then only the sample site keeps it */
 
   --body: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;

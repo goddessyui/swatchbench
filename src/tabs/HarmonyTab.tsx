@@ -96,7 +96,7 @@ export function HarmonyTab() {
   const schemes = useMemo(() => {
     const list = Theory.SCHEMES.map(s => {
       const colors = Theory.buildScheme(base, s.id, model, { vary })
-      return { s, colors, score: Theory.harmony(colors) }
+      return { s, colors, score: Theory.paletteScore(colors) }
     })
     return sort === 'harmony' ? [...list].sort((a, b) => b.score - a.score) : list
   }, [base, model, vary, sort])

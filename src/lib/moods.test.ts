@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hexToRgb, rgbToOklab } from './color';
 import { generate, MOODS, reroll } from './moods';
+import { harmony, paletteScore } from './theory';
 
 const lab = (h: string) => rgbToOklab(hexToRgb(h)!);
 function minGap(cols: string[]): number {
@@ -37,5 +38,19 @@ describe('moods', () => {
     expect(next[0]).toBe(colors[0]);
     expect(next[1]).toBe(colors[1]);
     expect(next.slice(2)).not.toEqual(colors.slice(2));
+  });
+});
+
+describe('mood palettes and the saturation penalty', () => {
+  // Each mood's cards allow the chroma the mood asks for (MoodTab passes the same allowance),
+  // so a bold mood isn't scored down for being bold. Gamut clipping can nudge a color a little
+  // past its range, hence the small tolerance.
+  it('barely lowers any mood palette within its own allowance', () => {
+    for (const m of MOODS) {
+      const allow = Math.max(m.c[1], m.accent?.c[1] ?? 0);
+      for (const seed of [1, 2, 3]) for (const p of generate(m.id, { seed, count: 6 })) {
+        expect(harmony(p.colors) - paletteScore(p.colors, { allowChroma: allow }), `${m.id} ${p.colors.join(' ')}`).toBeLessThan(0.15);
+      }
+    }
   });
 });

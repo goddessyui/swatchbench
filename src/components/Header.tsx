@@ -76,6 +76,7 @@ export function Header() {
         <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
         <span className="brand-name">Swatchbench</span>
       </button>
+      <div className="tabs-track">
       <nav className="tabs" role="tablist" aria-label="Sections">
         {TABS.map(t => (
           <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
@@ -85,14 +86,15 @@ export function Header() {
           </button>
         ))}
       </nav>
+      </div>
       <div className="ground-wrap" ref={groundRef}
         style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
         <button ref={toggleRef} className="ground-toggle" aria-expanded={groundOpen} aria-controls="groundOptions"
           aria-label={'Background: ' + groundName} title="Background behind the colors" onClick={() => setGroundOpen(o => !o)}>
           <i data-ground={ground} />
+          <span className="ground-toggle-name" aria-hidden="true">{ground === 'custom' ? 'Custom' : groundName}</span>
         </button>
         <div className="ground" id="groundOptions" data-open={groundOpen} role="group" aria-label="Background behind the colors">
-          <span className="ground-label" aria-hidden="true">Background</span>
           {GROUNDS.map(g => (
             <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id })} />
           ))}

@@ -15,6 +15,8 @@
   --ground: var(--ground-light);
   --panel: #EDEDEB;          /* only for things that float: dialogs, the toast, menus */
   --panel-2: #D9D9D6;        /* tracks and quiet fills */
+  --raised: #F4F4F2;         /* the current tab, lifted off its track (--panel-2) */
+  --signature: #D2D2CF;      /* the footer wordmark: faint and decorative */
   --rule: #C9C9C6;           /* decorative hairlines between groups */
   --rule-strong: #828280;    /* borders that identify a control: at least 3:1 on the ground (WCAG 1.4.11) */
   /* Ink levels, checked by src/styles.test.ts on ground, panel and panel-2 on every ground:
@@ -31,7 +33,8 @@
      (Gestalt proximity), so groups read without boxes. Between elements the interface uses
      4, 8, 16, 32, 48 and 64px; padding inside a control may also use 2 and 12px. */
   --content-max: 1440px;              /* width of main, the footer, and the header's inner column */
-  --space-hairline: 2px;              /* optical only: padding inside badges and pills */
+  --space-hairline: 2px;              /* optical only: padding inside badges and pills; the gap between tabs */
+  --space-track: 3px;                 /* padding between the tab track's edge and its tabs */
   --space-label: var(--s-1);          /* a label to its input; a heading to its description */
   --space-inline: var(--s-2);         /* controls in a row; swatches to their hex codes */
   --space-stack: var(--s-4);          /* items inside a group */
@@ -52,6 +55,7 @@
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
   --text-ui: 0.875rem;                /* 14px: controls, nav, descriptions, hints */
   --text-mono: 0.75rem;               /* 12px: hex codes, ratios and other values (mono only) */
+  --text-signature: min(16.5cqi, 10rem); /* the footer wordmark only: fills the footer's width (container units), 160px at most */
 
   --body: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -61,12 +65,15 @@
   --chip-r: 4px;                      /* swatch strips and small marks */
   --r-xs: var(--chip-r);
   --shadow: 0 20px 60px -20px rgba(0,0,0,.35); /* floating layers only: dialogs, the toast, menus */
+  --raised-shadow: 0 1px 2px rgba(0,0,0,.08);  /* the current tab's lift */
   --swatch-edge: inset 0 0 0 1px rgba(0,0,0,.12); /* keeps a pale swatch visible on a pale ground */
 }
 :root[data-ground="white"] {
   --ground: var(--ground-white);
   --panel: #F3F3F2;
   --panel-2: #E9E9E8;
+  --raised: #FFFFFF;
+  --signature: #ECECEA;
   --rule: #DEDEDC;
   --rule-strong: #8A8A88;
 }
@@ -76,6 +83,8 @@
   --ground: var(--ground-mid);
   --panel: #A2A2A1;
   --panel-2: #999998;
+  --raised: #B8B8B7;
+  --signature: #848483;
   --rule: #6A6A69;
   --rule-strong: #1E1E1E;
   --swatch-edge: inset 0 0 0 1px rgba(0,0,0,.35);
@@ -89,6 +98,8 @@
   --ground: var(--ground-dark);
   --panel: #333334;
   --panel-2: #3B3B3C;
+  --raised: #4A4A4C;
+  --signature: #333335;
   --rule: #3D3D3F;
   --rule-strong: #7A7A7C;
   --ink: #EDEDEC;
@@ -192,23 +203,27 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .brand-mark i:nth-child(2) { opacity: .55; }
 .brand-mark i:nth-child(3) { opacity: .25; }
 
-/* Tabs: the current one is ink and 600; the rest are muted. No pill or underline. */
-.tabs { display: flex; gap: var(--s-1); overflow-x: auto; scrollbar-width: none; flex: 1; }
+/* Tabs: a capsule track (--panel-2) with the current tab raised inside it (--raised, ink, 600).
+   The track sits in the middle of the row; the brand and the backgrounds are pushed to the ends. */
+.bar { justify-content: space-between; }
+.tabs-track { position: relative; border-radius: 999px; background: var(--panel-2); padding: var(--space-track); }
+.tabs { display: flex; gap: var(--space-hairline); }
 .tabs button {
-  background: none; border: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r);
+  background: none; border: 0; padding: var(--s-2) var(--s-3); border-radius: 999px;
   color: var(--ink-3); cursor: pointer; white-space: nowrap; font-size: var(--text-ui);
 }
 .tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tabs button[aria-selected="true"] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: var(--raised-shadow); }
+/* Inside the capsule, so the ring is never clipped. */
+.tabs button:focus-visible { outline-offset: -2px; }
 /* Reserve the bold width so the current tab doesn't shift the others. */
 .tab-label { display: inline-grid; }
 .tab-label::after { content: attr(data-text); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
 .count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); display: inline-block; }
 .count.bump { animation: bump .3s ease-out; }
 
-/* Ground switcher. Wide screens show the five swatches inline; phones put them behind a toggle. */
-.ground { display: flex; align-items: center; gap: var(--s-2); }
-.ground-label { font-size: var(--text-ui); color: var(--ink-3); margin-right: var(--s-1); }
+/* Ground switcher. Wide screens show the five swatches in a capsule; phones put them behind a toggle. */
+.ground { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-2); border: 1px solid var(--rule); border-radius: 999px; }
 .ground-wrap { display: contents; }
 .ground-toggle { display: none; }
 [data-ground="white"] { --swatch: var(--ground-white); }
@@ -656,7 +671,6 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .report { position: static; }
 }
 @media (max-width: 1000px) {
-  .ground-label { display: none; }
   .bar { gap: var(--s-4); }
 }
 @media (max-width: 900px) {
@@ -664,18 +678,17 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .base { position: static; }
   .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .preview-controls { align-items: flex-start; }
-  /* Six tabs don't fit beside the brand and the backgrounds: they get their own row,
-     a swipeable strip whose edge fade shows there's more. */
-  .bar { flex-wrap: wrap; padding-bottom: 0; }
-  .ground-wrap > .ground { margin-left: auto; }
-  /* Start padding minus the button's own inline padding, so the first label lines up with the brand.
-     Top padding keeps focus rings from being clipped by overflow; extra end padding lets the last tab scroll clear of the fade. */
-  .tabs {
-    order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--space-gutter));
-    padding: var(--s-1) calc(var(--space-gutter) + var(--s-5)) var(--s-2) calc(var(--space-gutter) - var(--s-3));
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-            mask-image: linear-gradient(90deg, #000 85%, transparent);
+  /* Six tabs don't fit beside the brand and the backgrounds: the track gets its own row, a
+     complete capsule inside the page margins. The tabs scroll inside it; a fade at its right end
+     shows there's more, and end padding lets the last tab scroll clear of the fade. */
+  .bar { flex-wrap: wrap; padding-bottom: var(--s-4); }
+  .tabs-track { order: 3; flex-basis: 100%; min-width: 0; overflow: clip; }
+  .tabs-track::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--panel-2) 75%);
   }
+  .tabs { overflow-x: auto; scrollbar-width: none; padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
+  .tabs::-webkit-scrollbar { display: none; }
 }
 /* Tablets: the color picker sits beside the wheel. */
 @media (min-width: 641px) and (max-width: 900px) {
@@ -686,19 +699,21 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 @media (max-width: 640px) {
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
-  .bar { gap: var(--s-2); }
+  .bar { gap: var(--s-2); padding-bottom: var(--s-3); }
   /* Five 44px targets don't fit beside the brand, so the backgrounds open from one toggle. */
   .ground-wrap { display: block; margin-left: auto; }
+  /* A bordered capsule: the current background's dot and its name. */
   .ground-toggle {
-    display: grid; place-items: center; width: var(--target-touch); height: var(--target-touch);
-    margin: calc((var(--ground-dot) - var(--target-touch)) / 2) 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r);
+    display: flex; align-items: center; gap: var(--s-2); min-height: var(--target-touch);
+    padding: 0 var(--s-3) 0 var(--s-2); border: 1px solid var(--rule-strong); border-radius: 999px;
+    background: none; cursor: pointer; font-size: var(--text-ui); color: var(--ink);
   }
   .ground-toggle i { width: var(--ground-dot); height: var(--ground-dot); }
   .ground:not([data-open="true"]) { display: none; }
   .ground {
     position: absolute; right: var(--space-gutter); top: calc(100% + var(--s-1)); z-index: 1;
     padding: var(--s-2) var(--s-3); gap: var(--space-inline);
-    background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow);
+    background: var(--panel); border: 0; border-radius: var(--r); box-shadow: var(--shadow);
   }
   .base-chip { height: 96px; }
   .strip { height: 96px; }

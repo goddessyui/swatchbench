@@ -7,7 +7,7 @@ import { contrast, type Hex } from './lib/color'
 // can't quietly break the contrast rules in the spec (docs/superpowers/specs/2026-11-13-minimal-redesign-design.md).
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
 
-const CHECKED = /^(ground|panel|panel-2|rule-strong|ink|ink-2|ink-3)$/
+const CHECKED = /^(ground|panel|panel-2|raised|signature|rule-strong|ink|ink-2|ink-3)$/
 
 // Returns the hex tokens a block declares itself. A checked token written in any other form
 // (var(), rgb(), #abc, 8-digit hex) throws, so it can't be skipped and silently inherited.
@@ -40,7 +40,7 @@ function own(selector: string, keys: string[]): Record<string, Hex> {
 }
 
 const root = tokens(':root')
-const surfaces = ['panel', 'panel-2', 'rule-strong']
+const surfaces = ['panel', 'panel-2', 'raised', 'signature', 'rule-strong']
 const inks = ['ink', 'ink-2', 'ink-3']
 const grounds: Record<string, Record<string, Hex>> = {
   light: { ...root, ground: need(root, 'ground-light') },
@@ -57,6 +57,11 @@ describe('interface tokens', () => {
       for (const surface of ['ground', 'panel', 'panel-2'] as const)
         for (const [ink, ratio] of Object.entries(min))
           expect(contrast(need(t, ink), need(t, surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(ratio)
+    })
+    // The current tab sits on --raised and is the only text drawn there: it uses --ink.
+    it(`the current tab's ink passes on --raised on the ${name} ground`, () => {
+      expect(contrast(need(t, 'ink'), need(t, 'raised'))).toBeGreaterThanOrEqual(7)
+      expect(need(t, 'raised')).not.toBe(need(t, 'panel-2'))
     })
     it(`control borders reach 3:1 on the ${name} ground`, () => {
       expect(contrast(need(t, 'rule-strong'), need(t, 'ground'))).toBeGreaterThanOrEqual(3)

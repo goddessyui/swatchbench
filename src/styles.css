@@ -647,6 +647,15 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .base { position: static; }
   .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .preview-controls { align-items: flex-start; }
+  /* Six tabs don't fit beside the brand and the backgrounds: they get their own row,
+     a swipeable strip whose edge fade shows there's more. */
+  .bar { flex-wrap: wrap; padding-bottom: 0; }
+  .ground-wrap > .ground { margin-left: auto; }
+  .tabs {
+    order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--space-gutter)); padding: 0 var(--space-gutter) var(--s-2);
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+            mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
 }
 /* Tablets: the color picker sits beside the wheel. */
 @media (min-width: 641px) and (max-width: 900px) {
@@ -657,13 +666,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 @media (max-width: 640px) {
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
-  .bar { flex-wrap: wrap; padding-bottom: 0; gap: var(--s-2); }
-  /* Tabs become a swipeable strip; the fade at the edge shows there's more. */
-  .tabs {
-    order: 3; flex-basis: 100%; margin: 0 calc(-1 * var(--space-gutter)); padding: 0 var(--space-gutter) var(--s-2);
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-            mask-image: linear-gradient(90deg, #000 85%, transparent);
-  }
+  .bar { gap: var(--s-2); }
   /* Five 44px targets don't fit beside the brand, so the backgrounds open from one toggle. */
   .ground-wrap { display: block; margin-left: auto; }
   .ground-toggle {

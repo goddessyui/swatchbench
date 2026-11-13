@@ -190,7 +190,7 @@ export function ImageTab() {
   return (
     <section className="panel" id="tab-image">
       <header className="page-head">
-        <h1 className="display">Colors from an <em>image</em></h1>
+        <h1 className="display">Colors from an image</h1>
       </header>
       <div className="image-grid">
         <div className="image-stage">

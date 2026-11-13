@@ -79,7 +79,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   return (
     <section className="panel" id="tab-mood">
       <header className="page-head">
-        <h1 className="display">What should it <em>feel</em> like?</h1>
+        <h1 className="display">What should it feel like?</h1>
         <div className="mood-list" role="radiogroup" aria-label="Mood">
           {Moods.MOODS.map(m => (
             <button key={m.id} className="pill" role="radio" aria-checked={m.id === mood} onClick={() => set({ mood: m.id, seed: 1 })}>

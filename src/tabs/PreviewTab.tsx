@@ -64,7 +64,7 @@ export function PreviewTab() {
   return (
     <section className="panel" id="tab-preview">
       <header className="page-head">
-        <h1 className="display">See it on a <em>layout</em></h1>
+        <h1 className="display">See it on a layout</h1>
       </header>
       <div className="preview-controls">
         <div className="pv-palette">

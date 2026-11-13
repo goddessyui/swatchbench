@@ -138,6 +138,7 @@ export default function App() {
             <p>
               <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>
               <span className="footer-role">Illustrator and IT graduate</span>
+              <span className="footer-role-phone">, illustrator and IT graduate.</span>
             </p>
           </div>
         </div>

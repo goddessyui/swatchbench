@@ -93,6 +93,19 @@ The existing 8px scale (`--s-1` … `--s-9`) stays. The interface uses six value
 - Nav items in 14px; the current tab in 600 weight and `--ink`, others in `--ink-3`. No pill background on the current tab.
 - The background switch keeps its swatch dots; the "BACKGROUND" label becomes sentence case "Background" in 14px.
 - A 1px `--rule` line under the header instead of a shadow.
+- **One left edge.** The header's contents line up with the page column: the brand mark starts exactly where the page title starts, at every window width. Today the logo, the footer line, and the content start at three different places.
+- The footer's hairline is exactly as wide as the content, not the wider outer column.
+- At 1280px, 1440px, and 1920px wide, nothing in the header is clipped (the background swatches were cut off at the right edge in a screenshot).
+
+## 5a. Ad slot (designed now, built later)
+
+Ads are planned after a custom domain and some traffic (`swatchbench-ads-plan`), so no ad code is written in this redesign. The placement is fixed now so ads drop in without a layout change:
+
+- One banner, **above the footer**, after the page content, at the column's width. Never beside or between swatches, and never on the Preview tab (people judge contrast there, and an ad's colors would change how nearby colors look).
+- Its height is reserved before the ad loads, so the page doesn't jump. Sizes: 728 × 90 on desktop, 320 × 100 on phones, or a contextual unit of about 330 × 125.
+- Labeled "Ad" in 12px `--ink-3`, wrapped in `<aside aria-label="Advertisement">`, 48px above the footer hairline.
+- Not sticky, no pop-ups, no autoplay, and never tinted or filtered (ad networks forbid altering ads).
+- When it's built: add the network's domains to the CSP in `vercel.json`, add `public/ads.txt`, and rewrite the Privacy page's "no ads" and "no requests to other companies" lines.
 
 ## 6. Out of scope
 

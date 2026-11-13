@@ -755,6 +755,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .footer-sign { margin-top: var(--s-5); }
   /* Made by becomes one line: "Made by Tzarina Paula, illustrator and IT graduate." */
   .footer-made h2, .footer-made > p, .footer-role { display: inline; }
+  .footer-made h2 { margin-right: var(--s-1); }
   .footer-made > p { margin: 0; line-height: inherit; }
   .footer-role { display: inline-block; }
   .footer-role::before { content: ", "; }

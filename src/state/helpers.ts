@@ -75,14 +75,16 @@ export function customGroundVars(hex: Hex): Record<string, string> {
     Theory.nudgeToPass(start, c2 => surfaces.every(s => Color.contrast(c2, s) >= target)) || Color.bestText(hex, ['#000000', '#FFFFFF'])
   const inks = dark
     ? [ink('#EDEDEC', 7), ink('#C4C4C2', 6), ink('#A5A5A3', 4.5)]
-    : [ink('#18181A', 7), ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
+    : [ink('#141414', 7), ink('#3E3E41', 6), ink('#5B5B5E', 4.5)]
   return {
     ...(dark ? { '--swatch-edge': 'inset 0 0 0 1px rgba(255,255,255,.16)' } : {}),
     '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--rule': step(dark ? 0.12 : -0.16),
+    // Control borders need 3:1 against the ground (WCAG 1.4.11); fall back to the strongest ink.
+    '--rule-strong': Theory.nudgeToPass(dark ? '#7A7A7C' : '#828280', c2 => Color.contrast(c2, hex) >= 3) || inks[0],
     '--ink': inks[0], '--ink-2': inks[1], '--ink-3': inks[2], '--focus': inks[0],
   }
 }
-export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--rule', '--ink', '--ink-2', '--ink-3', '--focus', '--swatch-edge']
+export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--rule', '--rule-strong', '--ink', '--ink-2', '--ink-3', '--focus', '--swatch-edge']
 
 // ---------- Preview roles ----------
 export function currentRoles(p: PreviewState): Roles {

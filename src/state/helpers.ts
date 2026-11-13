@@ -65,9 +65,12 @@ export function copyShareLink(colors: Hex[]) {
 // Panels a step lighter (or darker on very light grounds) in the same hue. Ink levels must
 // clear 7 / 6 / 4.5:1 on every surface (web-design-guide §7), so on mid-tone grounds all three
 // can end up near-black or near-white.
+/** Below this OKLCH lightness a custom ground gets light ink, a light swatch edge and dark native controls. */
+export const isDarkGround = (hex: Hex) => Color.hexToOklch(hex).L < 0.6
+
 export function customGroundVars(hex: Hex): Record<string, string> {
   const { L, C, H } = Color.hexToOklch(hex)
-  const dark = L < 0.6, c = Math.min(C, 0.06)
+  const dark = isDarkGround(hex), c = Math.min(C, 0.06)
   const step = (d: number) => Color.oklchToHex(Math.min(0.995, Math.max(0.08, L + d)), c, H)
   const toward = dark ? 1 : L > 0.9 ? -1 : 1
   const surfaces = [hex, step(0.05 * toward), step(0.025 * toward)]

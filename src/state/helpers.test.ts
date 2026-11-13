@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contrast, type Hex } from '../lib/color'
-import { copy, customGroundVars, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+import { copy, customGroundVars, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
   it('names the clipboard screenshot shortcut on Windows', () => {
@@ -44,6 +44,13 @@ describe('share links', () => {
     expect(() => readHash('preview/%E0%A4%A')).not.toThrow()
     expect(readHash('preview/%E0%A4%A')).toBe('')
     expect(parsePaletteHash(readHash('%'))).toBeNull()
+  })
+})
+
+describe('dark custom grounds', () => {
+  it('tells dark grounds from light ones, so ink, edges and native controls follow', () => {
+    expect(isDarkGround('#202040')).toBe(true)
+    expect(isDarkGround('#F4F1EA')).toBe(false)
   })
 })
 

@@ -19,7 +19,6 @@ interface ChipProps {
 }
 
 function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
-  const ink = Color.bestText(hex)
   const name = Color.describe(hex)
   // The native picker fires `input` while dragging; commit once on `change` so one pick = one undo step.
   const [draft, setDraft] = useState<Hex | null>(null)
@@ -66,7 +65,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
         )}
       </div>
       {locked && <span className="chip-lock" role="img" aria-label="Locked"><LockIcon /></span>}
-      <span className="chip-hex" style={{ color: ink }}>{copied ? 'Copied ✓' : shown}</span>
+      <span className="chip-hex" style={{ color: Color.bestText(shown) }}>{copied ? 'Copied ✓' : shown}</span>
     </div>
   )
 }

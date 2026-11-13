@@ -1,6 +1,7 @@
-// Fails the build when spacing drifts off the token scale (Design Guide ch. 6, "Back the
+// Fails the build when spacing or type drifts off the token scale (Design Guide ch. 6, "Back the
 // tokens with a check that fails the build"). Spacing in src/styles.css must use the tokens
-// defined in :root, and components must not set spacing in inline styles.
+// defined in :root, and components must not set spacing in inline styles. Font sizes must use
+// the --text-* tokens everywhere except the Preview sample site.
 // Allowed raw values: 0, 1px (border compensation inside calc()) and em (list indents that
 // should follow the font size).
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -18,6 +19,22 @@ css.split('\n').forEach((line, i) => {
   }
 })
 
+// Type sizes (spec §2): every font-size outside the Preview sample site uses one of the five
+// --text-* tokens. The sample site stands in for someone else's brand and keeps its own sizes.
+const TYPE_TOKEN = /^(var\(--text-(title|heading|body|ui|mono)\)|inherit)$/
+let inSiteSection = false, inSiteMedia = false
+css.split('\n').forEach((line, i) => {
+  if (line.startsWith('/* ========== Preview: the mock site')) inSiteSection = true
+  else if (line.startsWith('/* ==========')) inSiteSection = false
+  if (line.includes('/* Mock site */')) inSiteMedia = true
+  else if (inSiteMedia && line.trimEnd() === '}') inSiteMedia = false
+  if (inSiteSection || inSiteMedia) return
+  for (const decl of line.split(/[;{}]/)) {
+    const m = decl.match(/^\s*font-size\s*:\s*(.+?)\s*$/)
+    if (m && !TYPE_TOKEN.test(m[1])) problems.push(`src/styles.css:${i + 1}  ${decl.trim()}  →  use a --text-* token`)
+  }
+})
+
 const walk = dir => readdirSync(dir).flatMap(f => {
   const p = join(dir, f)
   return statSync(p).isDirectory() ? walk(p) : p.endsWith('.tsx') ? [p] : []
@@ -30,7 +47,7 @@ for (const file of walk('src')) {
 }
 
 if (problems.length) {
-  console.error(`Spacing token check failed (${problems.length}):\n` + problems.join('\n'))
+  console.error(`Token check failed (${problems.length}):\n` + problems.join('\n'))
   process.exit(1)
 }
-console.log('Spacing token check passed.')
+console.log('Token check passed: spacing and font sizes.')

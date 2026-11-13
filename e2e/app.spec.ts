@@ -51,17 +51,20 @@ test('the hex field waits for a full code and explains a wrong one', async ({ pa
 
 test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.clock.install()
   await page.goto('/')
   const chip = page.locator('#schemeCards .card').first().locator('.chip').first()
+  const label = chip.locator('.chip-hex')
   await chip.click({ position: { x: 10, y: 40 } })
-  await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
-  await expect(chip.locator('.chip-hex')).toHaveText('#2F6FB0', { timeout: 3000 })
+  await expect(label).toHaveText('Copied ✓')
+  await page.clock.runFor(600)
   // A second copy restarts the timer: still confirmed 900ms after it, though 1500ms after the first.
   await chip.click({ position: { x: 10, y: 40 } })
-  await page.waitForTimeout(600)
-  await chip.click({ position: { x: 10, y: 40 } })
-  await page.waitForTimeout(900)
-  await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
+  await expect(label).toHaveText('Copied ✓')
+  await page.clock.runFor(900)
+  await expect(label).toHaveText('Copied ✓')
+  await page.clock.runFor(400)
+  await expect(label).toHaveText('#2F6FB0')
   void errors
 })
 

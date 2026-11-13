@@ -73,6 +73,7 @@ The existing 8px scale (`--s-1` … `--s-9`) stays. The interface uses six value
 | 48px | Between groups vertically; page edges on desktop |
 | 64px | Between the sidebar and the main column |
 
+- These six govern space **between** elements (gaps and margins). Padding **inside** a control (buttons, inputs, pills, badges) may also use 2px and 12px, from the same scale, so controls keep a comfortable 1:2 or 2:3 shape.
 - Page edges: `clamp(16px, 4vw, 48px)` (unchanged token `--space-gutter`).
 - Semantic tokens are remapped to these values: `--space-card` becomes 16px inside a group, `--space-cards` becomes 48px between groups vertically and 32px between columns (new `--space-columns`), and `--space-group` becomes 64px.
 - Harmony: left column 240px (base color, hex field, values, wheel), 64px gap, then a two-column scheme grid with 32px column gap and 48px row gap. One column below 900px.

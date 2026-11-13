@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { customGroundVars, readHash, parsePaletteHash, typedHex } from './helpers'
+import { customGroundVars, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+
+describe('screenshot and paste keys', () => {
+  it('names the clipboard screenshot shortcut on Windows', () => {
+    expect(pasteKeys('Win32')).toEqual({ screenshot: ['Win', 'Shift', 'S'], paste: ['Ctrl', 'V'] })
+  })
+
+  it('uses the Mac shortcut that copies to the clipboard instead of saving a file', () => {
+    expect(pasteKeys('MacIntel')).toEqual({ screenshot: ['⌘', '⌃', '⇧', '4'], paste: ['⌘', 'V'] })
+  })
+
+  it('only names the paste key where the screenshot shortcut varies', () => {
+    expect(pasteKeys('Linux x86_64')).toEqual({ screenshot: null, paste: ['Ctrl', 'V'] })
+  })
+})
 
 describe('typed hex codes', () => {
   it('waits for six digits while typing, so #2F6 on the way to #2F6FB0 is not applied', () => {

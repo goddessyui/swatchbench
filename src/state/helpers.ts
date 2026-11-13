@@ -21,6 +21,15 @@ export const slug = (s: string, fallback = 'palette') =>
 
 // ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
 export const paletteHash = (colors: Hex[]) => 'preview/' + colors.map(c => c.slice(1)).join('-')
+/** Keyboard shortcuts for "screenshot, then paste it into the Image tab", by platform
+    (navigator.platform). On a Mac, ⌘⌃⇧4 copies the screenshot to the clipboard; ⌘⇧4 would
+    save a file instead. Elsewhere the screenshot key varies, so only the paste key is named. */
+export function pasteKeys(platform: string): { screenshot: string[] | null; paste: string[] } {
+  if (/Mac|iPhone|iPad/.test(platform)) return { screenshot: ['⌘', '⌃', '⇧', '4'], paste: ['⌘', 'V'] }
+  if (/Win/.test(platform)) return { screenshot: ['Win', 'Shift', 'S'], paste: ['Ctrl', 'V'] }
+  return { screenshot: null, paste: ['Ctrl', 'V'] }
+}
+
 /** A hex code someone is typing. While typing (`final` false) only a full six-digit code
     counts, so #2F6 on the way to #2F6FB0 doesn't flash #22FF66. Once they press Enter or
     leave the field, the three-digit shorthand counts too. Null means not a hex code. */

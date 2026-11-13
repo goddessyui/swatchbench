@@ -35,7 +35,6 @@
   --space-label: var(--s-1);          /* a label to its input; a heading to its description */
   --space-inline: var(--s-2);         /* controls in a row; swatches to their hex codes */
   --space-stack: var(--s-4);          /* items inside a group */
-  --space-card: var(--s-4);           /* padding inside dialogs and menus */
   --space-columns: var(--s-6);        /* between columns of groups */
   --space-field: var(--s-6);          /* page title to content; between control groups */
   --space-cards: var(--s-7);          /* between groups vertically */
@@ -249,6 +248,9 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 .btn.ghost:hover { opacity: 1; text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .btn.ghost:disabled { text-decoration-color: var(--rule); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:disabled:hover { opacity: .5; }
+.btn.ghost:disabled:hover { opacity: .5; text-decoration-color: var(--rule); text-decoration-thickness: 1px; }
 .btn.ghost[aria-label] { min-width: 24px; justify-content: center; text-decoration: none; }
 /* Tiny buttons only where there's room; on phones they keep the full touch-friendly size. */
 @media (min-width: 641px) {
@@ -575,7 +577,6 @@ select option { background: var(--panel); color: var(--ink); }
 /* The negative margin cancels the padding and border so the text lines up with the card edge (optical alignment). */
 .title-input { font: 600 var(--text-body)/1.5 var(--body); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--chip-r); padding: var(--space-hairline) var(--s-1); margin: calc(-1px - var(--space-hairline)) calc(-1px - var(--s-1)); min-width: 0; flex: 1; }
 .title-input:hover:not(:focus) { border-color: var(--rule-strong); }
-.title-input:focus { background: transparent; }
 .tags-row { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-ui); color: var(--ink-3); }
 .tags-row input { flex: 1; min-width: 0; font-family: var(--body); color: var(--ink); background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--chip-r); padding: var(--s-1) var(--s-2); }
 .empty { color: var(--ink-3); padding: var(--s-6) 0; grid-column: 1 / -1; }

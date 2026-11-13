@@ -59,5 +59,5 @@ Template: web-design-guide.md §0.
 
 ## 9. Decisions
 - **Palette:** no interface hue. Neutral grounds N9 (default), white, N5, N2 and custom, so the user's colors are the only color on screen (Albers, Chevreul). No cards or shadows; groups are separated by hairlines and whitespace.
-- **Type:** Geist for all interface text and Geist Mono for values. Five sizes (32, 20, 16, 14 and 12px) and two weights (400 and 600). No uppercase labels.
-- **Spacing, radius and motion:** 8px scale, using six values (4, 8, 16, 32, 48 and 64px); space inside a group is always smaller than space between groups. 4 to 6px radius; short 120 to 250ms transitions, reduced-motion respected.
+- **Type:** Geist for all interface text and Geist Mono for values. Five sizes (26–32px for the title, 20, 16, 14 and 12px) and two weights (400 and 600). No uppercase labels.
+- **Spacing, radius and motion:** 8px scale, using six values (4, 8, 16, 32, 48 and 64px); space inside a group is always smaller than space between groups. 4 to 6px radius; transitions of 150–250ms and entrance animations of 300ms or less with up to 240ms of stagger, all off under reduced motion.

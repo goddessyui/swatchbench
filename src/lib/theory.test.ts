@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, hexToHsl, hexToOklch } from './color';
-import { buildScheme, harmony, harmonyLabel, nudgeToPass, ouLuo, rotate, scale, SCHEMES, uiPalette } from './theory';
+import { buildScheme, harmony, harmonyLabel, nudgeToPass, ouLuo, paletteScore, rotate, scale, SCHEMES, uiPalette } from './theory';
 
 describe('RYB wheel', () => {
   it('puts green opposite red and yellow/orange opposite blue', () => {
@@ -48,14 +48,41 @@ describe('Ou & Luo harmony', () => {
     expect(harmony(['#1F3A5F', '#F2F4F7'])).toBeCloseTo(ouLuo('#1F3A5F', '#F2F4F7'), 10);
   });
 
+  // Cutoffs sit at the 10/35/65/90% points of paletteScore on the 10,743 rated palettes of
+  // O'Donovan et al. (2011); mean human rating rises at every step.
   it('labels thresholds', () => {
-    expect(harmonyLabel(0.5)).toBe('Very harmonious');
-    expect(harmonyLabel(0.15)).toBe('Harmonious');
-    expect(harmonyLabel(0.149)).toBe('Neutral');
-    expect(harmonyLabel(-0.25)).toBe('Neutral');
-    expect(harmonyLabel(-0.26)).toBe('Tense');
-    expect(harmonyLabel(-0.6)).toBe('Tense');
-    expect(harmonyLabel(-0.61)).toBe('Clashing');
+    expect(harmonyLabel(0.4)).toBe('Very harmonious');
+    expect(harmonyLabel(0.399)).toBe('Harmonious');
+    expect(harmonyLabel(-0.05)).toBe('Harmonious');
+    expect(harmonyLabel(-0.051)).toBe('Neutral');
+    expect(harmonyLabel(-0.5)).toBe('Neutral');
+    expect(harmonyLabel(-0.501)).toBe('Tense');
+    expect(harmonyLabel(-1.05)).toBe('Tense');
+    expect(harmonyLabel(-1.051)).toBe('Clashing');
+  });
+});
+
+describe('paletteScore', () => {
+  // Field test, November 10, 2026 (docs/field-test-2026-11-10.md). The portrait colors are exact;
+  // mockup B was recorded by name only (cream, teal, coral, yellow, blush), so these are stand-ins.
+  const portrait = ['#FEEFF2', '#5C4138', '#DAC0B2', '#A35D67'];
+  const mockupB = ['#FFF6E5', '#1FA6A0', '#FF6F59', '#FFD23F', '#F8C8D0'];
+
+  it('ranks the palette that worked by eye above the one that did not', () => {
+    expect(paletteScore(portrait)).toBeGreaterThan(paletteScore(mockupB));
+  });
+
+  it('no longer calls the failed mockup harmonious', () => {
+    expect(harmonyLabel(paletteScore(mockupB))).not.toMatch(/armonious/);
+  });
+
+  it('equals pair harmony when no color is more saturated than allowed', () => {
+    expect(paletteScore(portrait)).toBeCloseTo(harmony(portrait), 10);
+  });
+
+  it("doesn't penalize a bold palette for the saturation its style asks for", () => {
+    expect(paletteScore(mockupB, { allowChroma: 0.24 })).toBeCloseTo(harmony(mockupB), 10);
+    expect(paletteScore(mockupB, { allowChroma: 0.24 })).toBeGreaterThan(paletteScore(mockupB));
   });
 });
 

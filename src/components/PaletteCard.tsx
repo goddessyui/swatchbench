@@ -114,11 +114,13 @@ export interface PaletteCardProps {
   actions?: ReactNode
   /** Called when the card is hovered or focused. */
   onActivate?: () => void
+  /** OKLCH chroma this palette's style calls for (bold moods); saturation up to it isn't scored down. */
+  allowChroma?: number
 }
 
-export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate }: PaletteCardProps) {
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate, allowChroma }: PaletteCardProps) {
   const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
-  const ch = Theory.harmony(pal.colors)
+  const ch = Theory.paletteScore(pal.colors, { allowChroma })
   const nLocked = pal.locked.filter(Boolean).length
   const lockable = !!onReroll
 
@@ -151,7 +153,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
       <div className="card-top">
         <div className="card-head">
           {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
-          <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
+          <span className="score" title="Ou & Luo (2006) pair harmony, lowered for colors more saturated than the palette calls for. Labels are calibrated on 10,743 palettes rated by people (O’Donovan et al., 2011).">
             <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
           </span>
         </div>

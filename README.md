@@ -30,7 +30,7 @@ Suggestions come from published color research, and the app's **Theory** tab lab
 
 | Measure | Source |
 | --- | --- |
-| Harmony score | Ou & Luo (2006) two-color harmony model, averaged over every pair |
+| Harmony score | Ou & Luo (2006) two-color harmony model, averaged over every pair, minus a penalty for saturation beyond what the palette calls for; calibrated against 10,743 palettes rated by people (O’Donovan, Agarwala & Hertzmann, 2011) |
 | Mood palettes | Valdez & Mehrabian (1994), Labrecque & Milne (2012), Palmer & Schloss (2010), Jonauskaite et al. (2020), Kobayashi's Color Image Scale |
 | Suggested areas | Itten's contrast of extension |
 | Contrast | WCAG 2.2 (4.5:1 body text, 3:1 large text and UI) |

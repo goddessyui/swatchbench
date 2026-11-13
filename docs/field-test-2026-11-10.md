@@ -17,6 +17,8 @@ The palette built from these looked right on the page. Muted and Deep moods also
 
 ## Finding 1: the harmony score doesn't separate good palettes from bad ones
 
+**Fixed on November 14, 2026.** Tested against 10,743 palettes rated by people (O’Donovan, Agarwala & Hertzmann, 2011, used for evaluation only under its CC BY-NC-SA license; the data isn't in this repo). The pairwise mean ranked palettes like people at 0.38 (Spearman). The strongest single predictor was the most saturated color, not the number of hue families, so the score now subtracts saturation beyond an allowance (`paletteScore` in `src/lib/theory.ts`): 0.53 on palettes the settings were never chosen on. Bold moods allow the saturation they ask for. Label cutoffs moved to the 10/35/65/90% points of the new score, and the mean human rating rises at every label step. The hue-family penalty and the worst-pair idea were tested and added nothing.
+
 `harmony()` rated every combination tried as "Harmonious," including one that clearly didn't work by eye.
 
 | Palette | Score | Label | Verdict by eye |

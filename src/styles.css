@@ -387,30 +387,30 @@ select option { background: var(--panel); color: var(--ink); }
 .share-row .bar-track i { display: block; height: 100%; background: var(--ink-2); }
 
 /* ========== Preview: controls and report ========== */
-.preview-controls { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-4); }
+.preview-controls { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-6); }
 .pv-palette { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .pv-swatch { position: relative; width: 52px; height: 52px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); overflow: hidden; }
-.pv-swatch button { position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-radius: 0 0 0 var(--chip-r); border: 0; font-size: 1rem; line-height: 24px; padding: 0; cursor: pointer; background: rgba(0,0,0,.6); color: #fff; opacity: 0; }
+.pv-swatch button { position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-radius: 0 0 0 var(--chip-r); border: 0; font-size: var(--text-body); line-height: 24px; padding: 0; cursor: pointer; background: rgba(0,0,0,.6); color: #fff; opacity: 0; }
 .pv-swatch:hover button, .pv-swatch button:focus-visible { opacity: 1; }
-.pv-add { width: 52px; height: 52px; border-radius: var(--chip-r); border: 1.5px dashed var(--rule); background: transparent; cursor: pointer; font-size: var(--text-heading); color: var(--ink-3); }
-.pv-opts { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; }
-.roles { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-4); }
+.pv-add { width: 52px; height: 52px; border-radius: var(--chip-r); border: 1px dashed var(--rule-strong); background: transparent; cursor: pointer; font-size: var(--text-heading); color: var(--ink-3); }
+.pv-opts { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
+.roles { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-6); }
 .role { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-ui); color: var(--ink-3); }
-.role select { font-family: var(--mono); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s-1) var(--s-2); }
+.role select { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink); background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--r); padding: var(--s-1) var(--s-2); }
 .role i { width: 14px; height: 14px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
 .preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-group); align-items: start; }
 
-.report { position: sticky; top: calc(var(--header-h) + var(--s-4)); }
+.report { position: sticky; top: calc(var(--header-h) + var(--s-4)); background: var(--ground); }
 .report .label + * { margin-bottom: var(--s-4); }
 .report-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
 .report-head .label { margin: 0; }
-.report-head + * { margin-top: var(--s-3); }
+.report-head + * { margin-top: var(--s-4); }
 .contrast { width: 100%; border-collapse: collapse; font-size: var(--text-ui); }
 .contrast td { padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .contrast td:first-child { font-family: var(--body); color: var(--ink-2); }
 .contrast .lc { display: block; color: var(--ink-3); }
 .pair { display: inline-grid; place-items: center; width: 34px; height: 22px; border-radius: var(--r-xs); font-weight: 600; font-family: var(--body); }
-.badge { display: inline-block; padding: var(--space-hairline) var(--s-2); border-radius: var(--r-xs); border: 1px solid var(--rule); }
+.badge { display: inline-block; padding: var(--space-hairline) var(--s-2); border-radius: var(--r-xs); border: 1px solid var(--rule-strong); }
 .btn.fix { padding: var(--space-hairline) var(--s-2); }
 
 /* ========== Preview: the mock site ==========

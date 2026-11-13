@@ -160,7 +160,8 @@ export function HarmonyTab() {
             <dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(', ')}</dd>
             <dt>HSL</dt><dd>{Math.round(hsl.h)}°, {pct(hsl.s)}, {pct(hsl.l)}</dd>
             <dt>OKLCH</dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd>
-            <dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1 · on black {Color.contrast(base, '#000000').toFixed(2)}:1</dd>
+            <dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd>
+            <dt>On black</dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd>
           </dl>
           <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
           <label className="field">

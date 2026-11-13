@@ -136,14 +136,16 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
 
   return (
     <article className="card" onMouseEnter={onActivate} onFocus={onActivate}>
-      <div className="card-head">
-        {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
-        <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
-          <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
-        </span>
+      <div className="card-top">
+        <div className="card-head">
+          {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
+          <span className="score" title="Average Ou & Luo (2006) harmony score across all pairs. Above 0 tends to read as harmonious.">
+            <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
+          </span>
+        </div>
+        {meta}
+        {blurb && <p className="card-blurb">{pal.edited ? blurb + ' (edited)' : blurb}</p>}
       </div>
-      {meta}
-      {blurb && <p className="card-blurb">{pal.edited ? blurb + ' (edited)' : blurb}</p>}
       <div className="strip">
         {pal.colors.map((hex, i) => (
           <Chip key={i} hex={hex} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />

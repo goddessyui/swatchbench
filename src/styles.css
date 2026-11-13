@@ -122,17 +122,14 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 @media (prefers-reduced-motion: reduce) { .panel, .card { animation: none !important; } body { transition: none; } }
 
 /* ========== Shared pieces ========== */
-.display { font-family: var(--site-display); font-weight: 400; font-size: clamp(2.0736rem, 3.4vw, 46px); line-height: 1.05; letter-spacing: -.015em; margin: 0; }
-.display em { font-style: italic; }
-.display.small { font-size: var(--text-heading); margin: 0 0 var(--s-2); }
+.display { font-weight: 600; font-size: var(--text-title); line-height: 1.1; letter-spacing: -.03em; margin: 0; }
+.display.small { font-size: var(--text-heading); letter-spacing: -.015em; margin: 0 0 var(--s-2); }
 .lede { color: var(--ink-2); max-width: 62ch; }
 .hint { color: var(--ink-3); font-size: var(--text-ui); margin: var(--s-2) 0 0; }
 
-/* Small uppercase labels: section labels, field labels, the ground label. */
-.label, .field {
-  font-size: var(--text-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: var(--tracking-caps);
-}
-.label { font-weight: 500; margin: 0 0 var(--s-3); }
+/* Labels are sentence case. Field labels are muted; section labels (.label) are ink and 600. */
+.field { font-size: var(--text-ui); color: var(--ink-3); }
+.label { font-size: var(--text-body); font-weight: 600; color: var(--ink); margin: 0 0 var(--s-4); }
 
 /* Page head: the same on every page. A heading with an optional line that belongs to it
    (.page-title, 8px apart), then any controls 16px apart; content starts --space-field below. */
@@ -142,9 +139,8 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 .page-head > .seg { justify-self: start; }
 .page-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-4); flex-wrap: wrap; }
 
-/* Surfaces */
-.card, .report, .entry, .why, .empty { background: var(--panel); border-radius: var(--r); }
-.card, .report, .entry { padding: var(--space-card); box-shadow: var(--shadow); }
+/* Groups: no boxes or shadows. A hairline on top and whitespace separate them. */
+.card, .report, .entry { border-top: 1px solid var(--rule); padding-top: var(--space-stack); }
 
 /* Selected or primary: ink fill */
 .btn, .seg button[aria-pressed="true"], .pill[aria-pressed="true"], .pill[aria-checked="true"], .ev.standard {
@@ -157,7 +153,7 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 .link, .site-footer a, .footer-links a, .info-page a { text-decoration: underline; text-underline-offset: 3px; }
 .link { background: none; border: 0; padding: 0; cursor: pointer; }
 
-kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: var(--chip-r); padding: 0 var(--s-1); background: var(--panel); color: var(--ink); }
+kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: var(--chip-r); padding: 0 var(--s-1); background: var(--panel); color: var(--ink); }
 .shortcut-hint { margin: 0; }
 .mini-chip { width: 18px; height: 18px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
 
@@ -219,39 +215,44 @@ kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var
 }
 
 /* ========== Controls ========== */
+/* .btn is the one main action on a screen: an ink fill. Every other action is .btn.ghost,
+   a text button with no border or fill. */
 .btn {
   display: inline-flex; align-items: center; gap: var(--s-2);
   border: 1px solid var(--ink); border-radius: var(--r);
-  padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-weight: 500; font-size: var(--text-ui);
+  padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-weight: 600; font-size: var(--text-ui);
   white-space: nowrap;
-  transition: opacity .12s ease, border-color .12s ease, transform .08s ease;
+  transition: opacity .12s ease, transform .08s ease;
 }
 .btn:hover { opacity: .88; }
 .btn:active { transform: translateY(1px); }
-.btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
-.btn.ghost:hover { border-color: var(--ink); opacity: 1; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: transparent; font-weight: 400; padding-inline: 0; }
+.btn.ghost:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
 /* Tiny buttons only where there's room; on phones they keep the full touch-friendly size. */
-@media (min-width: 641px) { .btn.tiny { padding: var(--s-1) var(--s-2); } }
+@media (min-width: 641px) {
+  .btn.tiny { padding-block: var(--s-1); }
+  .btn.tiny:not(.ghost) { padding-inline: var(--s-2); }
+}
 
 .field { display: grid; gap: var(--space-label); }
 .field.inline { display: flex; align-items: center; gap: var(--s-2); }
 .field input, .field select {
-  text-transform: none; letter-spacing: 0; font-size: var(--text-ui); color: var(--ink);
-  background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); padding: var(--s-2) var(--s-3); min-width: 0;
+  font-size: var(--text-ui); color: var(--ink);
+  background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--r); padding: var(--s-2) var(--s-3); min-width: 0;
 }
 .field input:focus, .field select:focus, .title-input:focus, .tags-row input:focus { border-color: var(--ink); outline: none; }
 .field-row { display: flex; gap: var(--s-2); align-items: end; }
 .field-row .field { flex: 1; min-width: 0; }
 
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--r); overflow: hidden; flex-wrap: wrap; }
 .seg button { background: transparent; border: 0; padding: var(--s-2) var(--s-3); cursor: pointer; font-size: var(--text-ui); color: var(--ink-2); }
-.seg button + button { border-left: 1px solid var(--rule); }
+.seg button + button { border-left: 1px solid var(--rule-strong); }
 
 /* Pills: mood choices, source links and tag filters. */
 .pill {
   display: inline-flex; align-items: center; gap: var(--s-2);
-  border: 1px solid var(--rule); border-radius: 999px; background: transparent; cursor: pointer;
-  font-size: var(--text-ui); color: var(--ink-2); padding: var(--space-hairline) var(--s-2);
+  border: 1px solid var(--rule-strong); border-radius: var(--r); background: transparent; cursor: pointer;
+  font-size: var(--text-ui); color: var(--ink-2); padding: var(--s-1) var(--s-3);
 }
 .pill:hover { border-color: var(--ink); color: var(--ink); }
 

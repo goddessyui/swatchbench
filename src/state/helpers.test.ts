@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { customGroundVars, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+import { copy, customGroundVars, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
   it('names the clipboard screenshot shortcut on Windows', () => {
@@ -50,5 +50,12 @@ describe('custom ground swatch edge', () => {
   it('uses a light edge on a dark custom ground and the default edge on a light one', () => {
     expect(customGroundVars('#1E1E24')['--swatch-edge']).toContain('255,255,255')
     expect(customGroundVars('#F4F1EA')['--swatch-edge']).toBeUndefined()
+  })
+})
+
+describe('copy', () => {
+  // Node has no clipboard, so this is the "blocked by the browser" path.
+  it('reports failure when the clipboard is unavailable, so nothing claims "Copied"', async () => {
+    await expect(copy('#2F6FB0')).resolves.toBe(false)
   })
 })

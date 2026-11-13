@@ -119,9 +119,23 @@ p { text-wrap: pretty; }
 .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
 
 main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--space-gutter); }
-.panel, .card { animation: rise .35s ease both; }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .panel, .card { animation: none !important; } body { transition: none; } }
+/* Motion (chosen from a demo). Short, ease-out, and only opacity, transform and colors.
+   Panels crossfade when a tab opens; cards rise in, 40ms apart. */
+.panel { animation: fade .15s ease-out both; }
+.card { animation: rise .32s ease-out both; }
+.cards > .card:nth-child(2) { animation-delay: 40ms; }
+.cards > .card:nth-child(3) { animation-delay: 80ms; }
+.cards > .card:nth-child(4) { animation-delay: 120ms; }
+.cards > .card:nth-child(5) { animation-delay: 160ms; }
+.cards > .card:nth-child(6) { animation-delay: 200ms; }
+.cards > .card:nth-child(n + 7) { animation-delay: 240ms; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes bump { 40% { transform: scale(1.5); color: var(--ink); } }
+/* Anyone who asks the system for less motion gets none: changes become instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* ========== Shared pieces ========== */
 .display { font-weight: 600; font-size: var(--text-title); line-height: 1.1; letter-spacing: -.03em; margin: 0; }
@@ -190,7 +204,8 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 /* Reserve the bold width so the current tab doesn't shift the others. */
 .tab-label { display: inline-grid; }
 .tab-label::after { content: attr(data-text); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
-.count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); }
+.count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); display: inline-block; }
+.count.bump { animation: bump .3s ease-out; }
 
 /* Ground switcher. Wide screens show the five swatches inline; phones put them behind a toggle. */
 .ground { display: flex; align-items: center; gap: var(--s-2); }
@@ -274,7 +289,7 @@ select option { background: var(--panel); color: var(--ink); }
 @media (min-height: 1000px) { .base { position: sticky; top: calc(var(--header-h) + var(--s-4)); } }
 .base-chip {
   position: relative; display: block; height: 120px; border-radius: var(--r); cursor: pointer;
-  box-shadow: var(--swatch-edge); overflow: hidden;
+  box-shadow: var(--swatch-edge); overflow: hidden; transition: background-color .2s ease-out;
 }
 .base-chip-name { position: absolute; left: var(--s-3); bottom: var(--s-2); font-size: var(--text-ui); font-weight: 600; pointer-events: none; }
 .readout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: 0; font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); }
@@ -298,13 +313,14 @@ select option { background: var(--panel); color: var(--ink); }
 .strip { display: flex; height: 112px; border-radius: var(--chip-r); overflow: hidden; contain: strict; }
 .chip {
   flex: 1; position: relative; cursor: pointer; min-width: 0;
-  display: flex; flex-direction: column; justify-content: space-between; transition: flex-grow .25s ease;
+  display: flex; flex-direction: column; justify-content: space-between; transition: flex-grow .25s cubic-bezier(.2, .7, .2, 1), background-color .2s ease-out, color .2s ease-out;
 }
 .chip:hover, .chip:focus-within { flex-grow: 1.7; }
 .chip:focus-visible { outline-offset: -3px; }
 .chip-hex { font-family: var(--mono); font-size: var(--text-mono); padding: var(--s-2); opacity: 0; transition: opacity .15s; white-space: nowrap; overflow: hidden; }
 .chip-tools { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: var(--s-1); opacity: 0; transition: opacity .15s; }
 .chip:hover .chip-hex, .chip:focus-within .chip-hex, .chip:hover .chip-tools, .chip:focus-within .chip-tools { opacity: 1; }
+.chip.copied .chip-hex { opacity: 1; animation: fade .18s ease-out; }
 .chip-tool {
   position: relative; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
   border: 0; border-radius: var(--chip-r); cursor: pointer; color: inherit;

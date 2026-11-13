@@ -24,17 +24,26 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
   // The native picker fires `input` while dragging; commit once on `change` so one pick = one undo step.
   const [draft, setDraft] = useState<Hex | null>(null)
   const shown = draft ?? hex
+  // "Copied ✓" replaces the hex for a moment, right where the click happened. Only after the
+  // clipboard accepted it: a blocked copy keeps the hex and the toast explains.
+  const [copied, setCopied] = useState(false)
+  const copyHex = async () => {
+    if (await copy(hex, hex)) {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1200)
+    }
+  }
   return (
     <div
-      className={'chip' + (locked ? ' locked' : '')}
+      className={'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '')}
       style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown }}
       title={`${hex} · ${name}. Click to copy`}
       // Mouse shortcut only: keyboard and screen-reader users get the same action from the
       // Copy button inside, so the swatch itself isn't a (nested) interactive control.
-      onClick={() => copy(hex, hex)}
+      onClick={copyHex}
     >
       <div className="chip-tools">
-        <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copy(hex, hex) }}>
+        <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copyHex() }}>
           <CopyIcon />
         </button>
         <label className="chip-tool" title="Change this color" onClick={e => e.stopPropagation()}>
@@ -53,7 +62,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
         )}
       </div>
       {locked && <span className="chip-lock" role="img" aria-label="Locked"><LockIcon /></span>}
-      <span className="chip-hex" style={{ color: ink }}>{shown}</span>
+      <span className="chip-hex" style={{ color: ink }}>{copied ? 'Copied ✓' : shown}</span>
     </div>
   )
 }

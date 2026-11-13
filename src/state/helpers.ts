@@ -6,13 +6,16 @@ import type { Hex } from '../lib/color'
 import type { Roles } from '../lib/theory'
 import { useStore, type PreviewState, type RoleKey } from './store'
 
-export async function copy(text: string, hex?: Hex) {
+/** Copies text and shows a toast. Resolves true only if the clipboard accepted it. */
+export async function copy(text: string, hex?: Hex): Promise<boolean> {
   const { showToast } = useStore.getState()
   try {
     await navigator.clipboard.writeText(text)
     showToast('Copied ' + (text.length > 24 ? 'to clipboard' : text), hex)
+    return true
   } catch {
     showToast('Copy blocked by the browser. Select the text and copy it manually.')
+    return false
   }
 }
 

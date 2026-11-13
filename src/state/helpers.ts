@@ -45,7 +45,7 @@ export const shareLink = (colors: Hex[]) => location.href.split('#')[0] + '#' + 
 export function copyShareLink(colors: Hex[]) {
   const { showToast } = useStore.getState()
   navigator.clipboard.writeText(shareLink(colors)).then(
-    () => showToast(location.protocol === 'file:' ? 'Link copied. It works on this computer now, and for anyone once the app is online.' : 'Link copied'),
+    () => showToast(location.protocol === 'file:' ? 'Link copied. It works on this computer now and for anyone once the app is online.' : 'Link copied'),
     () => showToast('Copy blocked by the browser. The link is in the address bar.'))
 }
 
@@ -102,7 +102,7 @@ export function contrastChecks(roles: Roles): ContrastCheck[] {
     { label: 'Tag on accent', fg: on(roles.accent), bg: roles.accent, large: false, role: 'accent', passes: fillPasses(4.5) },
     // Links in body text are body text, so they need the full 4.5:1 (guide §7).
     { label: 'Links and logo (primary) on background', fg: roles.primary, bg: roles.bg, large: false, role: 'primary', passes: c => Color.contrast(c, roles.bg) >= 4.5 },
-    { label: 'Outline-button border vs background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => Color.contrast(c, roles.bg) >= 3 },
+    { label: 'Outline-button border vs. background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => Color.contrast(c, roles.bg) >= 3 },
   ]
 }
 export const checkFails = (ck: ContrastCheck) => Color.contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5)

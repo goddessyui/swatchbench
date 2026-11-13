@@ -69,7 +69,7 @@ export function SavedTab() {
             <div className="saved-tools">
               <label className="field inline search">
                 <span>Search</span>
-                <input type="search" id="savedSearch" placeholder="Name, tag or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+                <input type="search" id="savedSearch" placeholder="Name, tag, or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
               </label>
               <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
               <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
@@ -87,8 +87,8 @@ export function SavedTab() {
         </div>
       )}
       <div className="cards" id="savedCards">
-        {!saved.length && <p className="empty">No saved palettes yet. Use “Save” on any palette in Harmony, Mood, Image or Preview to keep it here.</p>}
-        {saved.length > 0 && !list.length && <p className="empty">No saved palettes match. Try a different name, tag or hex code.</p>}
+        {!saved.length && <p className="empty">No saved palettes yet. Use “Save” on any palette in Harmony, Mood, Image, or Preview to keep it here.</p>}
+        {saved.length > 0 && !list.length && <p className="empty">No saved palettes match. Try a different name, tag, or hex code.</p>}
         {list.map(s => <SavedCard key={s.id} s={s} />)}
       </div>
     </section>

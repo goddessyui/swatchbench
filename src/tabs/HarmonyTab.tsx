@@ -10,7 +10,7 @@ import { PaletteCard } from '../components/PaletteCard'
 import { ColorInput } from '../components/ColorInput'
 
 const MODEL_HINTS: Record<ModelId, string> = {
-  ryb: "The painter's wheel. Red↔green, blue↔orange and yellow↔violet are complements, which most people find most natural.",
+  ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements, which most people find most natural.",
   oklch: 'Rotates hue at constant perceived lightness, so every color carries the same visual weight.',
   hsl: "The wheel most screen tools use. Fast, but blue↔yellow complements and lightness steps aren't perceptually even.",
 }

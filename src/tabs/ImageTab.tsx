@@ -16,7 +16,7 @@ interface Extraction { key: string; pal: Pal; dominant: ImageTools.ExtractedColo
 const PASTE_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'
 const PALETTE_MOODS: [ImageTools.PaletteMood, string][] = [['balanced', 'Balanced'], ['bright', 'Bright'], ['muted', 'Muted'], ['deep', 'Deep'], ['dark', 'Dark']]
 const MOOD_BLURBS: Record<ImageTools.PaletteMood, string> = {
-  balanced: 'Up to five clearly distinct colors that score best together. The pick favors light–dark range, so the set works for text and backgrounds, and colors that cover more of the area.',
+  balanced: 'Up to five clearly distinct colors that score best together. The pick favors colors that cover more of the area and a light–dark range, so the set works for text and backgrounds.',
   bright: 'The most saturated, lighter colors in the image that still work together.',
   muted: 'The quiet, low-saturation colors in the image: good for backgrounds and calm palettes.',
   deep: 'Rich mid-to-dark colors with real saturation, like jewel tones and shadows with color in them.',
@@ -63,7 +63,7 @@ export function ImageTab() {
       // The size is known here; the expensive full decode only happens in drawImage below.
       if (!ImageTools.fitsDecodeLimit(img.width, img.height)) {
         URL.revokeObjectURL(url)
-        showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50, or resize it first.`)
+        showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50 or resize it first.`)
         return
       }
       const s = Math.min(1, 1400 / Math.max(img.width, img.height))
@@ -224,7 +224,7 @@ export function ImageTab() {
               <div className="drop-empty">
                 <p className="display small">Drop an image here</p>
                 <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button><span className="shortcut-hint">, or paste one with <kbd>{PASTE_KEY}</kbd></span>.</p>
-                <p className="hint">The image stays on your computer; nothing is uploaded.</p>
+                <p className="hint">The image stays on your device; nothing is uploaded.</p>
               </div>
             )}
             <canvas id="imgCanvas" ref={canvasRef} hidden={!image}

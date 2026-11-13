@@ -14,7 +14,7 @@ export function PreviewLayouts() {
             <div className="hero-copy">
               <p className="site-eyebrow">Branding &amp; web · Cebu</p>
               <h2>Brands people remember after the tab closes.</h2>
-              <p className="site-lede">We design identities and websites for small teams. Last year that meant <span className="site-link">a bakery, two clinics and a surf school</span>.</p>
+              <p className="site-lede">We design identities and websites for small teams. Last year that meant <span className="site-link">a bakery, two clinics, and a surf school</span>.</p>
               <div className="site-ctas"><span className="site-btn">See our work</span><span className="site-textlink">How we price →</span></div>
             </div>
             <div className="hero-art" aria-hidden="true"><i className="ha-block" /><i className="ha-sun" /><i className="ha-bar" /></div>
@@ -22,7 +22,7 @@ export function PreviewLayouts() {
           <div className="svc">
             <h3 className="svc-title">What we do</h3>
             <ol className="svc-list">
-              <li><b>Identity</b><span>Logo, type and color, plus the rules that keep them consistent.</span></li>
+              <li><b>Identity</b><span>Logo, type, and color, plus the rules that keep them consistent.</span></li>
               <li><b>Websites</b><span>Fast, accessible pages built around one clear next step.</span></li>
               <li><b>Refresh</b><span>Keep what works, fix what doesn't. Four weeks, fixed price.</span></li>
             </ol>
@@ -81,7 +81,7 @@ export function PreviewLayouts() {
           <div className="layout" data-for="social">
             <div className="post">
               <div className="post-art"><i className="ring" /><i className="sun" /></div>
-              <p className="post-kicker">Workshop · Sat 14 June</p>
+              <p className="post-kicker">Workshop · Sat, June 14</p>
               <h2>Paint what you see, not what you know.</h2>
               <div className="post-foot"><span className="site-tag accent">Free</span><span>@northfield.studio</span></div>
             </div>

@@ -58,7 +58,7 @@ export function PreviewTab() {
     const next = fixAll(p)
     edit('contrast fixes', next)
     const left = contrastChecks(currentRoles(next)).filter(checkFails).length
-    showToast(left ? `Fixed what was possible; ${left} pair${left > 1 ? 's' : ''} still need a different color` : 'All pairs pass', undefined, undoAction())
+    showToast(left ? `Fixed what was possible; ${left} ${left > 1 ? 'pairs still need' : 'pair still needs'} a different color` : 'All pairs pass', undefined, undoAction())
   }
 
   return (

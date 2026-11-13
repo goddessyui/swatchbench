@@ -106,7 +106,7 @@ const safeStorage: StateStorage = {
       memory.set(k, v)
       if (!storageWarned) {
         storageWarned = true
-        setTimeout(() => useStore.getState().showToast(STORAGE_FAILED), 0)
+        setTimeout(() => useStore.getState().showToast(STORAGE_FAILED, undefined, { label: 'Back up', run: () => useStore.getState().set({ tab: 'saved' }) }), 0)
       }
     }
   },

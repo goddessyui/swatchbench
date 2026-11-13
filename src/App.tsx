@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
-import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash, readHash } from './state/helpers'
+import { customGroundVars, GROUND_VARS, isDarkGround, paletteHash, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -49,7 +49,7 @@ function useGround() {
       const vars = customGroundVars(custom)
       Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v))
       // Native controls (scrollbars, date pickers) follow a dark custom ground.
-      if (vars['--swatch-edge']) root.style.colorScheme = 'dark'
+      if (isDarkGround(custom)) root.style.colorScheme = 'dark'
     }
   }, [ground, custom])
 }

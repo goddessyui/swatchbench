@@ -39,7 +39,7 @@ describe('browser storage failures', () => {
     vi.runAllTimers()
     expect(useStore.getState().toast?.msg).toBe(STORAGE_FAILED)
     // An action keeps the toast up for the longer 4.5s and leads to the backup controls.
-    expect(useStore.getState().toast?.action?.label).toBe('Back up')
+    expect(useStore.getState().toast?.action?.label).toBe('Open Saved')
     useStore.getState().toast?.action?.run()
     expect(useStore.getState().tab).toBe('saved')
     const toast = useStore.getState().toast

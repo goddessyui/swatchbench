@@ -29,7 +29,7 @@ function SavedCard({ s }: { s: SavedPalette }) {
         <input value={tags} placeholder="e.g. client, warm, logo" aria-label="Tags, separated by commas" onChange={e => setTags(e.target.value)}
           onBlur={() => updateSaved(s.id, { tags: parseTags(tags) })} onKeyDown={blurOnEnter} />
       </label>}
-      name={s.name} blurb={'Saved ' + new Date(s.at).toLocaleDateString()} pal={pal} showProps
+      name={s.name} blurb={'Saved ' + new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} pal={pal} showProps
       onChange={p => updateSaved(s.id, { colors: p.colors })}
       actions={<button className="btn tiny ghost" onClick={() => deleteSaved(s.id)}>Delete</button>} />
   )

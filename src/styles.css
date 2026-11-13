@@ -55,7 +55,7 @@
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
   --text-ui: 0.875rem;                /* 14px: controls, nav, descriptions, hints */
   --text-mono: 0.75rem;               /* 12px: hex codes, ratios and other values (mono only) */
-  --text-signature: min(16.5cqi, 10rem); /* the footer wordmark only: fills the footer's width (container units), 160px at most */
+  --text-signature: min(16.5cqi, 10rem); /* the footer wordmark only: fills the footer's width (container units) up to a 160px cap */
 
   --body: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -639,7 +639,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 .site-footer {
   max-width: var(--content-max); margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) 0;
   background: linear-gradient(var(--rule), var(--rule)) top center / calc(100% - 2 * var(--space-gutter)) 1px no-repeat;
-  container-type: inline-size; overflow: clip; font-size: var(--text-ui);
+  container-type: inline-size; overflow: hidden; overflow: clip; font-size: var(--text-ui);
 }
 .site-footer p { margin: 0; color: var(--ink-3); }
 .site-footer a { color: var(--ink); }
@@ -709,7 +709,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
     content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
     background: linear-gradient(90deg, transparent, var(--panel-2) 75%);
   }
-  .tabs { overflow-x: auto; scrollbar-width: none; padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
+  .tabs { border-radius: 999px; overflow-x: auto; scrollbar-width: none; padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
   .tabs::-webkit-scrollbar { display: none; }
 }
 /* Tablets: the color picker sits beside the wheel. */

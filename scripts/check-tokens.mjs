@@ -21,7 +21,7 @@ css.split('\n').forEach((line, i) => {
 
 // Type sizes (spec §2): every font-size outside the Preview sample site uses one of the five
 // --text-* tokens. The sample site stands in for someone else's brand and keeps its own sizes.
-const TYPE_TOKEN = /^(var\(--text-(title|heading|body|ui|mono)\)|inherit)$/
+const TYPE_TOKEN = /^(var\(--text-(title|heading|body|ui|mono|signature)\)|inherit)$/
 let inSiteSection = false, inSiteMedia = false
 css.split('\n').forEach((line, i) => {
   if (line.startsWith('/* ========== Preview: the mock site')) inSiteSection = true

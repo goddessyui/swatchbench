@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, type Hex } from '../lib/color'
-import { copy, customGroundVars, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+import { contrast, hexToOklch, type Hex } from '../lib/color'
+import { copy, customGroundVars, GROUND_VARS, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
   it('names the clipboard screenshot shortcut on Windows', () => {
@@ -66,6 +66,18 @@ describe('custom ground control borders', () => {
     'keeps --rule-strong at 3:1 or more on %s (WCAG 1.4.11)', ground => {
       const vars = customGroundVars(ground as Hex)
       expect(contrast(vars['--rule-strong'] as Hex, ground as Hex)).toBeGreaterThanOrEqual(3)
+    })
+})
+
+describe('custom ground tab and wordmark tokens', () => {
+  it.each(['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#202040', '#F4F1EA', '#FFFFFF'])(
+    'sets --raised lighter than --panel-2, with --ink readable on it, and a --signature on %s', ground => {
+      const vars = customGroundVars(ground as Hex)
+      expect(vars['--raised']).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(hexToOklch(vars['--raised'] as Hex).L).toBeGreaterThan(hexToOklch(vars['--panel-2'] as Hex).L)
+      expect(contrast(vars['--ink'] as Hex, vars['--raised'] as Hex)).toBeGreaterThanOrEqual(4.5)
+      expect(vars['--signature']).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(GROUND_VARS).toEqual(expect.arrayContaining(['--raised', '--signature']))
     })
 })
 

@@ -16,6 +16,12 @@ export interface Region { x: number; y: number; w: number; h: number }
 type Point = [number, number, number, RGB];
 type Center = [number, number, number];
 
+/** The browser decodes the whole image (4 bytes a pixel) before it can be scaled down, so a
+    30,000 × 30,000 file needs 3.6 GB and can freeze the tab. 50 megapixels (about 200 MB) still
+    takes nearly every phone photo. */
+export const MAX_IMAGE_PIXELS = 50_000_000;
+export const fitsDecodeLimit = (width: number, height: number): boolean => width * height <= MAX_IMAGE_PIXELS;
+
 // ImageData exists in browsers; in Node (tests) fall back to a plain object of the same shape.
 function makeImageData(w: number, h: number): ImageData {
   if (typeof ImageData !== 'undefined') return new ImageData(w, h);

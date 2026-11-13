@@ -60,6 +60,12 @@ export function ImageTab() {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
+      // The size is known here; the expensive full decode only happens in drawImage below.
+      if (!ImageTools.fitsDecodeLimit(img.width, img.height)) {
+        URL.revokeObjectURL(url)
+        showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50, or resize it first.`)
+        return
+      }
       const s = Math.min(1, 1400 / Math.max(img.width, img.height))
       src.width = Math.round(img.width * s); src.height = Math.round(img.height * s)
       const sctx = src.getContext('2d', { willReadFrequently: true })!

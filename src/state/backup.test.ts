@@ -22,4 +22,16 @@ describe('palette backups', () => {
     expect(() => parseBackup('{"hello":1}')).toThrow(/doesn't contain/)
     expect(() => parseBackup('[{"colors":["zzz"]}]')).toThrow(/No palettes/)
   })
+
+  it('rejects files too big to keep in browser storage', () => {
+    const huge = JSON.stringify([{ name: 'Big', colors: ['#2F6FB0'], tags: ['x'.repeat(1_100_000)] }])
+    expect(() => parseBackup(huge)).toThrow(/too big/)
+  })
+
+  it('keeps at most 500 palettes and 40 characters per tag', () => {
+    const many = Array.from({ length: 600 }, (_, i) => ({ name: 'P' + i, colors: ['#' + i.toString(16).padStart(6, '0')], tags: ['t'.repeat(100)] }))
+    const back = parseBackup(JSON.stringify(many))
+    expect(back).toHaveLength(500)
+    expect(back[0].tags[0]).toHaveLength(40)
+  })
 })

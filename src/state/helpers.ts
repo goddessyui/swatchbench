@@ -21,6 +21,11 @@ export const slug = (s: string, fallback = 'palette') =>
 
 // ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
 export const paletteHash = (colors: Hex[]) => 'preview/' + colors.map(c => c.slice(1)).join('-')
+/** Decodes a URL hash. A malformed one (#%E0%A4%A) reads as empty: decodeURIComponent would
+    throw, and since a reload keeps the hash, the app would crash on every load. */
+export function readHash(raw: string): string {
+  try { return decodeURIComponent(raw) } catch { return '' }
+}
 export function parsePaletteHash(hash: string): Hex[] | null {
   const m = /^preview\/([0-9a-f-]+)$/i.exec(hash)
   if (!m) return null

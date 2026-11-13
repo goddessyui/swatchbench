@@ -26,6 +26,29 @@ test('harmony schemes follow the base color', async ({ page, errors }) => {
   void errors
 })
 
+test('the hex field waits for a full code and explains a wrong one', async ({ page, errors }) => {
+  await page.goto('/')
+  const hex = page.getByLabel('Hex', { exact: true })
+  const baseHex = page.locator('#schemeCards .card').first().locator('.hexes span').first()
+  await expect(baseHex).toHaveText('#2F6FB0')
+  // #2F6 is on the way to a six-digit code: no jump to #22FF66 while typing.
+  await hex.fill('#2F6')
+  await expect(baseHex).toHaveText('#2F6FB0')
+  // Pressing Enter accepts the shorthand on purpose.
+  await hex.press('Enter')
+  await expect(baseHex).toHaveText('#22FF66')
+  // A wrong code stays visible with a hint instead of snapping back silently.
+  await hex.fill('#2F6FG0')
+  await hex.blur()
+  await expect(hex).toHaveValue('#2F6FG0')
+  await expect(hex).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByText('Use 3 or 6 hex digits, like #2F6FB0.')).toBeVisible()
+  await hex.fill('#C2272D')
+  await expect(baseHex).toHaveText('#C2272D')
+  await expect(hex).not.toHaveAttribute('aria-invalid', 'true')
+  void errors
+})
+
 test('mood shuffle can be undone', async ({ page, errors }) => {
   await page.goto('/#mood')
   await expect(page.locator('#moodCards .card')).toHaveCount(6)

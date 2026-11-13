@@ -100,4 +100,25 @@ describe('uiPalette', () => {
       expect(r.primary).toBe('#2F6FB0');
     }
   });
+
+  // Field test, November 10, 2026: an image palette leads with its background color.
+  const portrait = ['#FEEFF2', '#5C4138', '#DAC0B2', '#A35D67'];
+
+  it('never makes a near-background color the primary', () => {
+    for (const dark of [false, true]) {
+      const r = uiPalette(portrait, { dark });
+      expect(contrast(r.primary, r.bg), dark ? 'dark' : 'light').toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('picks the most colorful palette color that can carry a button', () => {
+    const r = uiPalette(portrait);
+    expect(r.primary).toBe('#A35D67');
+    expect([r.secondary, r.accent]).not.toContain('#A35D67');
+  });
+
+  it('adjusts the lightness when no palette color can carry a button', () => {
+    const r = uiPalette(['#FEEFF2', '#F6E7EA']);
+    expect(contrast(r.primary, r.bg)).toBeGreaterThanOrEqual(3);
+  });
 });

@@ -5,6 +5,7 @@ import type { Hex } from '../lib/color'
 import type { ModelId } from '../lib/theory'
 import { useShallow } from 'zustand/react/shallow'
 import { useStore, newPal, type Pal } from '../state/store'
+import { typedHex } from '../state/helpers'
 import { PaletteCard } from '../components/PaletteCard'
 import { ColorInput } from '../components/ColorInput'
 
@@ -101,7 +102,16 @@ export function HarmonyTab() {
   }, [base, model, vary, sort])
   const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
 
-  const setBase = (hex: Hex | null) => { if (hex) set({ base: hex }) }
+  const [hexInvalid, setHexInvalid] = useState(false)
+  // Anything but the hex field (wheel, picker, Random) replaces whatever was typed there.
+  const setBase = (hex: Hex | null) => { if (hex) { set({ base: hex }); setHexDraft(null); setHexInvalid(false) } }
+  // Enter or leaving the field: accept a 3- or 6-digit code, or keep the text and say what's wrong.
+  const finishHex = () => {
+    if (hexDraft === null) return
+    const hex = typedHex(hexDraft, true)
+    if (hex) setBase(hex)
+    else setHexInvalid(true)
+  }
   const onHue = (angle: number) => {
     if (model === 'oklch') {
       const { L, C } = Color.hexToOklch(base)
@@ -138,11 +148,14 @@ export function HarmonyTab() {
             <label className="field">
               <span>Hex</span>
               <input className="mono" value={hexDraft ?? base} spellCheck={false} autoComplete="off"
-                onChange={e => { setHexDraft(e.target.value); const h = Color.normalizeHex(e.target.value); if (h) setBase(h) }}
-                onBlur={() => setHexDraft(null)} />
+                aria-invalid={hexInvalid || undefined} aria-describedby={hexInvalid ? 'hexHint' : undefined}
+                onChange={e => { setHexDraft(e.target.value); setHexInvalid(false); const h = typedHex(e.target.value, false); if (h) set({ base: h }) }}
+                onKeyDown={e => { if (e.key === 'Enter') finishHex() }}
+                onBlur={finishHex} />
             </label>
             <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
           </div>
+          <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
           <dl className="readout mono">
             <dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(', ')}</dd>
             <dt>HSL</dt><dd>{Math.round(hsl.h)}°, {pct(hsl.s)}, {pct(hsl.l)}</dd>

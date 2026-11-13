@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readHash, parsePaletteHash, typedHex } from './helpers'
+import { customGroundVars, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('typed hex codes', () => {
   it('waits for six digits while typing, so #2F6 on the way to #2F6FB0 is not applied', () => {
@@ -29,5 +29,12 @@ describe('share links', () => {
     expect(() => readHash('preview/%E0%A4%A')).not.toThrow()
     expect(readHash('preview/%E0%A4%A')).toBe('')
     expect(parsePaletteHash(readHash('%'))).toBeNull()
+  })
+})
+
+describe('custom ground swatch edge', () => {
+  it('uses a light edge on a dark custom ground and the default edge on a light one', () => {
+    expect(customGroundVars('#1E1E24')['--swatch-edge']).toContain('255,255,255')
+    expect(customGroundVars('#F4F1EA')['--swatch-edge']).toBeUndefined()
   })
 })

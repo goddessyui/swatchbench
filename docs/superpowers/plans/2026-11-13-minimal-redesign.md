@@ -901,7 +901,176 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ---
 
-### Task 11: Screenshots for review
+### Task 11: Motion
+
+Chosen by the user from a live demo on November 13, 2026: colors blend instead of snapping, palettes cascade in, "Copied" shows on the swatch, and the Saved count bumps; plus a short tab crossfade and softer swatch hover. Rules: 120–250ms, ease-out, only `opacity`, `transform`, and colors animate, and everything is off under `prefers-reduced-motion: reduce`.
+
+**Files:**
+- Modify: `src/state/helpers.ts` (`copy` returns whether it worked)
+- Modify: `src/state/helpers.test.ts`
+- Modify: `src/components/PaletteCard.tsx` (`Chip`: copied state)
+- Modify: `src/components/Header.tsx` (count bump)
+- Modify: `src/tabs/MoodTab.tsx` (cards remount on shuffle)
+- Modify: `src/styles.css`
+- Modify: `e2e/app.spec.ts`
+
+- [ ] **Step 1: Write the failing unit test for `copy`'s result**
+
+Add to `src/state/helpers.test.ts` (and add `copy` to its import from `./helpers`):
+
+```ts
+describe('copy', () => {
+  // Node has no clipboard, so this is the "blocked by the browser" path.
+  it('reports failure when the clipboard is unavailable, so nothing claims "Copied"', async () => {
+    await expect(copy('#2F6FB0')).resolves.toBe(false)
+  })
+})
+```
+
+Run (PowerShell, repo root, capital D): `npx vitest run src/state/helpers.test.ts`
+Expected: FAIL, `expected undefined to be false`.
+
+- [ ] **Step 2: Make `copy` return a boolean**
+
+In `src/state/helpers.ts`:
+
+```ts
+/** Copies text and shows a toast. Resolves true only if the clipboard accepted it. */
+export async function copy(text: string, hex?: Hex): Promise<boolean> {
+  const { showToast } = useStore.getState()
+  try {
+    await navigator.clipboard.writeText(text)
+    showToast('Copied ' + (text.length > 24 ? 'to clipboard' : text), hex)
+    return true
+  } catch {
+    showToast('Copy blocked by the browser. Select the text and copy it manually.')
+    return false
+  }
+}
+```
+
+Run the test again. Expected: PASS.
+
+- [ ] **Step 3: Write the failing e2e test for the swatch confirmation**
+
+Add to `e2e/app.spec.ts` after the hex field test:
+
+```ts
+test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const chip = page.locator('#schemeCards .card').first().locator('.chip').first()
+  await chip.click({ position: { x: 10, y: 40 } })
+  await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
+  await expect(chip.locator('.chip-hex')).toHaveText('#2F6FB0', { timeout: 3000 })
+  void errors
+})
+```
+
+Run: `npm run build`, then `npx playwright test -g "copied swatch" --project desktop`
+Expected: FAIL, the hex text never becomes `Copied ✓`.
+
+- [ ] **Step 4: Show "Copied ✓" on the chip**
+
+In `src/components/PaletteCard.tsx`, inside `Chip`, add state and a handler, and use it for both the swatch click and the Copy tool button:
+
+```tsx
+  // "Copied ✓" replaces the hex for a moment, right where the click happened. Only after the
+  // clipboard accepted it: a blocked copy keeps the hex and the toast explains.
+  const [copied, setCopied] = useState(false)
+  const copyHex = async () => {
+    if (await copy(hex, hex)) {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1200)
+    }
+  }
+```
+
+Change the chip's `className` to `'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '')`, its `onClick` to `copyHex`, the Copy tool's `onClick` to `e => { e.stopPropagation(); copyHex() }`, and the hex span to:
+
+```tsx
+      <span className="chip-hex" style={{ color: ink }}>{copied ? 'Copied ✓' : shown}</span>
+```
+
+Run the e2e test again. Expected: PASS.
+
+- [ ] **Step 5: Saved count bump**
+
+In `src/components/Header.tsx` (add `useEffect, useRef` to the React import if missing):
+
+```tsx
+  // The count pops only when it goes up (a new save), not on page load or a delete.
+  const prevCount = useRef(savedCount)
+  const bump = savedCount > prevCount.current
+  useEffect(() => { prevCount.current = savedCount })
+```
+
+Then give the count span `key={savedCount}` and `className={'count' + (bump ? ' bump' : '')}`, keeping its `aria-label`. The `key` remounts it so the animation replays.
+
+- [ ] **Step 6: Mood cards replay their entrance on Shuffle**
+
+In `src/tabs/MoodTab.tsx`, change the `PaletteCard` key from `key={i}` to ``key={`${mood}-${seed}-${i}`}``. Cards are controlled (their palettes live in the store), so remounting loses nothing; undo still restores the previous palettes. Check that `mood` and `seed` are in scope there.
+
+- [ ] **Step 7: The motion CSS**
+
+In `src/styles.css`, Base section, replace the three lines from `.panel, .card { animation: rise .35s ease both; }` through the `@media (prefers-reduced-motion: reduce)` line with:
+
+```css
+/* Motion (chosen from a demo). Short, ease-out, and only opacity, transform and colors.
+   Panels crossfade when a tab opens; cards rise in, 40ms apart. */
+.panel { animation: fade .15s ease-out both; }
+.card { animation: rise .32s ease-out both; }
+.cards > .card:nth-child(2) { animation-delay: 40ms; }
+.cards > .card:nth-child(3) { animation-delay: 80ms; }
+.cards > .card:nth-child(4) { animation-delay: 120ms; }
+.cards > .card:nth-child(5) { animation-delay: 160ms; }
+.cards > .card:nth-child(6) { animation-delay: 200ms; }
+.cards > .card:nth-child(n + 7) { animation-delay: 240ms; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes bump { 40% { transform: scale(1.5); color: var(--ink); } }
+/* Anyone who asks the system for less motion gets none: changes become instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+```
+
+In the Header section, add `display: inline-block;` to `.count { … }` and add after it:
+
+```css
+.count.bump { animation: bump .3s ease-out; }
+```
+
+In the Palette cards section, change the `.chip` rule's transition so colors blend and the hover is softer:
+
+```css
+  transition: flex-grow .25s cubic-bezier(.2, .7, .2, 1), background-color .2s ease-out, color .2s ease-out;
+```
+
+and add after the `.chip:hover .chip-hex, …` rule:
+
+```css
+.chip.copied .chip-hex { opacity: 1; animation: fade .18s ease-out; }
+```
+
+In the Harmony section, add `transition: background-color .2s ease-out;` to `.base-chip`.
+
+- [ ] **Step 8: Run the full check**
+
+Run: `npm run check`
+Expected: everything passes, with one more unit test and one more e2e test than before.
+
+- [ ] **Step 9: Check reduced motion**
+
+With a throwaway Playwright script (`chromium.launch({ channel: 'chrome' })`, `page.emulateMedia({ reducedMotion: 'reduce' })`), load `#mood` and confirm `getComputedStyle(document.querySelector('.card')).animationName` is `none`; without emulation it is `rise`. Delete the script.
+
+- [ ] **Step 10: Commit**
+
+Commit from Git Bash with the message "Motion: colors blend, palettes cascade in, Copied on the swatch, Saved count bump" and the Co-Authored-By line.
+
+---
+
+### Task 12: Screenshots for review
 
 **Files:** none in the repo. Screenshots go to the scratchpad.
 

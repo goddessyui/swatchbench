@@ -7,7 +7,7 @@ Branch: `minimal-redesign`
 
 Make Swatchbench look modern, clean, and minimalist, with explicit rules for whitespace, spacing, type sizes, and the number of fonts. Features, wording, keyboard shortcuts, and contrast rules don't change.
 
-This replaces the "sophisticated, editorial" lead feeling in `docs/project-brief.md` §3. The new lead feeling is **a quiet, neutral instrument**: precise, uncluttered, and colorless so the user's colors carry the screen.
+This replaces the "sophisticated, editorial" lead feeling in `docs/project-brief.md` §3 (updated there too), for Swatchbench only. The new lead feeling is **a quiet, neutral instrument**: precise, uncluttered, and colorless so the user's colors carry the screen.
 
 ## Decisions (chosen with mockups)
 

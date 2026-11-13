@@ -112,15 +112,36 @@ export default function App() {
         {info && <InfoPage id={info} />}
       </main>
       <footer className="site-footer">
-        <p>
-          Made by <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>, an illustrator and IT graduate.
-          Free to use. It runs entirely in your browser: images and palettes never leave your device.
-        </p>
-        <nav className="footer-links" aria-label="About Swatchbench">
-          <a href="#privacy">Privacy and terms</a>
-          <a href="#accessibility">Accessibility</a>
-          <a href="#licenses">Credits and licenses</a>
-        </nav>
+        <div className="footer-map">
+          <div className="footer-about">
+            <div className="brand">
+              <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+              <span className="brand-name">Swatchbench</span>
+            </div>
+            <p>Colors that work together, for artists and designers. It runs in your browser: images and palettes never leave your device.</p>
+          </div>
+          <nav className="footer-nav" aria-label="Tools">
+            <h2>Tools</h2>
+            <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'#' + t}>{TAB_LABELS[t]}</a></li>)}</ul>
+          </nav>
+          <nav className="footer-nav" aria-label="Learn">
+            <h2>Learn</h2>
+            <ul>
+              <li><a href="#theory">Theory</a></li>
+              <li><a href="#privacy">Privacy and terms</a></li>
+              <li><a href="#accessibility">Accessibility</a></li>
+              <li><a href="#licenses">Credits and licenses</a></li>
+            </ul>
+          </nav>
+          <div className="footer-made">
+            <h2>Made by</h2>
+            <p>
+              <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>
+              <span className="footer-role">Illustrator and IT graduate</span>
+            </p>
+          </div>
+        </div>
+        <div className="footer-sign" aria-hidden="true">Swatchbench</div>
       </footer>
       <ExportDialog />
       <ScalesDialog />

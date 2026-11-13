@@ -1,7 +1,7 @@
 /* The palette card used by every tab: harmony score, color strip with copy/edit/lock tools,
    optional proportion and emotion bars, and actions. The card is controlled: it renders `pal`
    and reports changes through onChange, recording an undo step for each. */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
@@ -27,10 +27,14 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
   // "Copied ✓" replaces the hex for a moment, right where the click happened. Only after the
   // clipboard accepted it: a blocked copy keeps the hex and the toast explains.
   const [copied, setCopied] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => { setCopied(false); window.clearTimeout(timer.current) }, [hex])
   const copyHex = async () => {
     if (await copy(hex, hex)) {
+      window.clearTimeout(timer.current)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 1200)
+      timer.current = window.setTimeout(() => setCopied(false), 1200)
     }
   }
   return (

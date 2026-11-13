@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, type Hex } from '../lib/color'
+import { contrast, hexToOklch, type Hex } from '../lib/color'
 import { copy, customGroundVars, GROUND_VARS, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
@@ -82,6 +82,42 @@ describe('custom ground tab and wordmark tokens', () => {
       expect(vars['--signature']).toMatch(/^#[0-9a-f]{6}$/i)
       expect(GROUND_VARS).toEqual(expect.arrayContaining(['--raised', '--signature']))
     })
+})
+
+describe('custom ground text contrast over a grid of grounds', () => {
+  // 9 x 9 x 9 RGB grid (steps of 0x20, last one clamped to 0xFF) plus saturated mid blues and reds
+  // where black and white used to fall short once the panels stepped away from the ground.
+  const levels = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => Math.min(255, i * 32))
+  const hex2 = (n: number) => n.toString(16).padStart(2, '0')
+  const grounds = ['#0066CC', '#007788', '#EE1111', '#EE1122', '#DD00AA', '#BB22EE']
+  for (const r of levels) for (const g of levels) for (const b of levels) grounds.push(('#' + hex2(r) + hex2(g) + hex2(b)).toUpperCase())
+
+  it('keeps ink at 4.5:1 on every surface, ink-2 on the tab, and the tab distinct from its track', () => {
+    const failures: string[] = []
+    for (const ground of grounds) {
+      const v = customGroundVars(ground as Hex)
+      const ratio = (fg: string, bg: string) => contrast(v[fg] as Hex, v[bg] as Hex)
+      const bad = [
+        ...['--ground', '--panel', '--panel-2', '--raised'].filter(s => ratio('--ink', s) < 4.5).map(s => 'ink on ' + s),
+        ...(ratio('--ink-2', '--raised') < 4.5 ? ['ink-2 on --raised'] : []),
+        ...(ratio('--raised', '--panel-2') <= 1.05 ? ['raised vs panel-2'] : []),
+      ]
+      if (bad.length) failures.push(ground + ': ' + bad.join(', '))
+    }
+    // The count leads the message so a failing run says how many grounds are affected.
+    expect(failures, failures.length + ' of ' + grounds.length + ' grounds fail').toEqual([])
+  })
+
+  it('drops the tab shadow when the tab is darker than its track', () => {
+    // Saturated mid-tone grounds where the tab has to go darker than the track to stay readable.
+    for (const ground of ['#0060FF', '#008060', '#008080']) {
+      const v = customGroundVars(ground as Hex)
+      expect(hexToOklch(v['--raised'] as Hex).L, ground).toBeLessThan(hexToOklch(v['--panel-2'] as Hex).L)
+      expect(v['--raised-shadow'], ground).toBe('none')
+    }
+    expect(customGroundVars('#F4F1EA' as Hex)['--raised-shadow']).toBeUndefined()
+    expect(GROUND_VARS).toContain('--raised-shadow')
+  })
 })
 
 describe('copy', () => {

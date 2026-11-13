@@ -32,7 +32,7 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
   // Header
   text(name, PAD, 140, `400 76px ${SERIF}`);
   text('Color guide', PAD, 186, `500 22px ${SANS}`, ink2);
-  text(new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), W - PAD, 186, `400 20px ${SANS}`, ink2, 'right');
+  text(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), W - PAD, 186, `400 20px ${SANS}`, ink2, 'right');
   line(220);
 
   // Brand colors: big chips

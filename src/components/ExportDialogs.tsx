@@ -57,9 +57,9 @@ export function ExportDialog() {
       </div>
       <h2 className="label">For art apps</h2>
       <div className="art-exports">
-        <button type="button" className="btn ghost" onClick={() => art('procreate')}>Procreate <span>.swatches</span></button>
-        <button type="button" className="btn ghost" onClick={() => art('ase')}>Adobe / Affinity / Clip Studio <span>.ase</span></button>
-        <button type="button" className="btn ghost" onClick={() => art('gpl')}>Krita / GIMP / Aseprite <span>.gpl</span></button>
+        <button type="button" className="btn ghost" onClick={() => art('procreate')}><span className="name">Procreate</span> <span>.swatches</span></button>
+        <button type="button" className="btn ghost" onClick={() => art('ase')}><span className="name">Adobe / Affinity / Clip Studio</span> <span>.ase</span></button>
+        <button type="button" className="btn ghost" onClick={() => art('gpl')}><span className="name">Krita / GIMP / Aseprite</span> <span>.gpl</span></button>
       </div>
       <p className="hint">Procreate: open the file from Files and it lands in your palettes. Photoshop: Swatches panel → Import Swatches. Krita: Palette docker → Import.</p>
       <div className="export-actions"><button type="button" className="btn ghost" onClick={() => set({ exportDialog: null })}>Close</button></div>

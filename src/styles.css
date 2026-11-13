@@ -559,7 +559,7 @@ select option { background: var(--panel); color: var(--ink); }
 .tag-filter:empty { display: none; }
 /* The negative margin cancels the padding and border so the text lines up with the card edge (optical alignment). */
 .title-input { font: 600 var(--text-body)/1.5 var(--body); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--chip-r); padding: var(--space-hairline) var(--s-1); margin: calc(-1px - var(--space-hairline)) calc(-1px - var(--s-1)); min-width: 0; flex: 1; }
-.title-input:hover { border-color: var(--rule-strong); }
+.title-input:hover:not(:focus) { border-color: var(--rule-strong); }
 .title-input:focus { background: transparent; }
 .tags-row { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-ui); color: var(--ink-3); }
 .tags-row input { flex: 1; min-width: 0; font-family: var(--body); color: var(--ink); background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--chip-r); padding: var(--s-1) var(--s-2); }
@@ -576,8 +576,9 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 /* Art-app downloads read as a list: one row per format, hairlines between. */
 .art-exports { display: grid; }
 .art-exports .btn { justify-content: space-between; border-radius: 0; border-bottom: 1px solid var(--rule); padding-block: var(--s-3); text-decoration: none; }
-.art-exports .btn:hover { text-decoration: underline; }
-.art-exports .btn span { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-3); }
+.art-exports .btn:hover { text-decoration: none; }
+.art-exports .btn:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.art-exports .btn span:not(.name) { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-3); }
 .scale-row { display: grid; grid-template-columns: 110px repeat(11, minmax(0, 1fr)); gap: var(--s-1); margin-bottom: var(--s-2); align-items: stretch; }
 .scale-row > b { font-size: var(--text-ui); font-weight: 600; align-self: center; overflow: hidden; text-overflow: ellipsis; }
 .scale-step { border: 0; padding: var(--s-2) var(--s-1); border-radius: var(--r-xs); min-height: 64px; cursor: pointer; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); font-size: var(--text-mono); position: relative; }
@@ -655,6 +656,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .base > .wheel-wrap { grid-column: 2; grid-row: 1 / span 9; align-self: center; }
 }
 @media (max-width: 640px) {
+  .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
   .bar { flex-wrap: wrap; padding-bottom: 0; gap: var(--s-2); }
   .brand-name { font-size: var(--text-heading); }

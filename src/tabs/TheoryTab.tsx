@@ -4,7 +4,7 @@ const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as 
 export type TheoryCat = typeof CATS[number]
 const EV_LABEL: Record<Evidence, string> = { standard: 'Standard', empirical: 'Empirical', mixed: 'Mixed', heuristic: 'Heuristic' }
 const EV_DESC: Record<Evidence, string> = {
-  standard: 'physics, measurement or a formal standard',
+  standard: 'physics, measurement, or a formal standard',
   empirical: 'peer-reviewed and held up reasonably well',
   mixed: 'published, but shaky in replication or context',
   heuristic: 'practitioner rule of thumb',

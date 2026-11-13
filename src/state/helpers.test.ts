@@ -75,12 +75,9 @@ describe('custom ground tab and wordmark tokens', () => {
       const vars = customGroundVars(ground as Hex)
       expect(vars['--raised']).toMatch(/^#[0-9a-f]{6}$/i)
       // Mid-tone grounds can't give any ink 7:1 (even on --panel-2), so they get the 4.5:1 AA minimum.
-      // #3A6EA5 is the worst case: white on a tab one step above its track reaches only 4.3:1 (the
-      // panels around it are already near that), so it keeps the best available instead of 4.5.
-      const MID_TONE = ['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#0000FF', '#5A5A5A']
-      const min = ground === '#3A6EA5' ? 4.3 : MID_TONE.includes(ground) ? 4.5 : 7
-      expect(contrast(vars['--ink'] as Hex, vars['--raised'] as Hex), 'ink on raised').toBeGreaterThanOrEqual(min)
-      expect(contrast(vars['--ink-2'] as Hex, vars['--raised'] as Hex), 'ink-2 on raised').toBeGreaterThanOrEqual(ground === '#3A6EA5' ? 4.3 : 4.5)
+      const MID_TONE = ['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#3A6EA5', '#0000FF', '#5A5A5A']
+      expect(contrast(vars['--ink'] as Hex, vars['--raised'] as Hex), 'ink on raised').toBeGreaterThanOrEqual(MID_TONE.includes(ground) ? 4.5 : 7)
+      expect(contrast(vars['--ink-2'] as Hex, vars['--raised'] as Hex), 'ink-2 on raised').toBeGreaterThanOrEqual(4.5)
       expect(contrast(vars['--raised'] as Hex, vars['--panel-2'] as Hex), 'raised vs panel-2').toBeGreaterThan(1.05)
       expect(vars['--signature']).toMatch(/^#[0-9a-f]{6}$/i)
       expect(GROUND_VARS).toEqual(expect.arrayContaining(['--raised', '--signature']))

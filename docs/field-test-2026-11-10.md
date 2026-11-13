@@ -41,6 +41,8 @@ Ideas to try:
 
 ## Finding 2: `uiPalette()` can make the background color the primary
 
+**Fixed on November 13, 2026** (commit `d3017d3`). The first color stays primary when it reaches 3:1 against `bg`; otherwise the most colorful color that does wins (here #A35D67, the glasses frames); otherwise the first color's lightness is nudged. Tests in `src/lib/theory.test.ts` use this portrait palette.
+
 `uiPalette()` takes `hexes[0]` as `primary`. For an image palette, the first harmonious color is usually the dominant one, and that's often the background. Here it set `primary` to #FEEFF2, which has a contrast of 1.06:1 against the generated `bg`. That's unusable for buttons or links.
 
 Fix idea: choose `primary` as the strongest color that can carry text or a button against `bg` (for example, at least 3:1), and fall back to `nudgeToPass()` when none does. Add a test with an image-style palette whose first color is near white.

@@ -86,6 +86,7 @@
   --focus: #000000;
 }
 :root[data-ground="dark"] {
+  color-scheme: dark;
   --ground: var(--ground-dark);
   --panel: #333334;
   --panel-2: #3B3B3C;
@@ -226,8 +227,13 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 .btn:hover { opacity: .88; }
 .btn:active { transform: translateY(1px); }
-.btn.ghost { background: transparent; color: var(--ink); border-color: transparent; font-weight: 400; padding-inline: 0; }
-.btn.ghost:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.btn.ghost {
+  background: transparent; color: var(--ink); border-color: transparent; font-weight: 400; padding-inline: 0;
+  text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: 3px;
+}
+.btn.ghost:hover { opacity: 1; text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.btn.ghost:disabled { text-decoration-color: var(--rule); }
+.btn.ghost[aria-label] { min-width: 24px; justify-content: center; text-decoration: none; }
 /* Tiny buttons only where there's room; on phones they keep the full touch-friendly size. */
 @media (min-width: 641px) {
   .btn.tiny { padding-block: var(--s-1); }
@@ -240,7 +246,8 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
   font-size: var(--text-ui); color: var(--ink);
   background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--r); padding: var(--s-2) var(--s-3); min-width: 0;
 }
-.field input:focus, .field select:focus, .title-input:focus, .tags-row input:focus { border-color: var(--ink); outline: none; }
+.field input:focus, .field select:focus, .title-input:focus, .tags-row input:focus { border-color: var(--ink); }
+select option { background: var(--panel); color: var(--ink); }
 .field-row { display: flex; gap: var(--s-2); align-items: end; }
 .field-row .field { flex: 1; min-width: 0; }
 
@@ -707,6 +714,7 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
    so three fit in a narrow swatch, still above WCAG 2.2's 24px minimum. */
 @media (hover: none) and (pointer: coarse) {
   .tabs button, .seg button, .btn, .pill, .field input, .field select, .toast button { min-height: var(--target-touch); }
+  .btn.ghost[aria-label] { min-width: var(--target-touch); }
   .chip-tool { width: 36px; height: 36px; }
   .chip-tools { gap: var(--s-2); }
   .pv-swatch button { width: 28px; height: 28px; line-height: 28px; }

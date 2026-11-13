@@ -12,6 +12,11 @@ import { PreviewTab } from './tabs/PreviewTab'
 import { SavedTab } from './tabs/SavedTab'
 import { TheoryTab, type TheoryCat } from './tabs/TheoryTab'
 
+/** A link opens its tab at the top, with focus on the content (as the skip link does). */
+const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
+/** The footer's link to the tab that is already open changes no hash, so no hashchange fires: do it here. */
+const onTabLink = (t: TabId) => () => { if (location.hash.slice(1).split('/')[0] === t) toTopOfContent() }
+
 /** Hash routing: #mood, #saved, …, footer pages (#privacy …) and shareable #preview/HEX-HEX links. */
 function useHashRoute() {
   const tab = useStore(s => s.tab)
@@ -28,7 +33,7 @@ function useHashRoute() {
         useStore.getState().set({ tab: name as TabId })
         // A link (the footer's Tools and Theory) arrives by hashchange: open the tab at its top with focus
         // on the content, as the skip link does. Tab clicks use replaceState and never get here.
-        if (fromLink) { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
+        if (fromLink) toTopOfContent()
       }
     }
     const onHash = () => route(true)
@@ -128,12 +133,12 @@ export default function App() {
           </div>
           <nav className="footer-nav" aria-labelledby="footer-tools">
             <h2 id="footer-tools">Tools</h2>
-            <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'#' + t}>{TAB_LABELS[t]}</a></li>)}</ul>
+            <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'#' + t} onClick={onTabLink(t)}>{TAB_LABELS[t]}</a></li>)}</ul>
           </nav>
           <nav className="footer-nav" aria-labelledby="footer-learn">
             <h2 id="footer-learn">Learn</h2>
             <ul>
-              <li><a href="#theory">Theory</a></li>
+              <li><a href="#theory" onClick={onTabLink('theory')}>Theory</a></li>
               <li><a href="#privacy">Privacy and terms</a></li>
               <li><a href="#accessibility">Accessibility</a></li>
               <li><a href="#licenses">Credits and licenses</a></li>

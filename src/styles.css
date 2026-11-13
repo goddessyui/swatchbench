@@ -176,7 +176,7 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 /* A native color input stretched invisibly over its swatch (ColorInput's default class). */
 .color-overlay { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; }
 
-.link, .site-footer a, .footer-links a, .info-page a { text-decoration: underline; text-underline-offset: 3px; }
+.link, .site-footer .footer-made a, .info-page a { text-decoration: underline; text-underline-offset: 3px; }
 .link { background: none; border: 0; padding: 0; cursor: pointer; }
 
 kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: var(--chip-r); padding: 0 var(--s-1); background: var(--panel); color: var(--ink); }
@@ -629,15 +629,31 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 
 /* ========== Footer, info pages, crash screen ========== */
 /* The hairline is drawn as a background, inset by the gutter, so it's exactly as wide as the content. */
+/* The footer is a size container so the wordmark can fill its width (--text-signature uses cqi),
+   and it clips the wordmark's slight bleed off the bottom of the page. */
 .site-footer {
-  max-width: var(--content-max); margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) var(--s-7);
+  max-width: var(--content-max); margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) 0;
   background: linear-gradient(var(--rule), var(--rule)) top center / calc(100% - 2 * var(--space-gutter)) 1px no-repeat;
+  container-type: inline-size; overflow: clip; font-size: var(--text-ui);
 }
-.site-footer p { margin: 0; font-size: var(--text-ui); color: var(--ink-3); max-width: 75ch; }
+.site-footer p { margin: 0; color: var(--ink-3); }
 .site-footer a { color: var(--ink); }
-.footer-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin-top: var(--s-4); font-size: var(--text-ui); }
-.footer-links a { color: var(--ink-2); }
-@media (forced-colors: active) { .site-footer { background: none; border-top: 1px solid CanvasText; } }
+/* Site map: About, Tools, Learn, Made by. */
+.footer-map { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: var(--space-columns); }
+.footer-about .brand { cursor: default; }
+.footer-about p { margin-top: var(--s-2); max-width: 34ch; }
+.site-footer h2 { margin: 0; font-size: var(--text-ui); font-weight: 600; color: var(--ink); }
+.site-footer ul { list-style: none; margin: var(--s-2) 0 0; padding: 0; line-height: 2; }
+.footer-nav a { color: var(--ink-2); text-decoration: none; }
+.footer-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.footer-made > p { margin-top: var(--s-2); line-height: 2; }
+.footer-role { display: block; }
+/* The wordmark: decoration only (aria-hidden), the page's last word. */
+.footer-sign {
+  margin: var(--s-7) 0 -.09em; font-size: var(--text-signature); font-weight: 600; letter-spacing: -.05em; line-height: .85;
+  color: var(--signature); white-space: nowrap; user-select: none;
+}
+@media (forced-colors: active) { .site-footer { background: none; border-top: 1px solid CanvasText; } .footer-sign { display: none; } }
 
 .info-page { max-width: 68ch; padding-bottom: var(--s-7); }
 .info-page .lede { font-size: var(--text-body); color: var(--ink); margin: 0 0 var(--s-2); }
@@ -733,7 +749,17 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .scale-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scale-row > b { grid-column: 1 / -1; }
   .export-actions { flex-wrap: wrap; }
-  .site-footer { padding-block: var(--s-5) var(--s-6); }
+  .site-footer { padding-top: var(--s-5); }
+  .footer-map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); }
+  .footer-about, .footer-made { grid-column: 1 / -1; }
+  .footer-sign { margin-top: var(--s-5); }
+  /* Made by becomes one line: "Made by Tzarina Paula, illustrator and IT graduate." */
+  .footer-made h2, .footer-made > p, .footer-role { display: inline; }
+  .footer-made > p { margin: 0; line-height: inherit; }
+  .footer-role { display: inline-block; }
+  .footer-role::before { content: ", "; }
+  .footer-role::first-letter { text-transform: lowercase; }
+  .footer-role::after { content: "."; }
 
   /* Mock site: keep this group LAST in this block. check-tokens.mjs skips font-size checks from here to the block's closing brace, so interface rules added below it would escape the check. */
   .site-nav { flex-wrap: wrap; padding: var(--s-4) var(--s-5); }

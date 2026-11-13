@@ -21,6 +21,15 @@ export const slug = (s: string, fallback = 'palette') =>
 
 // ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
 export const paletteHash = (colors: Hex[]) => 'preview/' + colors.map(c => c.slice(1)).join('-')
+/** A hex code someone is typing. While typing (`final` false) only a full six-digit code
+    counts, so #2F6 on the way to #2F6FB0 doesn't flash #22FF66. Once they press Enter or
+    leave the field, the three-digit shorthand counts too. Null means not a hex code. */
+export function typedHex(text: string, final: boolean): Hex | null {
+  const digits = text.trim().replace(/^#/, '')
+  if (!final && digits.length !== 6) return null
+  return Color.normalizeHex(digits)
+}
+
 /** Decodes a URL hash. A malformed one (#%E0%A4%A) reads as empty: decodeURIComponent would
     throw, and since a reload keeps the hash, the app would crash on every load. */
 export function readHash(raw: string): string {

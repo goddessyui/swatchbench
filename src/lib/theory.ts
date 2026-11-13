@@ -251,10 +251,23 @@ export function pad(hexes: Hex[]): Pad {
 // ---------- UI roles ----------
 // Turn 2–5 colors into roles a website needs: background, surface, text, muted text,
 // primary, secondary, accent. Neutrals are tinted with the primary hue so they belong.
+// The primary has to carry buttons and links, so it needs 3:1 against the background built
+// from it (WCAG 1.4.11). The first color stays primary when it can; an image palette often
+// leads with its background color, so otherwise the most colorful color that passes wins,
+// and if none does, the first color's lightness is nudged until it passes.
 export function uiPalette(hexes: Hex[], { dark = false }: { dark?: boolean } = {}): Roles {
-  const byChroma = [...hexes].sort((a, b) => hexToOklch(b).C - hexToOklch(a).C);
-  const primary = hexes[0];
-  const others = hexes.slice(1);
+  const bgFor = (hex: Hex) => {
+    const { H, C } = hexToOklch(hex);
+    const tint = Math.min(C, 0.1);
+    return dark ? oklchToHex(0.17, tint * 0.25, H) : oklchToHex(0.985, tint * 0.12, H);
+  };
+  const carries = (hex: Hex) => contrast(hex, bgFor(hex)) >= 3;
+  const usable = hexes.filter(carries);
+  const primary = carries(hexes[0]) ? hexes[0]
+    : usable.length ? usable.reduce((best, h) => (hexToOklch(h).C > hexToOklch(best).C ? h : best))
+    : nudgeToPass(hexes[0], carries) ?? (dark ? '#FFFFFF' : '#111111');
+  const others = hexes.includes(primary) ? hexes.filter(h => h !== primary) : hexes.slice(1);
+  const byChroma = [primary, ...others].sort((a, b) => hexToOklch(b).C - hexToOklch(a).C);
   const secondary = others[0] || byChroma[1] || primary;
   const accent = others[others.length - 1] && others.length > 1 ? others[others.length - 1] : (byChroma[0] !== primary ? byChroma[0] : secondary);
   const { H, C } = hexToOklch(primary);

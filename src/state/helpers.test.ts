@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { readHash, parsePaletteHash } from './helpers'
+import { readHash, parsePaletteHash, typedHex } from './helpers'
+
+describe('typed hex codes', () => {
+  it('waits for six digits while typing, so #2F6 on the way to #2F6FB0 is not applied', () => {
+    expect(typedHex('#2F6', false)).toBeNull()
+    expect(typedHex('#2F6F', false)).toBeNull()
+    expect(typedHex('2f6fb0', false)).toBe('#2F6FB0')
+  })
+
+  it('accepts the three-digit shorthand once typing is finished', () => {
+    expect(typedHex('#2F6', true)).toBe('#22FF66')
+    expect(typedHex(' #2F6FB0 ', true)).toBe('#2F6FB0')
+  })
+
+  it('rejects codes that are not hex', () => {
+    expect(typedHex('#2F6FG0', true)).toBeNull()
+    expect(typedHex('#2F6F', true)).toBeNull()
+    expect(typedHex('', true)).toBeNull()
+  })
+})
 
 describe('share links', () => {
   it('decodes an encoded hash', () => {

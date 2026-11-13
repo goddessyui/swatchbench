@@ -89,13 +89,33 @@ interface State {
   openPreview: (colors: Hex[]) => void
 }
 
-// localStorage can throw (private windows, blocked storage); fall back to memory.
+export const STORAGE_FAILED = "This browser isn't saving your palettes, so they'll be gone after a reload. Back them up on the Saved tab."
+
+// localStorage can throw (private windows, blocked or full storage); fall back to memory, but say
+// so once, since palettes kept only in memory are lost on reload. The warning waits a tick
+// because showing it is itself a state change, which would write (and fail) again.
 const memory = new Map<string, string>()
+let storageWarned = false
 const safeStorage: StateStorage = {
   getItem: k => { try { return localStorage.getItem(k) } catch { return memory.get(k) ?? null } },
-  setItem: (k, v) => { try { localStorage.setItem(k, v) } catch { memory.set(k, v) } },
+  setItem: (k, v) => {
+    try {
+      localStorage.setItem(k, v)
+      storageWarned = false
+    } catch {
+      memory.set(k, v)
+      if (!storageWarned) {
+        storageWarned = true
+        setTimeout(() => useStore.getState().showToast(STORAGE_FAILED), 0)
+      }
+    }
+  },
   removeItem: k => { try { localStorage.removeItem(k) } catch { memory.delete(k) } },
 }
+
+/** A saved-palette ID after every existing one. Date.now() alone can repeat an imported ID,
+    and then deleting one palette would delete both. */
+const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
 export const useStore = create<State>()(persist((set, get) => ({
   tab: 'harmony',
@@ -135,14 +155,14 @@ export const useStore = create<State>()(persist((set, get) => ({
   savePalette: (colors, name) => {
     const key = colors.join(',')
     if (get().saved.some(s => s.colors.join(',') === key)) { get().showToast('Already saved'); return }
-    set(s => ({ saved: [{ id: Date.now(), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() }, ...s.saved] }))
+    set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() }, ...s.saved] }))
     get().showToast('Saved to Saved palettes', colors[0])
   },
   updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
   importSaved: items => {
     const existing = new Set(get().saved.map(s => s.colors.join(',')))
     const fresh = items.filter(i => !existing.has(i.colors.join(',')) && existing.add(i.colors.join(',')))
-    const base = Date.now()
+    const base = nextId(get().saved)
     if (fresh.length) set(s => ({ saved: [...s.saved, ...fresh.map((p, i) => ({ ...p, id: base + i }))] }))
     return fresh.length
   },

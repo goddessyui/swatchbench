@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
-import { backupJson, parseBackup } from '../state/backup'
+import { backupJson, MAX_BACKUP_CHARS, parseBackup } from '../state/backup'
 import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
 
@@ -50,6 +50,8 @@ export function SavedTab() {
   }
   const restore = async (file?: File) => {
     if (!file) return
+    // Checked before reading, so a huge file is never loaded into memory.
+    if (file.size > MAX_BACKUP_CHARS) { showToast('That file is too big to be a Swatchbench backup.'); return }
     try {
       const items = parseBackup(await file.text())
       const added = importSaved(items)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexToOklch, hexToRgb, rgbToOklab } from './color';
-import { cropData, extract, studyView } from './image';
+import { cropData, extract, fitsDecodeLimit, studyView } from './image';
 import type { PixelData } from './image';
 
 // Top half sky blue, bottom half sand, written as RGBA pixels.
@@ -90,5 +90,17 @@ describe('image palette moods', () => {
   it('never returns an empty palette, even when nothing fits', () => {
     const { harmonious } = extract(twoRegion(), 10, 'dark');
     expect(harmonious.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('image size limit', () => {
+  it('accepts phone photos up to 50 megapixels', () => {
+    expect(fitsDecodeLimit(4000, 3000)).toBe(true);
+    expect(fitsDecodeLimit(8160, 6120)).toBe(true);
+  });
+
+  it('refuses images too big to decode safely', () => {
+    expect(fitsDecodeLimit(30000, 30000)).toBe(false);
+    expect(fitsDecodeLimit(10000, 6000)).toBe(false);
   });
 });

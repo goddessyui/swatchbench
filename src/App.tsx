@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
-import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash } from './state/helpers'
+import { customGroundVars, GROUND_VARS, paletteHash, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -19,7 +19,7 @@ function useHashRoute() {
   const colors = useStore(s => s.preview.colors)
   useEffect(() => {
     const route = () => {
-      const hash = decodeURIComponent(location.hash.slice(1))
+      const hash = readHash(location.hash.slice(1))
       const shared = parsePaletteHash(hash)
       if (shared) { useStore.getState().openPreview(shared); return }
       const name = hash.split('/')[0]

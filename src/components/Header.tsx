@@ -52,6 +52,11 @@ export function Header() {
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
   }, [groundOpen])
 
+  // The count pops only when it goes up (a new save), not on page load or a delete.
+  const prevCount = useRef(savedCount)
+  const bump = savedCount > prevCount.current
+  useEffect(() => { prevCount.current = savedCount })
+
   const groundName = ground === 'custom' ? 'Custom ' + groundCustom : GROUNDS.find(g => g.id === ground)?.name ?? ''
 
   // ARIA tabs pattern: one tab in the Tab order; arrow keys, Home and End move between tabs.
@@ -76,7 +81,7 @@ export function Header() {
           <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
             aria-selected={!info && tab === t} aria-controls={'panel-' + t} tabIndex={tab === t ? 0 : -1}
             onClick={() => set({ tab: t })} onKeyDown={onTabKey}>
-            <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span className="count" aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+            <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
           </button>
         ))}
       </nav>

@@ -49,6 +49,16 @@ test('the hex field waits for a full code and explains a wrong one', async ({ pa
   void errors
 })
 
+test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const chip = page.locator('#schemeCards .card').first().locator('.chip').first()
+  await chip.click({ position: { x: 10, y: 40 } })
+  await expect(chip.locator('.chip-hex')).toHaveText('Copied ✓')
+  await expect(chip.locator('.chip-hex')).toHaveText('#2F6FB0', { timeout: 3000 })
+  void errors
+})
+
 test('mood shuffle can be undone', async ({ page, errors }) => {
   await page.goto('/#mood')
   await expect(page.locator('#moodCards .card')).toHaveCount(6)

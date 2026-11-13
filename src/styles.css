@@ -189,6 +189,9 @@ kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var
 }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+/* Reserve the bold width so the current tab doesn't shift the others. */
+.tab-label { display: inline-grid; }
+.tab-label::after { content: attr(data-text); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
 .count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); }
 
 /* Ground switcher. Wide screens show the five swatches inline; phones put them behind a toggle. */
@@ -209,6 +212,10 @@ kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var
 .ground-custom:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ground button[aria-pressed="true"], .ground-custom[data-active="true"], .ground-toggle[aria-expanded="true"] i {
   box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink);
+}
+@media (forced-colors: active) {
+  .brand-mark i { background: CanvasText; }
+  .ground button, .ground-custom, .ground-toggle i { forced-color-adjust: none; }
 }
 
 /* ========== Controls ========== */
@@ -575,6 +582,7 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
 .site-footer a { color: var(--ink); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin-top: var(--s-4); font-size: var(--text-ui); }
 .footer-links a { color: var(--ink-2); }
+@media (forced-colors: active) { .site-footer { background: none; border-top: 1px solid CanvasText; } }
 
 .info-page { max-width: 68ch; padding-bottom: var(--s-7); }
 .info-page .lede { font-size: var(--text-body); color: var(--ink); margin: 0 0 var(--s-2); }

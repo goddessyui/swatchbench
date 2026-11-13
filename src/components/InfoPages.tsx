@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { LICENSES } from '../generated/licenses'
 import type { InfoId } from '../state/store'
 
-const UPDATED = '27 October 2026'
+const UPDATED = 'October 27, 2026'
 const PORTFOLIO = 'https://tzarinapaula-it.vercel.app'
 const EMAIL = 'tzarina.paula@gmail.com'
 
@@ -29,18 +29,18 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
 function Privacy() {
   return (
     <Page title="Privacy">
-      <p className="lede">The short version: everything you make in Swatchbench stays on your device. There are no accounts, no cookies, no analytics and no ads.</p>
+      <p className="lede">The short version: everything you make in Swatchbench stays on your device. There are no accounts, no cookies, no analytics, and no ads.</p>
 
       <h2>What stays on your device</h2>
       <ul>
-        <li><strong>Saved palettes</strong> (colors, names, tags and the date you saved them) and your <strong>settings</strong> (base color, color wheel, lightness option, background). They're kept in your browser's local storage so they're there next time.</li>
+        <li><strong>Saved palettes</strong> (colors, names, tags, and the date you saved them) and your <strong>settings</strong> (base color, color wheel, lightness option, background). They're kept in your browser's local storage so they're there next time.</li>
         <li><strong>Images you open.</strong> They're analyzed inside your browser and never uploaded. They aren't stored: close the tab and they're gone.</li>
-        <li><strong>An offline copy of the app</strong> (its own code, styles and fonts), so it loads quickly and works without a connection.</li>
+        <li><strong>An offline copy of the app</strong> (its own code, styles, and fonts), so it loads quickly and works without a connection.</li>
       </ul>
-      <p>To delete all of it, clear this site's data in your browser settings, or delete palettes one by one on the Saved tab. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
+      <p>To delete all of it, clear this site's data in your browser settings or delete palettes one by one on the Saved tab. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
 
       <h2>What leaves your device</h2>
-      <p>Nothing you create. Swatchbench doesn't send your images, palettes or settings anywhere, and it makes no requests to other companies: the fonts are part of the app.</p>
+      <p>Nothing you create. Swatchbench doesn't send your images, palettes, or settings anywhere, and it makes no requests to other companies: the fonts are part of the app.</p>
       <p>If you share a palette link, the colors are written into the link itself. Anyone you give the link to can see those colors; nothing is stored on a server.</p>
 
       <h2>Hosting</h2>
@@ -81,7 +81,7 @@ function Accessibility() {
 
       <h2>Known limitations</h2>
       <ul>
-        <li>Picking a single pixel from an image needs a mouse, pen or touch. The automatic palette extraction from an image works without one.</li>
+        <li>Picking a single pixel from an image needs a mouse, pen, or touch. The automatic palette extraction from an image works without one.</li>
         <li>Swatchbench is visual by nature: palettes are described by name and hex code, but judging how colors look together still relies on sight.</li>
         <li>It hasn't yet been tested with a screen reader by a person; that's next.</li>
       </ul>
@@ -95,7 +95,7 @@ function Accessibility() {
 function Licenses() {
   return (
     <Page title="Credits and licenses">
-      <p className="lede">Swatchbench is built on these open-source projects. Their licenses ask that the text below goes wherever the software does.</p>
+      <p className="lede">Swatchbench is built on these open-source projects. Their licenses ask that the text below go wherever the software goes.</p>
       <ul className="license-list">
         {LICENSES.map(p => (
           <li key={p.name}>

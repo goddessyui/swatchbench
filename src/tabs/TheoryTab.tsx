@@ -17,7 +17,7 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
       <header className="page-head">
         <hgroup className="page-title">
           <h1 className="display">The theory behind the suggestions</h1>
-          <p className="lede">The color models, harmony theories and studies this app uses, each labeled with how much weight the evidence can bear.</p>
+          <p className="lede">The color models, harmony theories, and studies this app uses, each labeled with how much weight the evidence can bear.</p>
         </hgroup>
         <div className="legend">
           {(Object.keys(EV_LABEL) as Evidence[]).map(ev => (

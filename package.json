@@ -2,7 +2,7 @@
   "name": "swatchbench",
   "private": true,
   "version": "2.0.0",
-  "description": "Find colors that work together \u2014 by harmony, by mood, or from an image.",
+  "description": "Find colors that work together: by harmony, by mood, or from an image.",
   "type": "module",
   "scripts": {
     "dev": "vite",

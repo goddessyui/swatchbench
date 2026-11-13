@@ -1,7 +1,7 @@
 {
   "name": "Swatchbench",
   "short_name": "Swatchbench",
-  "description": "Find colors that work together — by harmony, by mood, or from an image.",
+  "description": "Find colors that work together: by harmony, by mood, or from an image.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

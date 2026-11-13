@@ -12,8 +12,8 @@
 
 ## Before you start
 
-- Work on branch `minimal-redesign` in `D:\YUI\Projects\Development\swatchbench`.
-- **Windows path quirk:** run Vitest and `npm run check` from PowerShell after `Set-Location 'D:\YUI\Projects\Development\swatchbench'` (capital `D:`). From a lowercase `d:` path every test file fails with `Cannot read properties of undefined (reading 'config')`.
+- Work on branch `minimal-redesign` in the repo root.
+- **Windows path quirk:** run Vitest and `npm run check` from PowerShell after `Set-Location` to the repo root using a capital drive letter (`D:\…`, not `d:\…`). From a lowercase `d:` path every test file fails with `Cannot read properties of undefined (reading 'config')`.
 - `npm run check` runs lint plus the spacing token check, typecheck, unit tests, the production build, and 33 Playwright tests (including axe accessibility checks). It takes about a minute.
 - **Never touch the Preview sample site** (`.site` and everything from `/* ========== Preview: the mock site` to `/* ========== Theory`, plus the `/* Mock site */` part of the 640px media query), except the font-token rename in Task 1.
 - Spacing rules: gaps and margins use 4, 8, 16, 32, 48, or 64px tokens. Padding inside a control may also use 2px and 12px.
@@ -85,7 +85,7 @@ describe('interface tokens', () => {
 
 - [ ] **Step 2: Run it to make sure it fails**
 
-Run (PowerShell): `Set-Location 'D:\YUI\Projects\Development\swatchbench'; npx vitest run src/styles.test.ts`
+Run (PowerShell, from the repo root): `npx vitest run src/styles.test.ts`
 Expected: the four `control borders reach 3:1` tests FAIL with `rule-strong is defined: expected undefined to be defined`. The `text passes` tests pass.
 
 - [ ] **Step 3: Replace the header comment and tokens**
@@ -905,14 +905,14 @@ Run: `npm run build`, then start the test server in the background: `node script
 
 - [ ] **Step 2: Take screenshots**
 
-Use the script at `C:\Users\USER\AppData\Local\Temp\claude\4e62580696609799\0d8ae133-1bb5-48fb-8fa6-c16e8f319067\scratchpad\shots.mjs` (it launches installed Chrome with `channel: 'chrome'`). Copy it into the repo root as `.shots.tmp.mjs` so it can import `@playwright/test`, change its file prefix from `now-` to `new-`, add `'image', 'saved'` to its tab list, and add a dark-ground Harmony shot:
+Use the screenshot script from the brainstorming session , kept outside the repo in the session scratchpad. It launches installed Chrome with `channel: 'chrome'`. Copy it into the repo root as `.shots.tmp.mjs` so it can import `@playwright/test`, change its file prefix from `now-` to `new-`, add `'image', 'saved'` to its tab list, and add a dark-ground Harmony shot:
 
 ```js
 await p.goto('http://localhost:4174/#harmony'); await p.getByRole('button', { name: /dark/i }).first().click(); await p.waitForTimeout(500)
 await p.screenshot({ path: `${out}/new-harmony-dark.png` })
 ```
 
-Run: `node ./.shots.tmp.mjs "<scratchpad path>"`, then delete `.shots.tmp.mjs`.
+Run: `node ./.shots.tmp.mjs "<output folder outside the repo>"`, then delete `.shots.tmp.mjs`.
 
 - [ ] **Step 3: Compare and report**
 

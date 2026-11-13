@@ -58,9 +58,11 @@ describe('interface tokens', () => {
         for (const [ink, ratio] of Object.entries(min))
           expect(contrast(need(t, ink), need(t, surface)), `${ink} on ${surface}`).toBeGreaterThanOrEqual(ratio)
     })
-    // The current tab sits on --raised and is the only text drawn there: it uses --ink.
+    // The current tab sits on --raised: its label uses --ink and the Saved count uses --ink-2.
     it(`the current tab's ink passes on --raised on the ${name} ground`, () => {
       expect(contrast(need(t, 'ink'), need(t, 'raised'))).toBeGreaterThanOrEqual(7)
+      // The Saved count (--ink-2) also sits there when Saved is the current tab.
+      expect(contrast(need(t, 'ink-2'), need(t, 'raised')), 'ink-2 on raised').toBeGreaterThanOrEqual(4.5)
       expect(need(t, 'raised')).not.toBe(need(t, 'panel-2'))
     })
     it(`control borders reach 3:1 on the ${name} ground`, () => {

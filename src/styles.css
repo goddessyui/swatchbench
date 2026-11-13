@@ -30,6 +30,7 @@
   /* Spacing, semantic. Space inside a group is always smaller than space between groups
      (Gestalt proximity), so groups read without boxes. Between elements the interface uses
      4, 8, 16, 32, 48 and 64px; padding inside a control may also use 2 and 12px. */
+  --content-max: 1440px;              /* width of main, the footer, and the header's inner column */
   --space-hairline: 2px;              /* optical only: padding inside badges and pills */
   --space-label: var(--s-1);          /* a label to its input; a heading to its description */
   --space-inline: var(--s-2);         /* controls in a row; swatches to their hex codes */
@@ -105,7 +106,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 1rem/1.5 var(--body);
+  font: var(--text-body)/1.5 var(--body);
   transition: background-color .35s ease, color .35s ease;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -115,7 +116,7 @@ p { text-wrap: pretty; }
 [hidden] { display: none !important; }
 .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
 
-main { max-width: 1440px; margin: 0 auto; padding: var(--s-6) var(--space-gutter); }
+main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--space-gutter); }
 .panel, .card { animation: rise .35s ease both; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .panel, .card { animation: none !important; } body { transition: none; } }
@@ -128,7 +129,7 @@ main { max-width: 1440px; margin: 0 auto; padding: var(--s-6) var(--space-gutter
 .hint { color: var(--ink-3); font-size: var(--text-ui); margin: var(--s-2) 0 0; }
 
 /* Small uppercase labels: section labels, field labels, the ground label. */
-.label, .field, .ground-label {
+.label, .field {
   font-size: var(--text-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: var(--tracking-caps);
 }
 .label { font-weight: 500; margin: 0 0 var(--s-3); }
@@ -161,34 +162,38 @@ kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var
 .mini-chip { width: 18px; height: 18px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
 
 /* ========== Header ========== */
-.skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--ink); color: var(--ground); padding: var(--s-3) var(--s-4); border-radius: var(--r); font-weight: 500; text-decoration: none; }
-.skip-link:focus { top: 12px; }
+.skip-link { position: absolute; left: var(--s-4); top: -100px; z-index: 100; background: var(--ink); color: var(--ground); padding: var(--s-3) var(--s-4); border-radius: var(--r); font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: var(--s-3); }
 .bar {
   position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: var(--s-5);
-  padding: var(--s-3) var(--space-gutter);
-  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  display: flex; align-items: center; gap: var(--s-6);
+  /* Inline padding matches main's column, so the brand starts where the page title starts
+     (main is 1440px wide, centered, with the gutter inside it). */
+  padding: var(--s-4) max(var(--space-gutter), calc((100% - var(--content-max)) / 2 + var(--space-gutter)));
+  background: color-mix(in srgb, var(--ground) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--rule);
 }
-.brand { display: flex; align-items: center; gap: var(--s-3); background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
-.brand-name { font-family: var(--site-display); font-size: var(--text-heading); letter-spacing: -.01em; line-height: 1; }
-.brand-mark { display: inline-grid; grid-template-columns: repeat(3, 7px); gap: var(--space-hairline); }
-.brand-mark i { height: 18px; border-radius: 1px; background: var(--ink); }
+.brand { display: flex; align-items: center; gap: var(--s-2); background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.brand-name { font-size: var(--text-body); font-weight: 600; letter-spacing: -.01em; line-height: 1; }
+.brand-mark { display: inline-grid; grid-template-columns: repeat(3, 5px); gap: var(--space-hairline); }
+.brand-mark i { height: 14px; border-radius: 1px; background: var(--ink); }
 .brand-mark i:nth-child(2) { opacity: .55; }
 .brand-mark i:nth-child(3) { opacity: .25; }
 
-.tabs { display: flex; gap: var(--space-hairline); overflow-x: auto; scrollbar-width: none; flex: 1; }
+/* Tabs: the current one is ink and 600; the rest are muted. No pill or underline. */
+.tabs { display: flex; gap: var(--s-1); overflow-x: auto; scrollbar-width: none; flex: 1; }
 .tabs button {
   background: none; border: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r);
-  color: var(--ink-2); cursor: pointer; white-space: nowrap; font-weight: 500;
+  color: var(--ink-3); cursor: pointer; white-space: nowrap; font-size: var(--text-ui);
 }
-.tabs button:hover { color: var(--ink); background: var(--panel-2); }
-.tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); box-shadow: inset 0 -2px 0 var(--ink); }
-.count { font-family: var(--mono); font-size: var(--text-ui); color: var(--ink-3); margin-left: var(--space-hairline); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); }
 
 /* Ground switcher. Wide screens show the five swatches inline; phones put them behind a toggle. */
 .ground { display: flex; align-items: center; gap: var(--s-2); }
+.ground-label { font-size: var(--text-ui); color: var(--ink-3); margin-right: var(--s-1); }
 .ground-wrap { display: contents; }
 .ground-toggle { display: none; }
 [data-ground="white"] { --swatch: var(--ground-white); }
@@ -198,8 +203,8 @@ kbd { font-family: var(--mono); font-size: var(--text-ui); border: 1px solid var
 /* Custom: a hue ring until a color is chosen, then that color (--custom-swatch, set in Header.tsx). */
 [data-ground="custom"] { --swatch: var(--custom-swatch, var(--hue-ring)); }
 .ground button, .ground-custom, .ground-toggle i {
-  position: relative; display: block; width: 24px; height: 24px; padding: 0; cursor: pointer;
-  border-radius: 50%; border: 1px solid var(--rule); background: var(--swatch);
+  position: relative; display: block; width: 20px; height: 20px; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 1px solid var(--rule-strong); background: var(--swatch);
 }
 .ground-custom:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ground button[aria-pressed="true"], .ground-custom[data-active="true"], .ground-toggle[aria-expanded="true"] i {
@@ -561,10 +566,14 @@ dialog::backdrop { background: rgba(20,20,20,.45); }
 .toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: var(--chip-r); padding: var(--space-hairline) var(--s-2); cursor: pointer; }
 
 /* ========== Footer, info pages, crash screen ========== */
-.site-footer { max-width: 1440px; margin: 0 auto; padding: var(--s-6) var(--space-gutter) var(--s-7); border-top: 1px solid var(--rule); }
+/* The hairline is drawn as a background, inset by the gutter, so it's exactly as wide as the content. */
+.site-footer {
+  max-width: var(--content-max); margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) var(--s-7);
+  background: linear-gradient(var(--rule), var(--rule)) top center / calc(100% - 2 * var(--space-gutter)) 1px no-repeat;
+}
 .site-footer p { margin: 0; font-size: var(--text-ui); color: var(--ink-3); max-width: 75ch; }
 .site-footer a { color: var(--ink); }
-.footer-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-3); font-size: var(--text-ui); }
+.footer-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin-top: var(--s-4); font-size: var(--text-ui); }
 .footer-links a { color: var(--ink-2); }
 
 .info-page { max-width: 68ch; padding-bottom: var(--s-7); }

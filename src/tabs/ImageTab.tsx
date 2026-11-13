@@ -289,7 +289,7 @@ export function ImageTab() {
                     </div>
                   ))}
                 </div>
-                <p className="hint">Bars show each color's share of {where}. "Find matches" opens harmony schemes for that color.</p>
+                <p className="hint">Bars show each color's share of {where}. “Find matches” opens harmony schemes for that color.</p>
               </div>
             </>
           )}

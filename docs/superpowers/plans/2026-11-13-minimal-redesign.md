@@ -258,7 +258,9 @@ Replace the whole `/* ========== Header ========== */` section (through the `.gr
 .bar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: var(--s-6);
-  padding: var(--s-4) var(--space-gutter);
+  /* Inline padding matches main's column, so the brand starts where the page title starts
+     (main is 1440px wide, centered, with the gutter inside it). */
+  padding: var(--s-4) max(var(--space-gutter), calc((100% - 1440px) / 2 + var(--space-gutter)));
   background: color-mix(in srgb, var(--ground) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--rule);
@@ -320,7 +322,11 @@ to:
 Replace the five footer rules (`.site-footer` through `.footer-links a`) with:
 
 ```css
-.site-footer { max-width: 1440px; margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) var(--s-7); border-top: 1px solid var(--rule); }
+/* The hairline is drawn as a background, inset by the gutter, so it's exactly as wide as the content. */
+.site-footer {
+  max-width: 1440px; margin: var(--s-8) auto 0; padding: var(--s-6) var(--space-gutter) var(--s-7);
+  background: linear-gradient(var(--rule), var(--rule)) top center / calc(100% - 2 * var(--space-gutter)) 1px no-repeat;
+}
 .site-footer p { margin: 0; font-size: var(--text-ui); color: var(--ink-3); max-width: 75ch; }
 .site-footer a { color: var(--ink); }
 .footer-links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin-top: var(--s-4); font-size: var(--text-ui); }
@@ -915,5 +921,7 @@ await p.screenshot({ path: `${out}/new-harmony-dark.png` })
 Run: `node ./.shots.tmp.mjs "<output folder outside the repo>"`, then delete `.shots.tmp.mjs`.
 
 - [ ] **Step 3: Compare and report**
+
+Also take the Harmony page at 1280 × 800 and 1920 × 1080 (`new-harmony-1280.png`, `new-harmony-1920.png`) and confirm: the brand mark's left edge, the page title's left edge, and the footer hairline's left end are the same x position (measure with `locator.boundingBox()`; they must match within 1px), and the custom-background swatch in the header is fully visible.
 
 Open each `new-*.png` beside its `now-*.png`. Check against the spec: no boxes or shadows on the page, one filled button per screen, Geist only outside the sample site, the 240px Harmony sidebar, and the two-column scheme grid. Report anything that doesn't match before calling the redesign done.

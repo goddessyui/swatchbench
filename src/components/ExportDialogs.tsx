@@ -151,7 +151,7 @@ export function SheetDialog() {
   return (
     <Dialog open={open} onClose={() => set({ sheetOpen: false })} id="sheetDialog" wide>
       <h2 className="label">Brand sheet</h2>
-      <label className="field"><span>Name</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="off" /></label>
+      <label className="field"><span>Name</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="off" maxLength={80} /></label>
       <div className="sheet-preview">{url && <img src={url} alt="Brand sheet preview" id="sheetImg" />}</div>
       <div className="export-actions">
         <button type="button" className="btn" disabled={!canvas} onClick={() => canvas?.toBlob(b => b && SwatchFiles.download(b, file + '.png'))}>Download PNG</button>

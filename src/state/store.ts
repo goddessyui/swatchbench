@@ -1,6 +1,8 @@
 /* App state in one zustand store. Long-lived preferences and saved palettes persist to
    localStorage; everything else lives for the session. Undo is a stack of closures that each
-   restore what one action changed. */
+   restore what one action changed. A step can carry a check that it still applies: an edit to a
+   Mood palette means nothing once that set of palettes has been replaced, and restoring it then
+   would put the old colors into a different palette. */
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import type { Hex } from '../lib/color'
@@ -52,7 +54,7 @@ export interface PreviewState {
 
 export interface ToastAction { label: string; run: () => void }
 export interface Toast { id: number; msg: string; hex?: Hex; action?: ToastAction }
-interface UndoStep { label: string; restore: () => void }
+interface UndoStep { label: string; restore: () => void; valid?: () => boolean }
 
 interface State {
   tab: TabId
@@ -68,6 +70,8 @@ interface State {
   seed: number
   anchor: boolean
   moodPals: Pal[] | null
+  /** Changes whenever the Mood palettes are replaced (new mood, anchor or shuffle), not on edits. */
+  moodGen: number
   preview: PreviewState
   saved: SavedPalette[]
   toast: Toast | null
@@ -79,7 +83,7 @@ interface State {
   set: (patch: Partial<State>) => void
   setPreview: (patch: Partial<PreviewState>) => void
   showToast: (msg: string, hex?: Hex, action?: ToastAction) => void
-  pushUndo: (label: string, restore: () => void) => void
+  pushUndo: (label: string, restore: () => void, valid?: () => boolean) => void
   undo: () => void
   savePalette: (colors: Hex[], name: string) => void
   updateSaved: (id: number, patch: Partial<SavedPalette>) => void
@@ -131,6 +135,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   seed: 1,
   anchor: false,
   moodPals: null,
+  moodGen: 0,
   preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', cvd: 'none', overrides: {}, layout: 'website' },
   saved: [],
   toast: null,
@@ -143,16 +148,19 @@ export const useStore = create<State>()(persist((set, get) => ({
   set: patch => set('tab' in patch && !('info' in patch) ? { ...patch, info: null } : patch),
   setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
   showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
-  pushUndo: (label, restore) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore }] })),
+  pushUndo: (label, restore, valid) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore, valid }] })),
   undo: () => {
-    const stack = get().undoStack
-    const step = stack[stack.length - 1]
+    // Steps whose palette is gone are dropped; the newest step that still applies is undone.
+    const stack = [...get().undoStack]
+    let step = stack.pop()
+    while (step?.valid && !step.valid()) step = stack.pop()
+    set({ undoStack: stack })
     if (!step) { get().showToast('Nothing to undo'); return }
-    set({ undoStack: stack.slice(0, -1) })
     step.restore()
     get().showToast('Undid ' + step.label)
   },
   savePalette: (colors, name) => {
+    if (!colors.length) { get().showToast('There are no colors to save'); return }
     const key = colors.join(',')
     if (get().saved.some(s => s.colors.join(',') === key)) { get().showToast('Already saved'); return }
     set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() }, ...s.saved] }))
@@ -178,7 +186,7 @@ export const useStore = create<State>()(persist((set, get) => ({
     }))
     get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
   },
-  openPreview: colors => set(s => ({ tab: 'preview', preview: { ...s.preview, colors: [...new Set(colors)].slice(0, 6), overrides: {} } })),
+  openPreview: colors => colors.length ? set(s => ({ tab: 'preview', preview: { ...s.preview, colors: [...new Set(colors)].slice(0, 6), overrides: {} } })) : get().showToast('There are no colors to preview'),
 }), {
   name: 'swatchbench:v2',
   storage: createJSONStorage(() => safeStorage),

@@ -56,6 +56,9 @@ export function ImageTab() {
   const [extractNonce, setExtractNonce] = useState(0)
   const [mood, setMood] = useState<ImageTools.PaletteMood>('balanced')
   const [extraction, setExtraction] = useState<Extraction | null>(null)
+  // Undo of a palette edit only applies to the extraction it was made in.
+  const extractionKey = useRef<string | undefined>(undefined)
+  useEffect(() => { extractionKey.current = extraction?.key })
   const press = useRef<{ start: { x: number; y: number }; cx: number; cy: number; dragging: boolean } | null>(null)
 
   const loadFile = (file?: File | null) => {
@@ -185,6 +188,13 @@ export function ImageTab() {
     showToast('Picked ' + hex, hex)
   }
 
+  // The browser took over the gesture: drop the press, and any half-drawn box goes back to the
+  // selected area (or away).
+  const onCancel = () => {
+    if (press.current?.dragging) setBox(region ? boxStyle({ x: region.x, y: region.y }, { x: region.x + region.w - 1, y: region.y + region.h - 1 }) : null)
+    press.current = null
+  }
+
   const where = region ? 'the selected area' : 'this image'
   const total = counts ? counts.warm + counts.cool + counts.neutral || 1 : 1
   const pct = (n: number) => Math.round(n / total * 100) + '%'
@@ -236,7 +246,7 @@ export function ImageTab() {
               </div>
             )}
             <canvas id="imgCanvas" ref={canvasRef} hidden={!image}
-              onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => { if (!press.current) setLoupe(null) }} />
+              onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onPointerLeave={() => { if (!press.current) setLoupe(null) }} />
             {box && <div className="area-box" style={box} />}
             <div className="loupe" hidden={!loupe} style={loupe ? { left: loupe.left, top: loupe.top } : undefined}>
               <canvas ref={loupeRef} width={96} height={96} /><span className="mono">{loupe?.hex}</span>
@@ -272,6 +282,9 @@ export function ImageTab() {
                   <button className="btn tiny ghost" onClick={() => { setRegion(null); setBox(null) }}>Use whole image</button>
                 </div>
               )}
+              {/* Transparent pixels are skipped, so a fully transparent image or area has no colors. */}
+              {!extraction.pal.colors.length && <p className="hint">There are no visible colors in {where}: it's fully transparent. Try another image{region ? ' or area' : ''}.</p>}
+              {extraction.pal.colors.length > 0 && <>
               <div className="palette-group">
                 <div className="palette-moods">
                   <span className="label">Palette</span>
@@ -282,7 +295,7 @@ export function ImageTab() {
                 <PaletteCard title={mood === 'balanced' ? `Colors from ${where} that work together` : `${PALETTE_MOODS.find(m => m[0] === mood)![1]} colors from ${where}`}
                   name={region ? 'From image area' : 'From image'}
                   blurb={MOOD_BLURBS[mood]}
-                  pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))}
+                  pal={extraction.pal} showProps onChange={pal => setExtraction(x => (x ? { ...x, pal } : x))} undoKey={() => extractionKey.current}
                   actions={<button className="btn tiny ghost" onClick={() => setExtractNonce(n => n + 1)}>Extract again</button>} />
               </div>
               <div className="card">
@@ -299,6 +312,7 @@ export function ImageTab() {
                 </div>
                 <p className="hint">Bars show each color's share of {where}. “Find matches” opens harmony schemes for that color.</p>
               </div>
+              </>}
             </>
           )}
         </div>

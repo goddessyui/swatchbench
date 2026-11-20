@@ -29,17 +29,19 @@ export function PreviewTab() {
     pushUndo(label, () => useStore.setState({ preview: before }))
     useStore.setState({ preview: next })
   }
-  // Live dragging in a color picker updates without undo; the first draft records one step.
-  const draftStart = useRef<PreviewState | null>(null)
+  // Live dragging in a color picker records one undo step for the whole drag. A drag continues
+  // only on the same swatch and while nothing else has changed the preview since its last draft,
+  // so a pick that ends without a `change` event can't swallow the undo step of the next edit.
+  const drag = useRef<{ i: number; after: PreviewState } | null>(null)
   const draftColor = (i: number, hex: Hex) => {
     const cur = useStore.getState().preview
-    if (!draftStart.current) {
-      draftStart.current = cur
+    if (!drag.current || drag.current.i !== i || drag.current.after !== cur) {
       pushUndo('color change', () => useStore.setState({ preview: cur }))
     }
     const old = cur.colors[i]
     const overrides = Object.fromEntries(Object.entries(cur.overrides).map(([k, v]) => [k, v === old ? hex : v]))
     setPreview({ colors: cur.colors.map((c, k) => (k === i ? hex : c)), overrides })
+    drag.current = { i, after: useStore.getState().preview }
   }
 
   const vars: Record<string, Hex> = {
@@ -71,7 +73,7 @@ export function PreviewTab() {
           {p.colors.map((hex, i) => (
             <label key={i} className="pv-swatch" style={{ background: hex }} title={hex + '. Click to change'}>
               <ColorInput value={hex} label={'Change color ' + (i + 1)}
-                onDraft={h => draftColor(i, h)} onCommit={h => { draftColor(i, h); draftStart.current = null }} />
+                onDraft={h => draftColor(i, h)} onCommit={h => { draftColor(i, h); drag.current = null }} />
               {p.colors.length > 2 && (
                 <button aria-label={'Remove ' + hex} onClick={e => { e.preventDefault(); edit('removing ' + hex, { ...p, colors: p.colors.filter((_, k) => k !== i), overrides: {} }) }}>×</button>
               )}

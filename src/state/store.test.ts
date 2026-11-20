@@ -49,3 +49,41 @@ describe('browser storage failures', () => {
     expect(useStore.getState().toast?.msg).not.toBe(STORAGE_FAILED)
   })
 })
+
+describe('undo', () => {
+  beforeEach(() => useStore.setState({ undoStack: [], toast: null }))
+
+  it('skips steps that no longer apply and undoes the newest one that does', () => {
+    const done: string[] = []
+    let current = 'a'
+    useStore.getState().pushUndo('first', () => done.push('first'))
+    useStore.getState().pushUndo('edit in a', () => done.push('edit in a'), () => current === 'a')
+    current = 'b' // the palette that edit belonged to has been replaced
+    useStore.getState().undo()
+    expect(done).toEqual(['first'])
+    expect(useStore.getState().undoStack).toEqual([])
+  })
+
+  it('says so when every step is stale', () => {
+    useStore.getState().pushUndo('gone', () => { throw new Error('should not run') }, () => false)
+    useStore.getState().undo()
+    expect(useStore.getState().toast?.msg).toBe('Nothing to undo')
+  })
+})
+
+describe('empty palettes', () => {
+  // A fully transparent image extracts to no colors; Preview can't build roles from nothing.
+  it('are not opened in Preview', () => {
+    const before = useStore.getState().preview
+    useStore.setState({ tab: 'image' })
+    useStore.getState().openPreview([])
+    expect(useStore.getState().tab).toBe('image')
+    expect(useStore.getState().preview).toBe(before)
+  })
+
+  it('are not saved', () => {
+    useStore.setState({ saved: [] })
+    useStore.getState().savePalette([], 'Empty')
+    expect(useStore.getState().saved).toEqual([])
+  })
+})

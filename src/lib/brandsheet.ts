@@ -14,6 +14,18 @@ function rgbText(hex: Hex): string {
   return [r, g, b].map(v => Math.round(v * 255)).join(' ');
 }
 
+/** Sets the largest font size from `max` down to `min` at which `s` fits `width`, and returns
+    `s`, shortened with an ellipsis if it doesn't fit even at `min`. */
+function fitText(g: CanvasRenderingContext2D, s: string, width: number, family: string, max: number, min: number): string {
+  for (let size = max; size >= min; size -= 4) {
+    g.font = `400 ${size}px ${family}`;
+    if (g.measureText(s).width <= width) return s;
+  }
+  let cut = [...s];
+  while (cut.length > 1 && g.measureText(cut.join('').trimEnd() + '…').width > width) cut = cut.slice(0, -1);
+  return cut.join('').trimEnd() + '…';
+}
+
 export async function render({ name = 'Brand colors', roles }: { name?: string; roles: Roles }): Promise<HTMLCanvasElement> {
   try { await document.fonts.ready; } catch { /* fonts optional */ }
   const brand: [string, Hex][] = [['Primary', roles.primary], ['Secondary', roles.secondary], ['Accent', roles.accent]];
@@ -29,8 +41,9 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
   };
   const line = (y: number) => { g.fillStyle = rule; g.fillRect(PAD, y, W - PAD * 2, 1); };
 
-  // Header
-  text(name, PAD, 140, `400 76px ${SERIF}`);
+  // Header. A long name steps down in size to fit the width, then is shortened with an ellipsis.
+  const title = fitText(g, name, W - PAD * 2, SERIF, 76, 44); // leaves g.font at the fitted size
+  text(title, PAD, 140, g.font);
   text('Color guide', PAD, 186, `500 22px ${SANS}`, ink2);
   text(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), W - PAD, 186, `400 20px ${SANS}`, ink2, 'right');
   line(220);

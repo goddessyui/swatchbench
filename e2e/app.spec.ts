@@ -83,6 +83,22 @@ test('mood shuffle can be undone', async ({ page, errors }) => {
   void errors
 })
 
+test('undo leaves alone mood palettes that replaced the edited ones', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const first = page.locator('#moodCards .card').first()
+  await first.getByLabel(/^Change #/).first().fill('#ff00ff')
+  await expect(first.locator('.hexes span').first()).toHaveText('#FF00FF')
+  // A new mood replaces the palettes; the edit's undo step no longer applies to anything shown.
+  await page.getByRole('radio', { name: /^Energetic/ }).click()
+  await expect(first.locator('.card-title')).toHaveText(/^Energetic/)
+  const energetic = await cardHexes(page, '#moodCards')
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await undo(page)
+  await expect(page.locator('.toast')).toContainText('Nothing to undo')
+  expect(await cardHexes(page, '#moodCards')).toEqual(energetic)
+  void errors
+})
+
 test('Space shuffles on the Mood tab, but not while a button has focus', async ({ page, errors }) => {
   await page.goto('/#mood')
   const before = await cardHexes(page, '#moodCards')
@@ -216,6 +232,20 @@ async function dropTestImage(page: Page) {
   })
   await expect(page.locator('#imageResults .card').first()).toBeVisible({ timeout: 10_000 })
 }
+
+test('a fully transparent image says it has no colors instead of an empty palette', async ({ page, errors }) => {
+  await page.goto('/#image')
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40
+    const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!)))
+    const dt = new DataTransfer()
+    dt.items.add(new File([blob], 'clear.png', { type: 'image/png' }))
+    document.getElementById('drop')!.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
+  })
+  await expect(page.locator('#imageResults')).toContainText('no visible colors', { timeout: 10_000 })
+  await expect(page.locator('#imageResults .card')).toHaveCount(0)
+  void errors
+})
 
 test('image: study views, area palette and true-color picking', async ({ page, errors }) => {
   await page.goto('/#image')

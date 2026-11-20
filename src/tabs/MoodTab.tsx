@@ -10,6 +10,11 @@ import { PaletteCard } from '../components/PaletteCard'
 const generatePals = (mood: MoodId, seed: number, anchor: Hex | null): Pal[] =>
   Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(r.colors, r.scheme))
 
+/** Each new set of palettes gets a number never used before, so undo steps from an earlier set
+    can tell they no longer apply (see moodGen in the store). */
+let lastGen = 0
+const nextGen = () => ++lastGen
+
 const schemeName = (id?: string) => (Theory.SCHEMES.find(s => s.id === id)?.name ?? id ?? '').toLowerCase()
 
 export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) {
@@ -28,7 +33,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   useEffect(() => {
     if (lastKey.current === genKey && moodPals) return
     lastKey.current = genKey
-    set({ moodPals: generatePals(mood, useStore.getState().seed, anchor) })
+    set({ moodPals: generatePals(mood, useStore.getState().seed, anchor), moodGen: nextGen() })
   }, [genKey, moodPals, mood, anchor, set])
 
   const dots = useMemo(() => Object.fromEntries(Moods.MOODS.map(m => [m.id, Moods.generate(m.id, { seed: 3, count: 1 })[0].colors.slice(0, 3)])), [])
@@ -37,11 +42,14 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   // Shuffle replaces palettes with nothing locked and rerolls the unlocked colors of the rest.
   const shuffle = () => {
     const before = moodPals?.map(clonePal) ?? null
-    const seedBefore = seed
-    pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore }))
+    const seedBefore = seed, genBefore = useStore.getState().moodGen, gen = nextGen()
+    // Only while these shuffled palettes are still showing: after a new mood, restoring them
+    // would show the old mood's palettes under the new mood's name.
+    pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore, moodGen: genBefore }), () => useStore.getState().moodGen === gen)
     const nextSeed = seed + 1
     const fresh = generatePals(mood, nextSeed, anchor)
     set({
+      moodGen: gen,
       seed: nextSeed,
       moodPals: fresh.map((p, i) => {
         const old = moodPals?.[i]
@@ -70,6 +78,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+  const moodGenNow = () => useStore.getState().moodGen
   const updatePal = (i: number, pal: Pal) => {
     const pals = useStore.getState().moodPals
     if (!pals) return
@@ -108,7 +117,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
       <div className="cards" id="moodCards">
         {(moodPals ?? []).map((pal, i) => (
           <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
-            pal={pal} showPad onChange={p => updatePal(i, p)}
+            pal={pal} showPad onChange={p => updatePal(i, p)} undoKey={moodGenNow}
             onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
             actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use first color as base</button>} />
         ))}

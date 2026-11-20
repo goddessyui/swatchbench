@@ -76,7 +76,8 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
         }}
         onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onHue(angleAt(e)) }}
         onPointerMove={e => { if (dragging.current) onHue(angleAt(e)) }}
-        onPointerUp={() => { dragging.current = false }} />
+        // A cancelled pointer (the browser took over the gesture) ends the drag too.
+        onPointerUp={() => { dragging.current = false }} onPointerCancel={() => { dragging.current = false }} />
       <p className="wheel-caption">{schemeName} · {Theory.MODELS[model]}. Drag the ring, or use the arrow keys, to change hue.</p>
     </div>
   )
@@ -87,7 +88,11 @@ function SchemeCard({ name, blurb, colors, base, onFocus }: { name: string; blur
   const key = colors.join()
   const [state, setState] = useState<{ key: string; pal: Pal }>({ key, pal: newPal(colors) })
   const pal = state.key === key ? state.pal : newPal(colors)
-  return <PaletteCard title={name} name={`${name} · ${base}`} blurb={blurb} pal={pal} showProps onChange={p => setState({ key, pal: p })} onActivate={onFocus} />
+  // Undo of an edit only applies while the card still shows the scheme that was edited.
+  const keyRef = useRef(key)
+  useEffect(() => { keyRef.current = key })
+  return <PaletteCard title={name} name={`${name} · ${base}`} blurb={blurb} pal={pal} showProps onChange={p => setState({ key, pal: p })}
+    undoKey={() => keyRef.current} onActivate={onFocus} />
 }
 
 export function HarmonyTab() {

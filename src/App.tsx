@@ -65,13 +65,15 @@ function useGround() {
   }, [ground, custom])
 }
 
-/** Ctrl/Cmd+Z undoes the last action, except while typing in a text field. */
+/** Ctrl/Cmd+Z undoes the last action, except while typing in a text field or while a dialog is
+    open (it would change the palette behind the dialog, out of sight). */
 function useUndoShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return
       const t = e.target as HTMLElement
       if (t.matches?.('input[type="text"], input[type="search"], input:not([type]), textarea')) return
+      if (document.querySelector('dialog[open]')) return
       e.preventDefault()
       useStore.getState().undo()
     }

@@ -21,8 +21,10 @@ interface ChipProps {
 function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
   const name = Color.describe(hex)
   // The native picker fires `input` while dragging; commit once on `change` so one pick = one undo step.
-  const [draft, setDraft] = useState<Hex | null>(null)
-  const shown = draft ?? hex
+  // A draft belongs to the color it started from: if no `change` comes (the pick ended where it
+  // began), a later reroll or undo still shows the real color instead of the leftover draft.
+  const [draft, setDraft] = useState<{ from: Hex; value: Hex } | null>(null)
+  const shown = draft && draft.from === hex ? draft.value : hex
   // "Copied ✓" replaces the hex for a moment, right where the click happened. Only after the
   // clipboard accepted it: a blocked copy keeps the hex and the toast explains.
   const [copied, setCopied] = useState(false)
@@ -51,7 +53,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
         </button>
         <label className="chip-tool" title="Change this color" onClick={e => e.stopPropagation()}>
           <EditIcon />
-          <ColorInput value={hex} label={'Change ' + hex} onDraft={setDraft} onCommit={v => { setDraft(null); if (v !== hex) onEdit(v) }} />
+          <ColorInput value={hex} label={'Change ' + hex} onDraft={v => setDraft({ from: hex, value: v })} onCommit={v => { setDraft(null); if (v !== hex) onEdit(v) }} />
         </label>
         {lockable && (
           <button
@@ -105,7 +107,12 @@ export interface PaletteCardProps {
   name: string
   blurb?: string
   pal: Pal
-  onChange: (pal: Pal) => void
+  /** Return false to refuse a change; nothing is recorded for undo then. */
+  onChange: (pal: Pal) => void | boolean
+  /** Identifies the palette this card shows right now. An undo step recorded under one key is
+      skipped once the key changes (the card shows a different palette), instead of writing
+      the old colors into the new one. */
+  undoKey?: () => unknown
   /** When given, colors can be locked and the card gets a Reroll button. */
   onReroll?: (pal: Pal) => Hex[]
   meta?: ReactNode
@@ -118,7 +125,7 @@ export interface PaletteCardProps {
   allowChroma?: number
 }
 
-export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate, allowChroma }: PaletteCardProps) {
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate, allowChroma, undoKey }: PaletteCardProps) {
   const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
   const ch = Theory.paletteScore(pal.colors, { allowChroma })
   const nLocked = pal.locked.filter(Boolean).length
@@ -126,8 +133,10 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
 
   const change = (next: Pal, label: string) => {
     const before = clonePal(pal)
-    pushUndo(label, () => onChange(before))
-    onChange(next)
+    if (onChange(next) === false) return false
+    const key = undoKey?.()
+    pushUndo(label, () => onChange(before), undoKey && (() => undoKey() === key))
+    return true
   }
   const edit = (i: number, hex: Hex) => {
     const next = clonePal(pal)
@@ -144,7 +153,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
     if (!onReroll) return
     const next = clonePal(pal)
     next.colors = onReroll(pal)
-    change(next, 'reroll of ' + name)
+    if (!change(next, 'reroll of ' + name)) return
     showToast(nLocked ? `Rerolled, kept ${nLocked} locked` : 'Rerolled', next.colors[0], undoAction())
   }
 

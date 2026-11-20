@@ -17,7 +17,7 @@ const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Ent
 
 /** Name and tag fields edit locally and save on blur/Enter, so typing doesn't write storage per key. */
 function SavedCard({ s }: { s: SavedPalette }) {
-  const { updateSaved, deleteSaved } = useStore.getState()
+  const { updateSaved, deleteSaved, showToast } = useStore.getState()
   const [name, setName] = useState(s.name)
   const [tags, setTags] = useState(s.tags.join(', '))
   const pal = newPal(s.colors)
@@ -30,7 +30,14 @@ function SavedCard({ s }: { s: SavedPalette }) {
           onBlur={() => updateSaved(s.id, { tags: parseTags(tags) })} onKeyDown={blurOnEnter} />
       </label>}
       name={s.name} blurb={'Saved ' + new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} pal={pal} showProps
-      onChange={p => updateSaved(s.id, { colors: p.colors })}
+      onChange={p => {
+        // The same rule as Save: one palette, saved once.
+        const twin = useStore.getState().saved.find(o => o.id !== s.id && o.colors.join() === p.colors.join())
+        if (twin) { showToast(`That matches ${twin.name}, which is already saved`); return false }
+        updateSaved(s.id, { colors: p.colors })
+      }}
+      // An edit can't be undone once its palette is deleted (it can again if the delete is undone).
+      undoKey={() => useStore.getState().saved.some(o => o.id === s.id)}
       actions={<button className="btn tiny ghost" onClick={() => deleteSaved(s.id)}>Delete</button>} />
   )
 }

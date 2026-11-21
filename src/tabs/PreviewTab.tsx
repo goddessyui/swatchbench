@@ -136,7 +136,7 @@ export function PreviewTab() {
         <div className="report">
           <div className="report-head">
             <h2 className="label">Contrast check</h2>
-            {anyFail && <button className="btn tiny" id="fixAll" onClick={runFixAll}>Fix all</button>}
+            {anyFail && <button className="btn tiny attention" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
           <p className="hint report-sub">WCAG ratio and APCA Lc for each pairing</p>
           <table className="contrast mono" id="contrastTable">

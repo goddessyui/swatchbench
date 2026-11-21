@@ -44,10 +44,10 @@ One shared card used on every tab that lists palettes (`src/components/PaletteCa
 
 - **Swatch strip first.** One joined strip, 4px radius, 168px tall on desktop and 132px below 600px wide. Pale swatches keep `--swatch-edge`.
 - **Area by width.** Where a palette has suggested areas (Harmony), each swatch's width is its share. This replaces the separate proportion bar and the "Suggested area: 61% · 39%" sentence. Where there are no areas, swatches are equal.
-- **Values inside the color.** Each swatch prints its hex (without `#`) and, when present, its % at the bottom left, in Plex Mono 12px. Text is black or white, whichever has the higher contrast against that swatch (`bestText` in `src/lib/color.ts`).
+- **Values inside the color.** Each swatch always prints its hex (with `#`, replacing the separate hex row under the strip) and, when present, its % at the bottom left, in Plex Mono 12px. Text is black or white, whichever has the higher contrast against that swatch (`bestText` in `src/lib/color.ts`).
 - **One line under the strip:** scheme name (16px, 600), harmony word in `--ink-3` 14px ("Harmonious", "Neutral", "Very harmonious"), then the actions right-aligned.
 - **Description** (Harmony only): one paragraph under that line, 14px, `--ink-2`, max 520px wide. Kept because "explains why" is half of the brief's purpose.
-- **Actions:** text buttons **Save**, **Preview** (Harmony, Image), and **More**, 14px weight 500, 16px apart. More opens a menu with Export, Tints & shades, and the numeric harmony score ("Score +0.10"). The menu is a floating layer: `--panel`, `--shadow`, full keyboard (arrows, Enter, Esc), focus returns to More on close.
+- **Actions:** text buttons **Save**, **Preview**, any card-specific action (Reroll on Mood, Use first color as base, Delete on Saved, Extract again on Image), and **More**, 14px weight 500, 16px apart, underlined only on hover. More opens a menu with Export and Tints & shades, and shows the numeric harmony score under them ("Harmony score +0.10"). The menu is a floating layer: `--panel`, `--shadow`, full keyboard (arrows, Enter, Esc), focus returns to More on close.
 - Harmony and Image use two columns (48px row gap, 40px column gap); Mood and Saved use three. One column below 900px.
 
 ## 4. Header and footer
@@ -62,8 +62,8 @@ One shared card used on every tab that lists palettes (`src/components/PaletteCa
 ## 5. Harmony
 
 - Title row: "Schemes for {name}" on the left, Sort select on the right.
-- **Base color strip** under the title, replacing the left column. One row: base swatch (56px square), hex field, Random, a value grid (RGB, HSL, OKLCH, On white, On black in two rows), and the hue wheel (76px) at the right end. 32px under it, a hairline, then the schemes.
-- The wheel keeps dragging, arrow keys, and its label (now its `aria-describedby` text, shown on focus as a tooltip instead of a permanent caption). The Wheel type select (Artist RYB, etc.) moves to the right of the wheel as a small select.
+- **Base color strip** under the title, replacing the left column. One row: base swatch (64px square), hex field, Random, a value grid (RGB, HSL, OKLCH, On white, On black in two rows), and the hue wheel (128px; 96px below 640px wide) at the right end. The wheel is redrawn with thicker ring and handles for its smaller size. A second row holds the Wheel select, Vary lightness, and the wheel's one-line hint; then a hairline and the schemes.
+- The wheel keeps dragging, arrow keys, and its label. Its caption ("Complementary · Artist wheel (RYB). Drag the ring…") becomes visually hidden `aria-describedby` text plus a `title` tooltip. The Vary lightness explanation moves into that checkbox's `title`.
 - Below 600px the strip wraps: swatch, hex, Random, and wheel on the first row; OKLCH and On white on the second; the other values behind a "More values" disclosure. The first scheme's strip must start within the first 844px of a 390px-wide screen.
 
 ## 6. Mood
@@ -77,20 +77,21 @@ One shared card used on every tab that lists palettes (`src/components/PaletteCa
 
 - "Nothing is uploaded" becomes the page subtitle directly under the title.
 - Two columns: the drop zone (1.5px dashed `--rule-strong`, 8px radius) and, before an image loads, a placeholder strip of five `--panel-2` blocks with "Its palette will appear here." The placeholder has the same height as the real strip, so nothing moves when the palette arrives.
-- The screenshot hint shortens to "or paste a screenshot with Ctrl V" (Cmd V on Apple devices, as today).
+- The screenshot hint shortens to "Or paste a screenshot with Ctrl+V" (⌘V on Apple devices, as today); the Win+Shift+S part goes.
 
 ## 8. Preview
 
 - **Toolbar, one row:** layout segmented control, Light/Dark, Simulate select, then right-aligned **Save palette** (the filled button) and **More** (Tints & shades, Brand sheet, Copy link).
-- **Roles row:** the seven role selects become pills (swatch, role name, hex in mono). Clicking a pill opens the same picker as today. The add-color button follows as a dashed pill "+ Add color". The separate palette chip row above the toolbar is removed; the pills are the palette.
-- **Contrast check:** title with Fix all on the right, a one-line subtitle "WCAG ratio and APCA Lc for each pairing", then rows of: pairing name, Aa sample, "16.69 · Lc 101" in mono, grade. Grades are plain text, no boxes. A fail reads "✕ Fail" so it never depends on color.
+- **Palette swatches** (add, edit, remove the palette's own colors) stay at the start of the toolbar row, 40px instead of 52px.
+- **Roles row:** the seven role selects become pills (swatch, role name, hex in mono). The native select is stretched invisibly over each pill, so clicking it opens the same list as today.
+- **Contrast check:** title with Fix all on the right, a one-line subtitle "WCAG ratio and APCA Lc for each pairing", then rows of: pairing name, Aa sample, "16.69:1 · Lc 101" in mono, grade. Passing grades are plain text, no boxes. A failing row keeps its Fix button, so a fail never depends on color.
 - The sample site (`.site` and `PreviewLayouts.tsx`) does not change.
 
 ## 9. Saved
 
 - Title, the "this browser only" sentence as subtitle, and search, Back up all, and Restore on the right.
 - Empty state: three placeholder strips of `--panel-2` blocks, then "Nothing saved yet. Press **Save** on any palette in Harmony, Mood, Image, or Preview."
-- Saved palettes use the shared card (§3) in three columns.
+- Saved palettes use the shared card (§3) in three columns. "Restore from backup" keeps its wording.
 
 ## 10. Theory
 
@@ -109,11 +110,14 @@ Unchanged from the November 13 spec except: buttons and text buttons use weight 
 
 ## 13. Files
 
+- `index.html`: `data-ground="white"` and `theme-color` `#FAFAF9`.
 - `src/main.tsx`: font imports.
+- `src/components/MoreMenu.tsx` (new): the card and Preview More menu.
 - `src/styles.css`: tokens, base, header, cards, every tab.
 - `src/components/Header.tsx`: tab markup without the track; phone ground dot.
 - `src/components/PaletteCard.tsx`: strip with values inside, area by width, More menu.
 - `src/tabs/HarmonyTab.tsx`, `MoodTab.tsx`, `ImageTab.tsx`, `PreviewTab.tsx`, `SavedTab.tsx`, `TheoryTab.tsx`.
+- `src/state/store.ts`: initial ground.
 - `src/lib/brandsheet.ts`, `scripts/og.mjs`, `public/og.png`.
 - `src/generated/licenses.ts` (regenerated by `npm run licenses`), and the Credits page test in `e2e/app.spec.ts` that names font packages.
 - `docs/project-brief.md` §6 and §9: fonts, weights, and default ground.
@@ -121,10 +125,10 @@ Unchanged from the November 13 spec except: buttons and text buttons use weight 
 ## 14. Testing
 
 - `npm run check` after every step (lint and token check, typecheck, unit tests, build, Playwright and axe).
-- Update e2e tests that click Export or Tints & shades on a card so they open More first.
+- Update e2e tests that read `.hexes span` to read `.chip-hex`, and tests that click Export, Tints & shades, or Brand sheet so they open More first.
 - New e2e: the More menu opens with Enter, moves with arrow keys, closes with Esc, and returns focus.
 - New e2e (phone project, `@phone`): the first scheme strip on Harmony is within the first viewport at 390 × 844.
-- Contrast: `src/styles.test.ts` passes on all grounds after the White ground change; the black/white hex label inside each swatch reaches 4.5:1, checked by a unit test over the test palettes.
+- Contrast: `src/styles.test.ts` passes on all grounds after the White ground change. Hex labels inside swatches use `bestText`, as the hover labels do today; mid-tone swatches can't reach 4.5:1 with either black or white, which is a property of the color, not the interface.
 - Before and after screenshots of every tab at 1440 × 900 and 390 × 844 on the White ground, plus Harmony on the dark ground, saved in the scratchpad for review.
 
 ## 15. Build order

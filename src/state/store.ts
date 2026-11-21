@@ -129,7 +129,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   vary: true,
   sort: 'classic',
   focusScheme: 'complementary',
-  ground: 'light',
+  ground: 'white',
   groundCustom: DEFAULT_GROUND_CUSTOM,
   mood: 'calm',
   seed: 1,

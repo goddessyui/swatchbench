@@ -5,6 +5,7 @@ import type { Hex } from '../lib/color'
 import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
 import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck } from '../state/helpers'
 import { ColorInput } from '../components/ColorInput'
+import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
 
 const ROLES: [RoleKey, string][] = [
@@ -84,30 +85,32 @@ export function PreviewTab() {
               onClick={() => edit('adding a color', { ...p, colors: [...p.colors, Theory.rotate(p.colors[0], 180, 'ryb')] })}>+</button>
           )}
         </div>
-        <div className="pv-opts">
-          <div className="seg" id="layoutSeg" role="group" aria-label="Layout">
-            {LAYOUTS.map(([id, label]) => <button key={id} data-layout={id} aria-pressed={p.layout === id} onClick={() => setPreview({ layout: id })}>{label}</button>)}
-          </div>
-          <div className="seg" role="group" aria-label="Theme">
-            {(['light', 'dark'] as const).map(t => (
-              <button key={t} data-theme={t} aria-pressed={p.theme === t}
-                onClick={() => { if (p.theme !== t) edit('theme switch', { ...p, theme: t, overrides: {} }) }}>{t === 'light' ? 'Light' : 'Dark'}</button>
-            ))}
-          </div>
-          <label className="field inline">
-            <span>Simulate</span>
-            <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
-              {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
+        <div className="seg" id="layoutSeg" role="group" aria-label="Layout">
+          {LAYOUTS.map(([id, label]) => <button key={id} data-layout={id} aria-pressed={p.layout === id} onClick={() => setPreview({ layout: id })}>{label}</button>)}
+        </div>
+        <div className="seg" role="group" aria-label="Theme">
+          {(['light', 'dark'] as const).map(t => (
+            <button key={t} data-theme={t} aria-pressed={p.theme === t}
+              onClick={() => { if (p.theme !== t) edit('theme switch', { ...p, theme: t, overrides: {} }) }}>{t === 'light' ? 'Light' : 'Dark'}</button>
+          ))}
+        </div>
+        <label className="field inline">
+          <span>Simulate</span>
+          <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
+            {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <div className="pv-actions">
           <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview')}>Save palette</button>
-          <button className="btn ghost" id="pvScales" onClick={() => {
-            const brand = ([['primary', roles.primary], ['secondary', roles.secondary], ['accent', roles.accent]] as const)
-              .filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i)
-            set({ scalesDialog: { colors: brand.map(b => b[1]), names: brand.map(b => b[0]) } })
-          }}>Tints &amp; shades</button>
-          <button className="btn ghost" id="pvSheet" onClick={() => set({ sheetOpen: true })}>Brand sheet</button>
-          <button className="btn ghost" id="pvShare" onClick={() => copyShareLink(p.colors)}>Copy link</button>
+          <MoreMenu items={[
+            { label: 'Tints & shades', id: 'pvScales', onSelect: () => {
+              const brand = ([['primary', roles.primary], ['secondary', roles.secondary], ['accent', roles.accent]] as const)
+                .filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i)
+              set({ scalesDialog: { colors: brand.map(b => b[1]), names: brand.map(b => b[0]) } })
+            } },
+            { label: 'Brand sheet', id: 'pvSheet', onSelect: () => set({ sheetOpen: true }) },
+            { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors) },
+          ]} />
         </div>
       </div>
 
@@ -116,8 +119,8 @@ export function PreviewTab() {
           const options = [...new Set([...p.colors, auto[key], roles[key]])]
           return (
             <label className="role" key={key}>
-              <i style={{ background: roles[key] }} />{label}
-              <select aria-label={label + ' color'} value={roles[key]}
+              <i style={{ background: roles[key] }} />{label}<span className="mono role-hex">{roles[key]}</span>
+              <select className="role-select" aria-label={label + ' color'} value={roles[key]}
                 onChange={e => edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: e.target.value } })}>
                 {options.map(h => <option key={h} value={h}>{h}</option>)}
               </select>
@@ -135,6 +138,7 @@ export function PreviewTab() {
             <h2 className="label">Contrast check</h2>
             {anyFail && <button className="btn tiny" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
+          <p className="hint report-sub">WCAG ratio and APCA Lc for each pairing</p>
           <table className="contrast mono" id="contrastTable">
             <tbody>
               {checks.map(ck => {
@@ -155,7 +159,7 @@ export function PreviewTab() {
                           edit('contrast fix', next)
                           showToast('Fixed ' + ck.label.toLowerCase(), currentRoles(next)[ck.role], undoAction())
                         }}>Fix</button>
-                      ) : <span className="badge">{lvl}</span>}
+                      ) : <span className="grade">{lvl}</span>}
                     </td>
                   </tr>
                 )

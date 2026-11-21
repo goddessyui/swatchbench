@@ -162,9 +162,11 @@ test('every preview layout renders', async ({ page, errors }) => {
 
 test('tints & shades and the brand sheet', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.getByRole('button', { name: 'More' }).click()
   await page.locator('#pvScales').click()
   await expect(page.locator('#scalesDialog .scale-step')).toHaveCount(33)
   await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'More' }).click()
   await page.locator('#pvSheet').click()
   const img = page.locator('#sheetImg')
   await expect(img).toBeVisible({ timeout: 10_000 })

@@ -446,17 +446,21 @@ select option { background: var(--panel); color: var(--ink); }
 .share-row .bar-track i { display: block; height: 100%; background: var(--ink-2); }
 
 /* ========== Preview: controls and report ========== */
-.preview-controls { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-6); }
-.pv-palette { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.pv-swatch { position: relative; width: 52px; height: 52px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); overflow: hidden; }
-.pv-swatch button { position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-radius: 0 0 0 var(--chip-r); border: 0; font-size: var(--text-body); line-height: 24px; padding: 0; cursor: pointer; background: rgba(0,0,0,.6); color: #fff; opacity: 0; }
+.preview-controls { display: flex; gap: var(--s-4); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-4); }
+.pv-palette { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-right: var(--s-2); }
+.pv-swatch { position: relative; width: 40px; height: 40px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); overflow: hidden; }
+.pv-swatch button { position: absolute; top: 0; right: 0; width: 20px; height: 20px; border-radius: 0 0 0 var(--chip-r); border: 0; font-size: var(--text-ui); line-height: 20px; padding: 0; cursor: pointer; background: rgba(0,0,0,.6); color: #fff; opacity: 0; }
 .pv-swatch:hover button, .pv-swatch button:focus-visible { opacity: 1; }
-.pv-add { width: 52px; height: 52px; border-radius: var(--chip-r); border: 1px dashed var(--rule-strong); background: transparent; cursor: pointer; font-size: var(--text-heading); color: var(--ink-3); }
-.pv-opts { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
-.roles { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-6); }
-.role { display: flex; align-items: center; gap: var(--s-2); font-size: var(--text-ui); color: var(--ink-3); }
-.role select { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink); background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--r); padding: var(--s-1) var(--s-2); }
-.role i { width: 14px; height: 14px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
+.pv-add { width: 40px; height: 40px; border-radius: var(--chip-r); border: 1px dashed var(--rule-strong); background: transparent; cursor: pointer; font-size: var(--text-heading); color: var(--ink-3); }
+.pv-actions { display: flex; align-items: center; gap: var(--s-4); margin-left: auto; }
+/* Roles: pills with the native select stretched invisibly over each one. */
+.roles { display: flex; flex-wrap: wrap; gap: var(--s-2); padding-bottom: var(--s-5); margin-bottom: var(--space-field); border-bottom: 1px solid var(--rule); }
+.role { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); border: 1px solid var(--rule-strong); border-radius: 999px; padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1); font-size: var(--text-ui); color: var(--ink); cursor: pointer; }
+.role:hover { border-color: var(--ink); }
+.role:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.role i { width: 22px; height: 22px; border-radius: 50%; box-shadow: var(--swatch-edge); }
+.role-hex { font-size: var(--text-mono); color: var(--ink-3); }
+.role-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-group); align-items: start; }
 
 .report { position: sticky; top: calc(var(--header-h) + var(--s-4)); background: var(--ground); }
@@ -468,11 +472,13 @@ select option { background: var(--panel); color: var(--ink); }
 .contrast td { padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .contrast td + td { padding-left: var(--s-3); }
 .contrast td:first-child { font-family: var(--body); color: var(--ink-2); padding-left: 0; }
-.contrast td:last-child { padding-right: 0; }
+.contrast td:last-child { padding-right: 0; text-align: right; }
 .contrast td:nth-child(3) { white-space: nowrap; }
-.contrast .lc { display: block; color: var(--ink-3); }
+.contrast .lc { color: var(--ink-3); }
+.contrast .lc::before { content: " · "; }
+.grade { font-family: var(--body); font-weight: 500; }
+.report-sub { margin: 0 0 var(--s-2); }
 .pair { display: inline-grid; place-items: center; width: 34px; height: 22px; border-radius: var(--r-xs); font-weight: 600; font-family: var(--body); }
-.badge { display: inline-block; padding: var(--space-hairline) var(--s-2); border-radius: var(--r-xs); border: 1px solid var(--rule-strong); min-width: 3.25em; text-align: center; }
 .btn.fix { padding: var(--space-hairline) var(--s-2); }
 
 /* ========== Preview: the mock site ==========
@@ -768,9 +774,9 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .drop { min-height: 240px; }
   .share-row { grid-template-columns: 28px 70px 1fr; }
   .share-row .btn { grid-column: 2 / -1; justify-self: start; }
-  .pv-opts { width: 100%; }
-  .pv-opts .field.inline { flex: 1 1 100%; min-width: 0; order: 1; }
-  .pv-opts select { width: 100%; }
+  .pv-actions { margin-left: 0; flex-basis: 100%; }
+  .preview-controls .field.inline { flex: 1 1 100%; min-width: 0; }
+  .preview-controls select { width: 100%; }
   #layoutSeg { width: 100%; }
   #layoutSeg button { flex: 1; padding-inline: var(--s-2); }
   .theory-list { columns: 1; }
@@ -812,6 +818,12 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .chip:hover, .chip:focus-within { flex-grow: var(--grow, 1); min-width: min(4.25rem, 20%); }
   .chip-lock { display: none; }
 }
+/* The ratio and Lc stack when one line would push the contrast table past a 320px screen. */
+@media (max-width: 380px) {
+  .contrast td:nth-child(3) { white-space: normal; }
+  .contrast .lc { display: block; }
+  .contrast .lc::before { content: none; }
+}
 /* Touch: 44px targets where space allows (guide ch. 6, Fitts's law). Chip tools stay at 36px
    so three fit in a narrow swatch, still above WCAG 2.2's 24px minimum. */
 @media (hover: none) and (pointer: coarse) {
@@ -820,12 +832,13 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .chip-tool { width: 36px; height: 36px; }
   .chip-tools { gap: var(--s-2); }
   .pv-swatch button { width: 28px; height: 28px; line-height: 28px; }
+  .role { min-height: var(--target-touch); }
   /* Ground buttons keep a small circle but get a 44px hit area, with 8px between hit areas. */
   .ground { gap: calc(var(--target-touch) - var(--ground-dot) + var(--s-2)); }
   .ground button, .ground-custom { width: var(--ground-dot); height: var(--ground-dot); }
   .ground button::after, .ground-custom::after { content: ""; position: absolute; inset: calc((var(--ground-dot) - var(--target-touch)) / 2); }
   /* iOS zooms into inputs smaller than 16px. */
-  input, select, textarea, .field input, .field select, .role select, .tags-row input, .title-input { font-size: var(--text-body); }
+  input, select, textarea, .field input, .field select, .role-select, .tags-row input, .title-input { font-size: var(--text-body); }
   .shortcut-hint { display: none; }
 }
 @media (max-width: 380px) { .base-hex input { width: 6em; } #wheel { width: 88px; height: 88px; } }

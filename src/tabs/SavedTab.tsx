@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
 import { backupJson, MAX_BACKUP_CHARS, MAX_NAME_CHARS, MAX_PALETTES, parseBackup, parseTags } from '../state/backup'
 import { download } from '../lib/swatchfiles'
@@ -13,19 +13,30 @@ function matches(s: SavedPalette, query: string, tag: string | null) {
 
 const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') e.currentTarget.blur() }
 
-/** Name and tag fields edit locally and save on blur/Enter, so typing doesn't write storage per key. */
+/** A text field that edits a draft while focused and saves it on blur/Enter, so typing doesn't
+    write storage per key. Unfocused it shows the stored value, which another tab may change; a
+    visit that changes nothing saves nothing, so it can't write an old value over a newer one. */
+function useDraft(stored: string, save: (text: string) => void) {
+  const [draft, setDraft] = useState<{ start: string; text: string } | null>(null)
+  return {
+    value: draft?.text ?? stored,
+    onFocus: () => setDraft({ start: stored, text: stored }),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setDraft(d => ({ start: d?.start ?? stored, text: e.target.value })),
+    onBlur: () => { if (draft && draft.text !== draft.start) save(draft.text); setDraft(null) },
+    onKeyDown: blurOnEnter,
+  }
+}
+
 function SavedCard({ s }: { s: SavedPalette }) {
   const { updateSaved, deleteSaved, showToast } = useStore.getState()
-  const [name, setName] = useState(s.name)
-  const [tags, setTags] = useState(s.tags.join(', '))
+  const name = useDraft(s.name, text => updateSaved(s.id, { name: text.trim() || 'Palette' }))
+  const tags = useDraft(s.tags.join(', '), text => updateSaved(s.id, { tags: parseTags(text) }))
   const pal = newPal(s.colors)
   return (
     <PaletteCard
-      title={<input className="title-input" value={name} aria-label="Palette name" maxLength={MAX_NAME_CHARS} onChange={e => setName(e.target.value)}
-        onBlur={() => updateSaved(s.id, { name: name.trim() || 'Palette' })} onKeyDown={blurOnEnter} />}
+      title={<input className="title-input" aria-label="Palette name" maxLength={MAX_NAME_CHARS} {...name} />}
       meta={<label className="tags-row">Tags
-        <input value={tags} placeholder="e.g. client, warm, logo" aria-label="Tags, separated by commas" onChange={e => setTags(e.target.value)}
-          onBlur={() => updateSaved(s.id, { tags: parseTags(tags) })} onKeyDown={blurOnEnter} />
+        <input placeholder="e.g. client, warm, logo" aria-label="Tags, separated by commas" {...tags} />
       </label>}
       name={s.name} blurb={'Saved ' + new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} pal={pal} showProps
       onChange={p => {

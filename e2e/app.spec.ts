@@ -256,6 +256,32 @@ test('a palette saved in another tab survives activity in this one', async ({ pa
   void errors
 })
 
+test('offline: the service worker keeps one copy of the page and serves it for any URL', async ({ page, context, errors }) => {
+  test.skip(!!process.env.BASE_URL, 'changes the network state of the live site test run')
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  // A second load runs through the now-active worker.
+  await page.goto('/?from=link')
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  const keys = async () => page.evaluate(async () => {
+    const all: string[] = []
+    for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) all.push(new URL(r.url).pathname + new URL(r.url).search)
+    return all
+  })
+  await expect.poll(keys).toContain('/index.html')
+  expect((await keys()).filter(k => k.includes('?'))).toEqual([])
+  // A file left from an earlier deploy is pruned on the next page load; the current ones stay.
+  await page.evaluate(async () => (await caches.open((await caches.keys())[0])).put('./assets/index-OldDeploy.js', new Response('old')))
+  await page.reload()
+  await expect.poll(keys).not.toContain('/assets/index-OldDeploy.js')
+  expect((await keys()).some(k => /^\/assets\/index-.*\.js$/.test(k))).toBe(true)
+  await context.setOffline(true)
+  await page.goto('/?another=query#mood')
+  await expect(page.locator('#moodCards .card').first()).toBeVisible()
+  await context.setOffline(false)
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

@@ -9,7 +9,7 @@ import { useStore, clonePal, undoAction, type Pal } from '../state/store'
 import { copy } from '../state/helpers'
 import { CopyIcon, EditIcon, LockIcon, UnlockIcon } from './icons'
 import { ColorInput } from './ColorInput'
-import { MoreMenu } from './MoreMenu'
+import { MoreMenu, type MoreItem } from './MoreMenu'
 
 interface ChipProps {
   hex: Hex
@@ -113,13 +113,15 @@ export interface PaletteCardProps {
   showProps?: boolean
   showPad?: boolean
   actions?: ReactNode
+  /** Extra entries appended to the More menu (keeps the visible actions short on phones). */
+  moreItems?: MoreItem[]
   /** Called when the card is hovered or focused. */
   onActivate?: () => void
   /** OKLCH chroma this palette's style calls for (bold moods); saturation up to it isn't scored down. */
   allowChroma?: number
 }
 
-export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, onActivate, allowChroma, undoKey }: PaletteCardProps) {
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, moreItems, onActivate, allowChroma, undoKey }: PaletteCardProps) {
   const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
   const ch = Theory.paletteScore(pal.colors, { allowChroma })
   const nLocked = pal.locked.filter(Boolean).length
@@ -184,6 +186,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
                   const colors = [...new Set(pal.colors)]
                   set({ scalesDialog: { colors, names: colors.map((_, i) => 'color-' + (i + 1)) } })
                 } },
+                ...(moreItems ?? []),
               ]}
               note={<>Harmony score {(ch >= 0 ? '+' : '') + ch.toFixed(2)}</>} />
           </div>

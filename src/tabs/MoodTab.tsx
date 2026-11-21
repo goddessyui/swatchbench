@@ -112,7 +112,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
             pal={pal} showPad onChange={p => updatePal(i, p)} undoKey={moodGenNow}
             onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
-            actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use first color as base</button>} />
+            moreItems={[{ label: 'Use first color as base', onSelect: () => set({ base: pal.colors[0], tab: 'harmony' }) }]} />
         ))}
       </div>
       <section className="why" aria-labelledby="whyTitle">

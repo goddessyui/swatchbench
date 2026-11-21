@@ -354,6 +354,26 @@ test('a hidden toast leaves nothing to tab to', async ({ page, errors }) => {
   void errors
 })
 
+test('focus on Undo moves to the content when the toast hides or Undo is used', async ({ page, errors }) => {
+  await page.clock.install()
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await tab(page, 'Saved')
+  const deleteCard = () => page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
+  await deleteCard()
+  await page.getByRole('button', { name: 'Undo' }).focus()
+  await page.clock.runFor(5000)
+  await expect(page.locator('#main')).toBeFocused()
+  await undo(page)
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await deleteCard()
+  await page.getByRole('button', { name: 'Undo' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await expect(page.locator('#main')).toBeFocused()
+  void errors
+})
+
 test('bad stored settings are ignored, and stored palettes kept', async ({ page, errors }) => {
   await page.addInitScript(() => localStorage.setItem('swatchbench:v2', JSON.stringify({
     state: { base: 'not a color', ground: 'custom', groundCustom: 7, model: 'nope', saved: [{ id: 1, name: 'Kept', tags: [], colors: ['#2F6FB0', '#E59A3A'], at: '2026-11-13T00:00:00.000Z' }, 'junk'] },

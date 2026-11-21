@@ -282,6 +282,20 @@ test('offline: the service worker keeps one copy of the page and serves it for a
   void errors
 })
 
+test('a hidden toast leaves nothing to tab to', async ({ page, errors }) => {
+  await page.clock.install()
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await tab(page, 'Saved')
+  await page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  await page.clock.runFor(5000)
+  await expect(page.locator('.toast')).not.toHaveClass(/show/)
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  expect(await page.locator('.toast').evaluate(el => el.querySelectorAll('button, a, input, [tabindex]').length)).toBe(0)
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

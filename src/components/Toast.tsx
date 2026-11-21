@@ -11,11 +11,15 @@ export function Toast() {
     const t = setTimeout(() => setDismissed(toast.id), toast.action ? 4500 : 1800)
     return () => clearTimeout(t)
   }, [toast])
+  // A hidden toast keeps its text for the fade-out but drops its button: an invisible Undo must
+  // not take keyboard focus or be clickable after its time is up. The live region itself is
+  // never made inert or display:none, since screen readers announce changes to a region that
+  // is already in the accessibility tree, not one that appears along with its text.
   return (
     <div className={'toast' + (visible ? ' show' : '')} role="status" aria-live="polite">
       {toast?.hex && <i style={{ background: toast.hex }} />}
       {toast?.msg}
-      {toast?.action && <button onClick={() => { setDismissed(toast.id); toast.action?.run() }}>{toast.action.label}</button>}
+      {visible && toast?.action && <button onClick={() => { setDismissed(toast.id); toast.action?.run() }}>{toast.action.label}</button>}
     </div>
   )
 }

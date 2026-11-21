@@ -1,5 +1,5 @@
-/* The palette card used by every tab: harmony score, color strip with copy/edit/lock tools,
-   optional proportion and emotion bars, and actions. The card is controlled: it renders `pal`
+/* The palette card used by every tab: harmony label, color strip with values inside and copy/edit/lock tools,
+   optional emotion bars, and actions (Export and Tints & shades under More). The card is controlled: it renders `pal`
    and reports changes through onChange, recording an undo step for each. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as Color from '../lib/color'
@@ -9,6 +9,7 @@ import { useStore, clonePal, undoAction, type Pal } from '../state/store'
 import { copy } from '../state/helpers'
 import { CopyIcon, EditIcon, LockIcon, UnlockIcon } from './icons'
 import { ColorInput } from './ColorInput'
+import { MoreMenu } from './MoreMenu'
 
 interface ChipProps {
   hex: Hex
@@ -16,9 +17,11 @@ interface ChipProps {
   lockable: boolean
   onEdit: (hex: Hex) => void
   onToggleLock: () => void
+  /** Suggested area as a fraction; sets the swatch width and prints a percentage. */
+  share?: number
 }
 
-function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
+function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps) {
   const name = Color.describe(hex)
   // The native picker fires `input` while dragging; commit once on `change` so one pick = one undo step.
   // A draft belongs to the color it started from: if no `change` comes (the pick ended where it
@@ -41,7 +44,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
   return (
     <div
       className={'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '')}
-      style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown }}
+      style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown, ...(share !== undefined ? { flexGrow: share } : null) }}
       title={`${hex} · ${name}. Click to copy`}
       // Mouse shortcut only: keyboard and screen-reader users get the same action from the
       // Copy button inside, so the swatch itself isn't a (nested) interactive control.
@@ -67,7 +70,10 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock }: ChipProps) {
         )}
       </div>
       {locked && <span className="chip-lock" role="img" aria-label="Locked"><LockIcon /></span>}
-      <span className="chip-hex" style={{ color: Color.bestText(shown) }}>{copied ? 'Copied ✓' : shown}</span>
+      <span className="chip-label">
+        <span className="chip-hex">{copied ? 'Copied ✓' : shown}</span>
+        {share !== undefined && <span className="chip-share">{Math.round(share * 100)}%</span>}
+      </span>
     </div>
   )
 }
@@ -85,18 +91,6 @@ export function PadBars({ colors }: { colors: Hex[] }) {
   return (
     <div className="pad" title="Estimated from brightness and saturation (Valdez & Mehrabian, 1994)">
       {row('Pleasure', p.pleasure)}{row('Arousal', p.arousal)}{row('Dominance', p.dominance)}
-    </div>
-  )
-}
-
-export function PropBar({ colors }: { colors: Hex[] }) {
-  const p = Theory.proportions(colors)
-  return (
-    <div className="prop-group">
-      <div className="prop" title="Suggested areas, after Itten's contrast of extension">
-        {colors.map((c, i) => <i key={i} style={{ background: c, width: `${p[i] * 100}%` }} />)}
-      </div>
-      <div className="prop-label">Suggested area: {p.map(v => Math.round(v * 100) + '%').join(' · ')}</div>
     </div>
   )
 }
@@ -157,42 +151,47 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
     showToast(nLocked ? `Rerolled, kept ${nLocked} locked` : 'Rerolled', next.colors[0], undoAction())
   }
 
+  const shares = showProps ? Theory.proportions(pal.colors) : undefined
+
   return (
     <article className="card" onMouseEnter={onActivate} onFocus={onActivate}>
+      <div className="strip" title={shares ? "Widths show suggested areas, after Itten's contrast of extension" : undefined}>
+        {pal.colors.map((hex, i) => (
+          <Chip key={i} hex={hex} share={shares?.[i]} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />
+        ))}
+      </div>
+      {shares && <p className="sr-only">Suggested area: {shares.map(v => Math.round(v * 100) + '%').join(', ')}</p>}
       <div className="card-top">
         <div className="card-head">
           {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
           <span className="score" title="Ou & Luo (2006) pair harmony, lowered for colors more saturated than the palette calls for. Labels are calibrated on 10,743 palettes rated by people (O’Donovan et al., 2011).">
-            <b>{Theory.harmonyLabel(ch)}</b> {(ch >= 0 ? '+' : '') + ch.toFixed(2)}
+            {Theory.harmonyLabel(ch)}
           </span>
+          <div className="actions">
+            <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
+            <button className="btn tiny ghost" onClick={() => openPreview(pal.colors)}>Preview</button>
+            {lockable && (
+              <button className="btn tiny ghost" onClick={nLocked === pal.colors.length ? () => showToast('All colors are locked. Unlock one to reroll it.') : reroll}
+                title={nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them'}>
+                {nLocked ? 'Reroll unlocked' : 'Reroll'}
+              </button>
+            )}
+            {actions}
+            <MoreMenu
+              items={[
+                { label: 'Export', onSelect: () => set({ exportDialog: { colors: [...pal.colors], name } }) },
+                { label: 'Tints & shades', title: 'Tint and shade scales (50 to 950) for each color', onSelect: () => {
+                  const colors = [...new Set(pal.colors)]
+                  set({ scalesDialog: { colors, names: colors.map((_, i) => 'color-' + (i + 1)) } })
+                } },
+              ]}
+              note={<>Harmony score {(ch >= 0 ? '+' : '') + ch.toFixed(2)}</>} />
+          </div>
         </div>
         {meta}
         {blurb && <p className="card-blurb">{pal.edited ? blurb + ' (edited)' : blurb}</p>}
       </div>
-      <div className="strip">
-        {pal.colors.map((hex, i) => (
-          <Chip key={i} hex={hex} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />
-        ))}
-      </div>
-      <div className="hexes">{pal.colors.map((c, i) => <span key={i}>{c}</span>)}</div>
-      {showProps && <PropBar colors={pal.colors} />}
       {showPad && <PadBars colors={pal.colors} />}
-      <div className="actions">
-        <button className="btn tiny ghost" onClick={() => openPreview(pal.colors)}>Preview on a site</button>
-        <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
-        <button className="btn tiny ghost" onClick={() => set({ exportDialog: { colors: [...pal.colors], name } })}>Export</button>
-        <button className="btn tiny ghost" title="Tint and shade scales (50 to 950) for each color"
-          onClick={() => { const colors = [...new Set(pal.colors)]; set({ scalesDialog: { colors, names: colors.map((_, i) => 'color-' + (i + 1)) } }) }}>
-          Tints &amp; shades
-        </button>
-        {lockable && (
-          <button className="btn tiny ghost" onClick={nLocked === pal.colors.length ? () => showToast('All colors are locked. Unlock one to reroll it.') : reroll}
-            title={nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them'}>
-            {nLocked ? 'Reroll unlocked' : 'Reroll'}
-          </button>
-        )}
-        {actions}
-      </div>
     </article>
   )
 }

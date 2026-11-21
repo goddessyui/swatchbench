@@ -1,18 +1,39 @@
-/* Offline support for the production build. Vite fingerprints asset filenames, so instead of a
-   fixed precache list this caches the page on install and every same-origin file (fonts
-   included) the first time it loads. Pages are network-first so new deploys show up; assets are
-   cache-first since their names change when their contents do.
-
-   Every page is the same app, so a page response is kept once, as index.html, whatever URL it
-   came from (#hashes never reach here, but ?queries would pile up). After each deploy the old
-   fingerprinted assets stay cached until pruned: anything under /assets/ that the cached page
-   no longer reaches, directly or through its scripts and stylesheets, is deleted. VERSION only
-   needs a bump when this file's caching scheme changes; deploys are handled by the pruning. */
-const VERSION = 'swatchbench-v4'
+/* Offline support for the production build. Three kinds of request:
+   - Pages are network-first so new deploys show up. Every page is the same app, so a page
+     response is kept once, as index.html, whatever URL it came from (#hashes never reach here,
+     but ?queries would pile up). It is the offline fallback for every page.
+   - Files under /assets/ are cache-first: Vite fingerprints their names, so a name never
+     changes its contents.
+   - Other same-origin files (manifest, icons, og.png, robots.txt) keep their names across
+     deploys, so they are stale-while-revalidate: served from the cache, refreshed behind it.
+   Install caches the page with the script and stylesheet it loads, so offline works as soon as
+   the worker is installed. After each deploy the old fingerprinted assets stay cached until
+   pruned: anything under /assets/ that the cached page no longer reaches, directly or through
+   its scripts and stylesheets, is deleted. VERSION only needs a bump when this file's caching
+   scheme changes; deploys are handled by the pruning. */
+const VERSION = 'swatchbench-v5'
 const PAGE = './index.html'
+const STATIC = ['./manifest.webmanifest', './icons/icon.svg']
+
+// Entry files a page loads: "./assets/index-BbFmVsSi.js".
+const entriesOf = html => [...html.matchAll(/assets\/([^"'?#)\s]+)/g)].map(m => m[1])
+
+/** Caches the page only once its script and stylesheet are cached, so a cached page always runs. */
+async function precache() {
+  const cache = await caches.open(VERSION)
+  const res = await fetch(PAGE, { cache: 'no-cache' })
+  if (!res.ok) throw new Error('page ' + res.status)
+  const html = await res.clone().text()
+  await cache.addAll(entriesOf(html).filter(n => /\.(js|css)$/.test(n)).map(n => './assets/' + n))
+  await cache.put(PAGE, res)
+  await cache.addAll(STATIC)
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll([PAGE, './manifest.webmanifest', './icons/icon.svg'])).then(() => self.skipWaiting()))
+  // If the full precache fails, fall back to caching the page alone, as before.
+  e.waitUntil(precache()
+    .catch(() => caches.open(VERSION).then(c => c.addAll([PAGE, ...STATIC])))
+    .then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', e => {
@@ -35,8 +56,7 @@ async function prune() {
   const html = await page.text()
   const assets = (await cache.keys()).filter(r => new URL(r.url).pathname.includes('/assets/'))
   const byName = new Map(assets.map(r => [baseName(r.url), r]))
-  const entries = [...html.matchAll(/assets\/([^"'?#)\s]+)/g)].map(m => m[1])
-  if (entries.some(n => /\.(js|css)$/.test(n) && !byName.has(n))) return
+  if (entriesOf(html).some(n => /\.(js|css)$/.test(n) && !byName.has(n))) return
   const keep = new Set()
   const queue = [...(html.match(FILE_NAME) || [])]
   while (queue.length) {
@@ -51,6 +71,19 @@ async function prune() {
   await Promise.all(assets.filter(r => !keep.has(baseName(r.url))).map(r => cache.delete(r)))
 }
 
+/** Keeps the worker alive for background work. Called from inside a response callback, the event
+    may already have settled, and then waitUntil throws; the work runs regardless. */
+const keepAlive = (e, work) => { try { e.waitUntil(work) } catch { /* event already settled */ } }
+
+/** Fetches and caches a good response; returns the response either way. */
+const fetchAndStore = (e, req) => fetch(req).then(res => {
+  if (res.ok) {
+    const copy = res.clone()
+    keepAlive(e, caches.open(VERSION).then(c => c.put(req, copy)))
+  }
+  return res
+})
+
 self.addEventListener('fetch', e => {
   const req = e.request
   if (req.method !== 'GET') return
@@ -60,18 +93,21 @@ self.addEventListener('fetch', e => {
       // Only the app's own page: not a redirect, an error page, or a file opened directly (/og.png).
       if (res.ok && res.type === 'basic' && (res.headers.get('content-type') || '').includes('text/html')) {
         const copy = res.clone()
-        e.waitUntil(caches.open(VERSION).then(c => c.put(PAGE, copy)).then(prune))
+        keepAlive(e, caches.open(VERSION).then(c => c.put(PAGE, copy)).then(prune))
       }
       return res
     }).catch(() => caches.match(PAGE)))
     return
   }
   if (url.origin !== location.origin) return
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    if (res.ok) {
-      const copy = res.clone()
-      e.waitUntil(caches.open(VERSION).then(c => c.put(req, copy)))
-    }
-    return res
-  })))
+  if (url.pathname.includes('/assets/')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetchAndStore(e, req)))
+    return
+  }
+  e.respondWith(caches.match(req).then(hit => {
+    const fresh = fetchAndStore(e, req)
+    if (!hit) return fresh
+    keepAlive(e, fresh.catch(() => { /* offline: the cached copy stands */ }))
+    return hit
+  }))
 })

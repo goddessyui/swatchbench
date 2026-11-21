@@ -347,6 +347,34 @@ test('a dialog stays open when a text selection ends on the backdrop, and closes
   void errors
 })
 
+test('service worker: installs the app files up front and refreshes files without hashed names', async ({ page, errors }) => {
+  test.skip(!!process.env.BASE_URL, 'changes the cache of the live site test run')
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const cached = async (path: string) => page.evaluate(async p => {
+    const res = await caches.match(p)
+    return res ? await res.text() : null
+  }, path)
+  const keys = async () => page.evaluate(async () => {
+    const all: string[] = []
+    for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) all.push(new URL(r.url).pathname)
+    return all
+  })
+  // Offline works right after install: the page's script and stylesheet are cached with it,
+  // though this first load fetched them before the worker was running.
+  await expect.poll(keys).toContain('/index.html')
+  const files = await keys()
+  expect(files.some(k => /^\/assets\/index-.*\.js$/.test(k))).toBe(true)
+  expect(files.some(k => /^\/assets\/index-.*\.css$/.test(k))).toBe(true)
+  // A file without a hashed name is served from the cache but refreshed behind it.
+  await page.evaluate(async () => (await caches.open((await caches.keys())[0])).put('/robots.txt', new Response('stale copy')))
+  await page.goto('/?controlled')
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  expect(await page.evaluate(() => fetch('/robots.txt').then(r => r.text()))).toBe('stale copy')
+  await expect.poll(() => cached('/robots.txt')).not.toBe('stale copy')
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

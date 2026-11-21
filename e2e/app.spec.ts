@@ -375,6 +375,9 @@ test('a footer tool link opens its tab at the top, with focus on the content', a
 test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // axe injects its own styles while auditing; the CSP is checked by every other test.
   test.use({ bypassCSP: true })
+  // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
+  // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
+  test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
   for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses']) {
     test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)

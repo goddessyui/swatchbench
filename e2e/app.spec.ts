@@ -356,6 +356,23 @@ test('a fully transparent image says it has no colors instead of an empty palett
   void errors
 })
 
+test('a very long, thin image still loads', async ({ page, errors }) => {
+  await page.goto('/#image')
+  await page.evaluate(async () => {
+    // Scaled to fit 1400px, a 3000×1 image rounds to 0px tall.
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 1
+    const x = c.getContext('2d')!
+    x.fillStyle = '#C2272D'; x.fillRect(0, 0, 1500, 1)
+    x.fillStyle = '#7FB3E6'; x.fillRect(1500, 0, 1500, 1)
+    const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!)))
+    const dt = new DataTransfer()
+    dt.items.add(new File([blob], 'line.png', { type: 'image/png' }))
+    document.getElementById('drop')!.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
+  })
+  await expect(page.locator('#imageResults .card').first()).toBeVisible({ timeout: 10_000 })
+  void errors
+})
+
 test('image: study views, area palette and true-color picking', async ({ page, errors }) => {
   await page.goto('/#image')
   await dropTestImage(page)

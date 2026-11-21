@@ -61,27 +61,41 @@ export function ImageTab() {
   useEffect(() => { extractionKey.current = extraction?.key })
   const press = useRef<{ start: { x: number; y: number }; cx: number; cy: number; dragging: boolean } | null>(null)
 
+  // Counts loads, so an image that finishes decoding after a newer one was dropped is ignored.
+  const loads = useRef(0)
   const loadFile = (file?: File | null) => {
     if (!file || !file.type.startsWith('image/')) { showToast("That file isn't an image. Try a PNG, JPG, WebP or GIF."); return }
     const url = URL.createObjectURL(file)
     const img = new Image()
+    const load = ++loads.current
     img.onload = () => {
-      // The size is known here; the expensive full decode only happens in drawImage below.
-      if (!ImageTools.fitsDecodeLimit(img.width, img.height)) {
+      try {
+        if (load !== loads.current) return
+        // An SVG with no width, height or viewBox has no size to draw at.
+        if (img.width === 0 || img.height === 0) { showToast('That image has no size the browser can read. Try a PNG or JPG.'); return }
+        // The size is known here; the expensive full decode only happens in drawImage below.
+        if (!ImageTools.fitsDecodeLimit(img.width, img.height)) {
+          showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50 or resize it first.`)
+          return
+        }
+        // At least 1px each way: a very long, thin image would otherwise round to 0px across.
+        const s = Math.min(1, 1400 / Math.max(img.width, img.height))
+        src.width = Math.max(1, Math.round(img.width * s)); src.height = Math.max(1, Math.round(img.height * s))
+        const sctx = src.getContext('2d', { willReadFrequently: true })!
+        sctx.drawImage(img, 0, 0, src.width, src.height)
+        setRegion(null); setBox(null)
+        setImage(sctx.getImageData(0, 0, src.width, src.height))
+        setImageId(n => n + 1)
+      } catch {
+        showToast("That image couldn't be read. Try another file.")
+      } finally {
         URL.revokeObjectURL(url)
-        showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50 or resize it first.`)
-        return
       }
-      const s = Math.min(1, 1400 / Math.max(img.width, img.height))
-      src.width = Math.round(img.width * s); src.height = Math.round(img.height * s)
-      const sctx = src.getContext('2d', { willReadFrequently: true })!
-      sctx.drawImage(img, 0, 0, src.width, src.height)
-      URL.revokeObjectURL(url)
-      setRegion(null); setBox(null)
-      setImage(sctx.getImageData(0, 0, src.width, src.height))
-      setImageId(n => n + 1)
     }
-    img.onerror = () => { showToast("That image couldn't be read. Try another file."); URL.revokeObjectURL(url) }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      if (load === loads.current) showToast("That image couldn't be read. Try another file.")
+    }
     img.src = url
   }
 

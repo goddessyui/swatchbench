@@ -233,7 +233,7 @@ export function ImageTab() {
           <div ref={dropRef} id="drop" className={'drop' + (over ? ' over' : '') + (image ? ' has-image' : '')} tabIndex={0}
             onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !image) fileRef.current?.click() }}
             onDragEnter={e => { e.preventDefault(); setOver(true) }} onDragOver={e => { e.preventDefault(); setOver(true) }}
-            onDragLeave={e => { e.preventDefault(); setOver(false) }}
+            onDragLeave={e => { e.preventDefault(); if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
             onDrop={e => { e.preventDefault(); setOver(false); loadFile(e.dataTransfer.files[0]) }}>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = '' }} />
             {!image && (

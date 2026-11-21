@@ -99,21 +99,26 @@ interface State {
 /** The localStorage key for preferences and saved palettes. */
 export const STORAGE_KEY = 'swatchbench:v2'
 
-export const STORAGE_FAILED ="This browser isn't saving your palettes, so they'll be gone after a reload. Back them up on the Saved tab."
+export const STORAGE_FAILED = "This browser isn't saving your palettes, so they'll be gone after a reload. Back them up on the Saved tab."
 
 // localStorage can throw (private windows, blocked or full storage); fall back to memory, but say
 // so once, since palettes kept only in memory are lost on reload. The warning waits a tick
 // because showing it is itself a state change, which would write (and fail) again.
 const memory = new Map<string, string>()
 let storageWarned = false
+// True while this tab takes in palettes another tab saved: writing them straight back would
+// also write this tab's preferences over the other tab's.
+let applyingOtherTab = false
 const safeStorage: StateStorage = {
   getItem: k => { try { return localStorage.getItem(k) } catch { return memory.get(k) ?? null } },
   setItem: (k, v) => {
+    if (applyingOtherTab) return
     try {
       // Persist writes on every state change (toasts, hovers). Skipping writes that change
       // nothing keeps this tab from touching storage another tab may be using.
-      if (localStorage.getItem(k) === v) return
+      if (localStorage.getItem(k) === v) { memory.delete(k); return }
       localStorage.setItem(k, v)
+      memory.delete(k)
       storageWarned = false
     } catch {
       memory.set(k, v)
@@ -250,11 +255,19 @@ export const useStore = create<State>()(persist((set, get) => ({
 }))
 
 // Each open tab keeps its own copy of the saved palettes and writes all of it back on the next
-// change. When another tab writes, reload from storage first, so a palette saved there isn't
-// overwritten by this tab's older list.
+// change. When another tab writes, take its saved palettes first, so a palette saved there isn't
+// overwritten by this tab's older list. Only the palettes: another tab's base color or ground
+// shouldn't move this one's. And not while this tab's palettes live only in memory (storage
+// full or blocked), since storage then holds an older list than this tab.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', e => {
-    if (e.key === STORAGE_KEY || e.key === null) void useStore.persist.rehydrate()
+    if (e.key !== STORAGE_KEY || e.newValue === null || memory.has(STORAGE_KEY)) return
+    let stored: unknown
+    try { stored = JSON.parse(e.newValue)?.state } catch { return }
+    const { saved } = cleanPersisted(stored)
+    if (!saved) return
+    applyingOtherTab = true
+    try { useStore.setState({ saved }) } finally { applyingOtherTab = false }
   })
 }
 

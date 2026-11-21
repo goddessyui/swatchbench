@@ -27,14 +27,14 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       const h = model === 'ryb' ? Theory.rybToHue(angle) : angle
       return Color.hslToHex({ h, s: 0.85, l: 0.55 })
     }
-    const W = wheel.width, c = W / 2, rOut = W / 2 - 18, rIn = rOut - 56
+    const W = wheel.width, c = W / 2, rOut = W / 2 - 8, rIn = rOut - 30
     ctx.clearRect(0, 0, W, W)
     for (let a = 0; a < 360; a++) {
       const a0 = (a - 90 - 0.6) * Math.PI / 180, a1 = (a - 90 + 1.6) * Math.PI / 180
       ctx.beginPath(); ctx.arc(c, c, rOut, a0, a1); ctx.arc(c, c, rIn, a1, a0, true); ctx.closePath()
       ctx.fillStyle = ringColor(a); ctx.fill()
     }
-    ctx.beginPath(); ctx.arc(c, c, rIn - 40, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
+    ctx.beginPath(); ctx.arc(c, c, rIn - 12, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
     const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
     const rMid = (rOut + rIn) / 2
     const pts = colors.map(hex => {
@@ -45,13 +45,13 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       ctx.beginPath()
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
       if (pts.length > 2) ctx.closePath()
-      ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([])
+      ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([])
     }
     for (const p of pts) {
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.isBase ? 19 : 14, 0, Math.PI * 2)
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.isBase ? 11 : 8, 0, Math.PI * 2)
       ctx.fillStyle = p.hex; ctx.fill()
-      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke()
-      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke()
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
     }
   }, [colors, base, model, ground])
 
@@ -63,7 +63,7 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
   }
   return (
     <div className="wheel-wrap">
-      <canvas id="wheel" ref={ref} width={560} height={560} tabIndex={0} role="slider"
+      <canvas id="wheel" ref={ref} width={256} height={256} tabIndex={0} role="slider" aria-describedby="wheelHint" title="Drag the ring, or use the arrow keys, to change hue"
         aria-label="Hue of the base color" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(Theory.wheelAngle(base, model)) % 360}
         aria-valuetext={`${Color.describe(base)}, ${Math.round(Theory.wheelAngle(base, model)) % 360} degrees`}
         // Keyboard: arrow keys turn the wheel 5 degrees, 15 with Shift (guide §16: everything works by keyboard).
@@ -78,7 +78,7 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
         onPointerMove={e => { if (dragging.current) onHue(angleAt(e)) }}
         // A cancelled pointer (the browser took over the gesture) ends the drag too.
         onPointerUp={() => { dragging.current = false }} onPointerCancel={() => { dragging.current = false }} />
-      <p className="wheel-caption">{schemeName} · {Theory.MODELS[model]}. Drag the ring, or use the arrow keys, to change hue.</p>
+      <p className="sr-only" id="wheelHint">{schemeName} · {Theory.MODELS[model]}. Drag the ring, or use the arrow keys, to change hue.</p>
     </div>
   )
 }
@@ -97,6 +97,7 @@ function SchemeCard({ name, blurb, colors, base, onFocus }: { name: string; blur
 
 export function HarmonyTab() {
   const { base, model, vary, sort, focusScheme, set } = useStore(useShallow(s => ({ base: s.base, model: s.model, vary: s.vary, sort: s.sort, focusScheme: s.focusScheme, set: s.set })))
+  const [moreValues, setMoreValues] = useState(false)
   const [hexDraft, setHexDraft] = useState<string | null>(null)
   const schemes = useMemo(() => {
     const list = Theory.SCHEMES.map(s => {
@@ -143,50 +144,51 @@ export function HarmonyTab() {
           </label>
         </div>
       </header>
-      <div className="harmony-grid">
-        <aside className="base">
-          <label className="base-chip" style={{ background: base, color: Color.bestText(base) }}>
-            <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />
-            <span className="base-chip-name">{name}</span>
-          </label>
-          <div className="field-row">
-            <label className="field">
-              <span>Hex</span>
-              <input className="mono" value={hexDraft ?? base} spellCheck={false} autoComplete="off"
-                aria-invalid={hexInvalid || undefined} aria-describedby={hexInvalid ? 'hexHint' : undefined}
-                onChange={e => { setHexDraft(e.target.value); setHexInvalid(false); const h = typedHex(e.target.value, false); if (h) set({ base: h }) }}
-                onKeyDown={e => { if (e.key === 'Enter') finishHex() }}
-                onBlur={finishHex} />
-            </label>
-            <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
-          </div>
-          <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
-          <dl className="readout mono">
-            <dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(', ')}</dd>
-            <dt>HSL</dt><dd>{Math.round(hsl.h)}°, {pct(hsl.s)}, {pct(hsl.l)}</dd>
-            <dt>OKLCH</dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd>
-            <dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd>
-            <dt>On black</dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd>
-          </dl>
-          <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
+      <div className="base-strip">
+        <label className="base-chip" style={{ background: base }}>
+          <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />
+        </label>
+        <div className="base-hex">
           <label className="field">
-            <span>Wheel</span>
-            <select value={model} onChange={e => set({ model: e.target.value as ModelId })}>
-              {Object.entries(Theory.MODELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            <span className="sr-only">Hex</span>
+            <input className="mono" value={hexDraft ?? base} spellCheck={false} autoComplete="off"
+              aria-invalid={hexInvalid || undefined} aria-describedby={hexInvalid ? 'hexHint' : undefined}
+              onChange={e => { setHexDraft(e.target.value); setHexInvalid(false); const h = typedHex(e.target.value, false); if (h) set({ base: h }) }}
+              onKeyDown={e => { if (e.key === 'Enter') finishHex() }}
+              onBlur={finishHex} />
           </label>
-          <p className="hint">{MODEL_HINTS[model]}</p>
-          <label className="check">
-            <input type="checkbox" checked={vary} onChange={e => set({ vary: e.target.checked })} />
-            <span>Vary lightness</span>
-          </label>
-          <p className="hint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</p>
-        </aside>
-        <div className="cards" id="schemeCards">
-          {schemes.map(({ s, colors }) => (
-            <SchemeCard key={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />
-          ))}
+          <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
         </div>
+        <dl className="readout mono" id="baseValues" data-open={moreValues}>
+          <div className="extra"><dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(' ')}</dd></div>
+          <div><dt>OKLCH</dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd></div>
+          <div><dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd></div>
+          <div className="extra"><dt>HSL</dt><dd>{Math.round(hsl.h)}° {pct(hsl.s)} {pct(hsl.l)}</dd></div>
+          <div className="extra"><dt>On black</dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd></div>
+        </dl>
+        <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
+          {moreValues ? 'Fewer values' : 'More values'}
+        </button>
+        <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
+      </div>
+      <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
+      <div className="base-opts">
+        <label className="field inline">
+          <span>Wheel</span>
+          <select value={model} onChange={e => set({ model: e.target.value as ModelId })}>
+            {Object.entries(Theory.MODELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label className="check" title="Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.">
+          <input type="checkbox" checked={vary} onChange={e => set({ vary: e.target.checked })} />
+          <span>Vary lightness</span>
+        </label>
+        <p className="hint">{MODEL_HINTS[model]}</p>
+      </div>
+      <div className="cards two" id="schemeCards">
+        {schemes.map(({ s, colors }) => (
+          <SchemeCard key={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />
+        ))}
       </div>
     </section>
   )

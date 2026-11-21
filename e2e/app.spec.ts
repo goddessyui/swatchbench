@@ -394,3 +394,10 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
     })
   }
 })
+
+test('the first scheme shows on the first screen of a phone @phone', async ({ page, errors }) => {
+  await page.goto('/')
+  const box = await page.locator('#schemeCards .card .strip').first().boundingBox()
+  expect(box!.y + 40, 'first strip starts on screen').toBeLessThan(page.viewportSize()!.height)
+  void errors
+})

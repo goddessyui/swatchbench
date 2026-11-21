@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backupJson, parseBackup } from './backup'
+import { backupJson, MAX_TAG_CHARS, MAX_TAGS, parseBackup, parseTags } from './backup'
 
 const sample = [{ id: 1, name: 'Calm', tags: ['client'], colors: ['#2F6FB0', '#E59A3A'], at: '2026-10-26T00:00:00.000Z' }]
 
@@ -21,6 +21,15 @@ describe('palette backups', () => {
     const back = parseBackup(JSON.stringify([{ name: 'Two\nlines\u0000', tags: ['a\tb', '\u007f'], colors: ['#2F6FB0'] }]))
     expect(back[0].name).toBe('Two lines')
     expect(back[0].tags).toEqual(['a b'])
+  })
+
+  // Typed tags follow the same limits as stored ones, so nothing is cut short on the next load.
+  it('parses typed tags within the stored limits', () => {
+    expect(parseTags(' Client, warm,,client , Logo ')).toEqual(['client', 'warm', 'logo'])
+    expect(parseTags('x'.repeat(60))[0]).toHaveLength(MAX_TAG_CHARS)
+    expect(parseTags(Array.from({ length: 30 }, (_, i) => 't' + i).join(','))).toHaveLength(MAX_TAGS)
+    const tags = parseTags('a\tb, ' + 'y'.repeat(50))
+    expect(parseBackup(JSON.stringify([{ colors: ['#2F6FB0'], tags }]))[0].tags).toEqual(tags)
   })
 
   it('rejects files that are not palettes', () => {

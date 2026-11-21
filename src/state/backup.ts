@@ -9,11 +9,20 @@ const FORMAT = 'swatchbench-palettes'
 export const MAX_BACKUP_CHARS = 1_000_000
 /** The most palettes one backup file holds, and the most a restore fills Saved up to. */
 export const MAX_PALETTES = 500
-const MAX_TAG_CHARS = 40
+// Names and tags typed in the app follow these too, so nothing is cut short on the next load.
+export const MAX_NAME_CHARS = 80
+export const MAX_TAG_CHARS = 40
+export const MAX_TAGS = 20
 // Tabs, line breaks and other control characters in a name would break line-based swatch files.
 // oxlint-disable-next-line no-control-regex -- matching control characters is the point
 const CONTROL = /[\u0000-\u001f\u007f]/g
 const text = (s: string) => s.replace(CONTROL, ' ').trim()
+
+/** Tags, cleaned: trimmed, lowercase, each and the list within the limits, no repeats. */
+const cleanTags = (tags: string[]) =>
+  [...new Set(tags.map(t => text(t).toLowerCase().slice(0, MAX_TAG_CHARS).trim()).filter(Boolean))].slice(0, MAX_TAGS)
+/** Tags typed into a palette's tag field, separated by commas. */
+export const parseTags = (typed: string) => cleanTags(typed.split(','))
 
 export function backupJson(saved: SavedPalette[]): string {
   return JSON.stringify({ format: FORMAT, version: 1, exportedAt: new Date().toISOString(), palettes: saved }, null, 2) + '\n'
@@ -45,8 +54,8 @@ export function cleanPalette(raw: unknown): SavedPalette | null {
   if (colors.length < 1) return null
   return {
     id: typeof r.id === 'number' && Number.isSafeInteger(r.id) && r.id > 0 ? r.id : 0,
-    name: typeof r.name === 'string' && text(r.name) ? text(r.name).slice(0, 80) : 'Palette',
-    tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').map(t => text(t).toLowerCase().slice(0, MAX_TAG_CHARS)).filter(Boolean).slice(0, 20) : [],
+    name: typeof r.name === 'string' && text(r.name) ? text(r.name).slice(0, MAX_NAME_CHARS) : 'Palette',
+    tags: Array.isArray(r.tags) ? cleanTags(r.tags.filter((t): t is string => typeof t === 'string')) : [],
     colors,
     at: typeof r.at === 'string' && !Number.isNaN(Date.parse(r.at)) ? r.at : new Date().toISOString(),
   }

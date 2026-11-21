@@ -277,6 +277,21 @@ test('a palette saved in another tab survives activity in this one', async ({ pa
   void errors
 })
 
+test("another tab's base color doesn't move this tab's", async ({ page, context, errors }) => {
+  await page.goto('/')
+  const baseHex = page.locator('#schemeCards .card').first().locator('.chip-hex').first()
+  await expect(baseHex).toHaveText('#2F6FB0')
+  const other = await context.newPage()
+  await other.goto('/')
+  await other.getByLabel('Hex', { exact: true }).fill('#C2272D')
+  await expect(other.locator('#schemeCards .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
+  // Give this tab's storage event time to arrive, then check nothing moved.
+  await page.waitForTimeout(300)
+  await expect(baseHex).toHaveText('#2F6FB0')
+  await other.close()
+  void errors
+})
+
 test('offline: the service worker keeps one copy of the page and serves it for any URL', async ({ page, context, errors }) => {
   test.skip(!!process.env.BASE_URL, 'changes the network state of the live site test run')
   await page.goto('/')

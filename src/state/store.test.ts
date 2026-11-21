@@ -18,6 +18,14 @@ describe('saved palette IDs', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  it('imports only up to the 500-palette limit and says how many it skipped', () => {
+    useStore.setState({ saved: Array.from({ length: 499 }, (_, i) => ({ ...palette('#' + i.toString(16).padStart(6, '0')), id: i + 1 })) })
+    const result = useStore.getState().importSaved([palette('#AAAAAA'), palette('#BBBBBB'), palette('#CCCCCC'), palette('#000001')])
+    // #000001 is already saved (palette 2), so it is neither added nor counted as skipped.
+    expect(result).toEqual({ added: 1, skipped: 2 })
+    expect(useStore.getState().saved).toHaveLength(500)
+  })
+
   it('gives a new palette an ID no imported palette has', () => {
     useStore.getState().importSaved([palette('#222222'), palette('#333333'), palette('#444444')])
     useStore.getState().savePalette(['#555555'], 'P')

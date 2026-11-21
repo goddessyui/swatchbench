@@ -7,7 +7,8 @@ const FORMAT = 'swatchbench-palettes'
 // Browsers keep about 5 MB per site, and a palette is well under 1 KB. Without these limits one
 // oversized file could fill storage, and every later save would be lost on reload.
 export const MAX_BACKUP_CHARS = 1_000_000
-const MAX_PALETTES = 500
+/** The most palettes one backup file holds, and the most a restore fills Saved up to. */
+export const MAX_PALETTES = 500
 const MAX_TAG_CHARS = 40
 // Tabs, line breaks and other control characters in a name would break line-based swatch files.
 // oxlint-disable-next-line no-control-regex -- matching control characters is the point

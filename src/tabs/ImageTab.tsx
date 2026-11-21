@@ -238,7 +238,7 @@ export function ImageTab() {
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = '' }} />
             {!image && (
               <div className="drop-empty">
-                <p className="display small">Drop an image here</p>
+                <p className="display small">{over ? 'Drop it' : 'Drop an image here'}</p>
                 <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button>.</p>
                 <p className="shortcut-hint">Or paste a screenshot with <Keys keys={KEYS.paste} />.</p>
               </div>
@@ -277,7 +277,10 @@ export function ImageTab() {
               <p className="hint">Its palette will appear here.</p>
             </div>
           )}
-          {image && !ready && <p className="hint">Extracting…</p>}
+          {image && !ready && <div className="loading" role="status" aria-label="Extracting colors">
+            <div className="ghost-strip" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</div>
+            <p className="hint">Extracting…</p>
+          </div>}
           {image && ready && (
             <>
               {region && (

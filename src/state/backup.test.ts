@@ -17,6 +17,12 @@ describe('palette backups', () => {
     expect(back[0].colors).toEqual(['#E59A3A', '#FFFFFF'])
   })
 
+  it('turns control characters in names and tags into spaces', () => {
+    const back = parseBackup(JSON.stringify([{ name: 'Two\nlines\u0000', tags: ['a\tb', '\u007f'], colors: ['#2F6FB0'] }]))
+    expect(back[0].name).toBe('Two lines')
+    expect(back[0].tags).toEqual(['a b'])
+  })
+
   it('rejects files that are not palettes', () => {
     expect(() => parseBackup('not json')).toThrow(/valid JSON/)
     expect(() => parseBackup('{"hello":1}')).toThrow(/doesn't contain/)

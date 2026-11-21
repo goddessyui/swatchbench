@@ -76,7 +76,6 @@ export function Header() {
         <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
         <span className="brand-name">Swatchbench</span>
       </button>
-      <div className="tabs-track">
       <nav className="tabs" role="tablist" aria-label="Sections">
         {TABS.map(t => (
           <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
@@ -86,7 +85,6 @@ export function Header() {
           </button>
         ))}
       </nav>
-      </div>
       <div className="ground-wrap" ref={groundRef}
         style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
         <button ref={toggleRef} className="ground-toggle" aria-expanded={groundOpen} aria-controls="groundOptions"

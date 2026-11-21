@@ -1169,3 +1169,120 @@ git push origin gallery-redesign
 ```
 
 If `npm run check` fails on main after the merge, do not push; report the failure.
+
+---
+
+### Task 10: Motion from the Brigada kit (run after Task 8, before Task 9)
+
+Added November 22, 2026 at the user's request: "add animations like in our animation kit" (`D:\YUI\Projects\Design-Guide\kits\brigada-clip-studio\MOTION.md`). Rules from the kit: one curve and three speeds; a loop runs only while work is happening or one action is waiting; reduced motion turns everything off (the global `prefers-reduced-motion` rule in `src/styles.css` already does this; keep it).
+
+**Files:**
+- Modify: `src/styles.css`, `src/tabs/ImageTab.tsx` (drop zone title and extracting state), `src/tabs/PreviewTab.tsx` (Fix all attention class)
+
+- [ ] **Step 1: Motion tokens**
+
+Add to `:root` after the radius tokens:
+
+```css
+  /* Motion (Brigada kit): one curve, three speeds; the pop overshoot only for a finished action. */
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-fast: 150ms;                  /* hover, press, color, segmented fill, popovers */
+  --dur-base: 200ms;                  /* text swaps, fades, dialogs, the toast, ground cross-fade */
+  --dur-slow: 400ms;                  /* bigger state changes */
+```
+
+Then replace every hard-coded duration and easing in interface rules (not the Preview sample site) with these tokens. Search `src/styles.css` for `ease`, `ms`, and `s ease`/`s,` in `transition` and `animation` declarations. Examples:
+- `body { transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease); }` (ground switch cross-fade)
+- `.btn { transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }`
+- `.btn.ghost` and `.link`: `transition: text-decoration-color var(--dur-fast) var(--ease);`
+- `.tabs button`, `.filter-tabs button`: `transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);`
+- `.seg button`, `.pill`, `.role`, `.mood-list .pill`: `transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);`
+- `.chip`: keep its flex-grow transition but use `var(--dur-base) var(--ease)`.
+- `.card` rise: `animation: rise .32s var(--ease) both;` keep the 40ms stagger.
+- `.count.bump`: `animation: bump var(--dur-slow) var(--ease-pop);`
+
+- [ ] **Step 2: Tab changes are instant**
+
+Remove `.panel { animation: fade .15s ease-out; }` (the kit doesn't animate page changes: a cross-fade blurs text mid-change).
+
+- [ ] **Step 3: Press nudge on every button**
+
+```css
+.btn:active, .seg button:active, .pill:active, .chip-tool:active { transform: translateY(1px); }
+```
+
+- [ ] **Step 4: Floating layers**
+
+```css
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+.menu-pop { animation: pop-in var(--dur-fast) var(--ease); }
+dialog[open] { animation: dialog-in var(--dur-base) var(--ease); }
+dialog[open]::backdrop { animation: scrim-in var(--dur-base) var(--ease); }
+```
+
+For the phone ground popover (`.ground[data-open="true"]` inside the ≤640px block): `animation: pop-in var(--dur-fast) var(--ease);`. The toast: replace its `transition: opacity .2s, transform .2s` with `transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);` and its hidden transform `translate(-50%, 8px)`.
+
+- [ ] **Step 5: Text swaps**
+
+"Copied ✓" slides up from 35% below as it replaces the hex:
+
+```css
+@keyframes swap-in { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
+.chip.copied .chip-hex { animation: swap-in var(--dur-base) var(--ease); }
+```
+
+- [ ] **Step 6: Attention ring on the one waiting action**
+
+In `PreviewTab.tsx` the Fix all button already renders only while a pair fails. Add the class: `className="btn tiny attention"`.
+
+```css
+/* Breathes out every 2s from the one action the screen is waiting for (Brigada kit). Never on two buttons. */
+@keyframes ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 35%, transparent); } to { box-shadow: 0 0 0 8px color-mix(in srgb, var(--ink) 0%, transparent); } }
+.attention { animation: ring 2s var(--ease) infinite; }
+```
+
+- [ ] **Step 7: Loading pulse while extracting**
+
+In `ImageTab.tsx`, replace `{image && !ready && <p className="hint">Extracting…</p>}` with:
+
+```tsx
+          {image && !ready && <div className="loading" role="status" aria-label="Extracting colors">
+            <div className="ghost-strip" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</div>
+            <p className="hint">Extracting…</p>
+          </div>}
+```
+
+```css
+/* One shared pulse per loading region, only while work is happening. */
+@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+.loading .ghost-strip { animation: pulse 1.2s ease-in-out infinite alternate; }
+```
+
+Empty-state placeholders (Image before an image, Saved with nothing saved) stay still.
+
+- [ ] **Step 8: Drop zone while dragging**
+
+In `ImageTab.tsx` drop-empty, the title becomes `{over ? 'Drop it' : 'Drop an image here'}`. CSS:
+
+```css
+.drop { transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.drop.over { border-style: solid; border-color: var(--ink); background: var(--panel-2); }
+```
+
+- [ ] **Step 9: Verify**
+
+- `npm run check` passes (the e2e "Copied" test uses a controlled clock; animations must not change the text it reads).
+- In a Playwright script with `page.emulateMedia({ reducedMotion: 'reduce' })`, confirm `getComputedStyle(document.querySelector('.attention')).animationName === 'none'` on `/#preview/F2C14E-F5E6A8-A8D5E2`.
+- Screenshot the More menu open, a dialog open, and Preview with Fix all.
+
+- [ ] **Step 10: Commit**
+
+```bash
+git add -A
+git commit -m "Motion: one curve and three speeds, attention ring on Fix all, loading pulse, drop state
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```

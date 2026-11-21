@@ -609,12 +609,14 @@ select option { background: var(--panel); color: var(--ink); }
 .filter-tabs { display: flex; gap: var(--s-5); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
 .filter-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: var(--s-2) 0; color: var(--ink-3); cursor: pointer; font-size: var(--text-ui); white-space: nowrap; }
 .filter-tabs button:hover { color: var(--ink); }
+.filter-tabs button:focus-visible { outline-offset: -2px; }
 .filter-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
 @media (forced-colors: active) {
   .filter-tabs { padding-inline: var(--s-1); }
   .filter-tabs button { padding-inline: var(--s-1); margin-inline: calc(-1 * var(--s-1)); }
   .filter-tabs button:not([aria-pressed="true"]) { border-bottom-color: Canvas; }
   .filter-tabs button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }
+  .filter-tabs button[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
 }
 .theory-list { columns: 2 420px; column-gap: var(--s-7); }
 .entry { break-inside: avoid; margin-bottom: var(--space-cards); font-size: var(--text-ui); }
@@ -846,7 +848,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 /* Touch: 44px targets where space allows (guide ch. 6, Fitts's law). Chip tools stay at 36px
    so three fit in a narrow swatch, still above WCAG 2.2's 24px minimum. */
 @media (hover: none) and (pointer: coarse) {
-  .tabs button, .seg button, .btn, .pill, .field input, .field select, .toast button { min-height: var(--target-touch); }
+  .tabs button, .filter-tabs button, .seg button, .btn, .pill, .field input, .field select, .toast button { min-height: var(--target-touch); }
   .btn.ghost[aria-label] { min-width: var(--target-touch); }
   .chip-tool { width: 36px; height: 36px; }
   .chip-tools { gap: var(--s-2); }

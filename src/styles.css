@@ -610,6 +610,12 @@ select option { background: var(--panel); color: var(--ink); }
 .filter-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: var(--s-2) 0; color: var(--ink-3); cursor: pointer; font-size: var(--text-ui); white-space: nowrap; }
 .filter-tabs button:hover { color: var(--ink); }
 .filter-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+@media (forced-colors: active) {
+  .filter-tabs { padding-inline: var(--s-1); }
+  .filter-tabs button { padding-inline: var(--s-1); margin-inline: calc(-1 * var(--s-1)); }
+  .filter-tabs button:not([aria-pressed="true"]) { border-bottom-color: Canvas; }
+  .filter-tabs button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }
+}
 .theory-list { columns: 2 420px; column-gap: var(--s-7); }
 .entry { break-inside: avoid; margin-bottom: var(--space-cards); font-size: var(--text-ui); }
 .entry.flash { outline: 2px solid var(--ink); outline-offset: 3px; }

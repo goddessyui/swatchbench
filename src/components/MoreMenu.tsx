@@ -40,7 +40,8 @@ export function MoreMenu({ items, note, label = 'More' }: { items: MoreItem[]; n
         onClick={() => setOpen(o => !o)}
         onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) } }}>{label}</button>
       {open && (
-        <div className="menu-pop" ref={pop} onKeyDown={onMenuKey}>
+        <div className="menu-pop" ref={pop} onKeyDown={onMenuKey}
+          onBlur={e => { const t = e.relatedTarget as Node | null; if (t && !pop.current?.contains(t) && !btn.current?.contains(t)) setOpen(false) }}>
           <div role="menu" id={id} aria-label={label}>
             {items.map(it => (
               <button key={it.label} id={it.id} role="menuitem" tabIndex={-1} title={it.title}

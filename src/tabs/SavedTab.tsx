@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
-import { backupJson, MAX_BACKUP_CHARS, parseBackup } from '../state/backup'
+import { backupJson, MAX_BACKUP_CHARS, MAX_PALETTES, parseBackup } from '../state/backup'
 import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
 
@@ -61,8 +61,11 @@ export function SavedTab() {
     if (file.size > MAX_BACKUP_CHARS) { showToast('That file is too big to be a Swatchbench backup.'); return }
     try {
       const items = parseBackup(await file.text())
-      const added = importSaved(items)
-      showToast(added ? `Restored ${added} palette${added === 1 ? '' : 's'}` : 'Those palettes are already saved')
+      const { added, skipped } = importSaved(items)
+      const plural = (n: number) => `${n} palette${n === 1 ? '' : 's'}`
+      const full = `${skipped} didn't fit: Saved holds up to ${MAX_PALETTES}.`
+      showToast(skipped ? `Restored ${plural(added)}. ${full}`
+        : added ? `Restored ${plural(added)}` : 'Those palettes are already saved')
     } catch (e) {
       showToast((e as Error).message)
     }

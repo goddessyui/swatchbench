@@ -8,7 +8,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { bestText, normalizeHex, type Hex } from '../lib/color'
 import { MODELS, rotate, type ModelId, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
-import { cleanPalette } from './backup'
+import { cleanPalette, MAX_PALETTES } from './backup'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
@@ -89,8 +89,9 @@ interface State {
   undo: () => void
   savePalette: (colors: Hex[], name: string) => void
   updateSaved: (id: number, patch: Partial<SavedPalette>) => void
-  /** Merge palettes from a backup file; skips ones already saved. Returns how many were added. */
-  importSaved: (items: SavedPalette[]) => number
+  /** Merge palettes from a backup file; skips ones already saved. Returns how many were added,
+      and how many new ones were left out because Saved reached MAX_PALETTES. */
+  importSaved: (items: SavedPalette[]) => { added: number; skipped: number }
   deleteSaved: (id: number) => void
   openPreview: (colors: Hex[]) => void
 }
@@ -208,9 +209,11 @@ export const useStore = create<State>()(persist((set, get) => ({
   importSaved: items => {
     const existing = new Set(get().saved.map(s => s.colors.join(',')))
     const fresh = items.filter(i => !existing.has(i.colors.join(',')) && existing.add(i.colors.join(',')))
+    // Restores stop at the limit, so repeated restores can't fill browser storage.
+    const added = fresh.slice(0, Math.max(0, MAX_PALETTES - get().saved.length))
     const base = nextId(get().saved)
-    if (fresh.length) set(s => ({ saved: [...s.saved, ...fresh.map((p, i) => ({ ...p, id: base + i }))] }))
-    return fresh.length
+    if (added.length) set(s => ({ saved: [...s.saved, ...added.map((p, i) => ({ ...p, id: base + i }))] }))
+    return { added: added.length, skipped: fresh.length - added.length }
   },
   deleteSaved: id => {
     const s = get(), index = s.saved.findIndex(p => p.id === id)

@@ -296,6 +296,19 @@ test('a hidden toast leaves nothing to tab to', async ({ page, errors }) => {
   void errors
 })
 
+test('bad stored settings are ignored, and stored palettes kept', async ({ page, errors }) => {
+  await page.addInitScript(() => localStorage.setItem('swatchbench:v2', JSON.stringify({
+    state: { base: 'not a color', ground: 'custom', groundCustom: 7, model: 'nope', saved: [{ id: 1, name: 'Kept', tags: [], colors: ['#2F6FB0', '#E59A3A'], at: '2026-11-13T00:00:00.000Z' }, 'junk'] },
+    version: 0,
+  })))
+  await page.goto('/')
+  await expect(page.locator('#schemeCards .card')).toHaveCount(8)
+  await tab(page, 'Saved')
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await expect(page.locator('#savedCards .card .chip-hex')).toHaveText(['#2F6FB0', '#E59A3A'])
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

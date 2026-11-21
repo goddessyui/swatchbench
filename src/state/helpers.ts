@@ -68,16 +68,6 @@ export function copyShareLink(colors: Hex[]) {
 /** Below this OKLCH lightness a custom ground gets light ink, a light swatch edge and dark native controls. */
 export const isDarkGround = (hex: Hex) => Color.hexToOklch(hex).L < 0.6
 
-// Lightness steps (from the ground) to try for the current tab's fill, best look first.
-const RAISED_STEPS_LIGHTER = (top: number) => range(top, 0.035, -0.005)          // a clear step above the track
-const RAISED_STEPS_LIGHTEST = range(0.08, 0.3, 0.01)                              // near-black grounds need more to stand apart
-const RAISED_STEPS_DARKER = range(0.015, -0.15, -0.005)                           // below the track, away from light ink
-function range(from: number, to: number, by: number): number[] {
-  const out: number[] = []
-  for (let d = from; by > 0 ? d <= to + 1e-9 : d >= to - 1e-9; d += by) out.push(d)
-  return out
-}
-
 export function customGroundVars(hex: Hex): Record<string, string> {
   const { L, C, H } = Color.hexToOklch(hex)
   const dark = isDarkGround(hex), c = Math.min(C, 0.06)
@@ -101,26 +91,16 @@ export function customGroundVars(hex: Hex): Record<string, string> {
     return minContrast(cand, on) > minContrast(primary, on) + 0.01 ? primary : cand
   }
 
-  // The current tab's fill (--raised) only has to be distinct from the track (--panel-2): more than
-  // 1.05:1 away. On a very light ground the panels step darker, so the tab is the ground itself.
-  // Elsewhere it starts a clear step lighter than the track and shrinks until --ink, the label drawn
-  // on it, reaches 7:1 on every surface. When lighter can't get there (light ink on a mid-tone
-  // ground gets weaker as the tab lightens), later ranges go lighter still, then darker than the
-  // track, away from the ink. If no tab reaches 7:1 (mid-tone grounds can't give any ink 7:1, even
-  // on the panels), a second pass settles for the 4.5:1 AA minimum. --ink-2 needs 4.5:1 on the tab.
-  function pickRaised(surfaces: Hex[]): { raised: Hex, ink0: Hex, ink2: Hex } | null {
-    const steps = L > 0.9 ? [] : [...RAISED_STEPS_LIGHTER(dark ? 0.07 : 0.075), ...RAISED_STEPS_LIGHTEST, ...RAISED_STEPS_DARKER]
-    const tries = L > 0.9 ? [hex] : steps.map(d => step(d)).filter(r => Color.contrast(r, surfaces[2]) > 1.05)
+  // Ink has to reach 7:1 on every surface; if none does (mid-tone grounds can't give any ink 7:1,
+  // even on the panels), a second pass settles for the 4.5:1 AA minimum. --ink-2 needs 4.5:1.
+  function pickInk(surfaces: Hex[]): { ink0: Hex, ink2: Hex } | null {
     for (const target of [7, 4.5]) {
-      for (const raised of tries) {
-        const on = [...surfaces, raised]
-        // Black or white is the strongest ink there is: if neither reaches the target, no ink does.
-        if (minContrast('#000000', on) < target && minContrast('#FFFFFF', on) < target) continue
-        const ink0 = ink(ink0Start, target, on)
-        if (minContrast(ink0, on) < target) continue
-        const ink2 = secondaryInk(ink0, on)
-        if (minContrast(ink2, on) >= 4.5) return { raised, ink0, ink2 }
-      }
+      // Black or white is the strongest ink there is: if neither reaches the target, no ink does.
+      if (minContrast('#000000', surfaces) < target && minContrast('#FFFFFF', surfaces) < target) continue
+      const ink0 = ink(ink0Start, target, surfaces)
+      if (minContrast(ink0, surfaces) < target) continue
+      const ink2 = secondaryInk(ink0, surfaces)
+      if (minContrast(ink2, surfaces) >= 4.5) return { ink0, ink2 }
     }
     return null
   }
@@ -129,23 +109,19 @@ export function customGroundVars(hex: Hex): Record<string, string> {
   // neither black nor white readable on every surface, so the steps shrink, down to zero, until
   // some ink passes. The normal steps are kept whenever they already work.
   let surfaces: Hex[] = [hex, step(0.05 * toward), step(0.025 * toward)]
-  let picked: { raised: Hex, ink0: Hex, ink2: Hex } | null = null
+  let picked: { ink0: Hex, ink2: Hex } | null = null
   for (const k of [1, 0.75, 0.5, 0.25, 0]) {
     surfaces = [hex, step(0.05 * toward * k), step(0.025 * toward * k)]
-    picked = pickRaised(surfaces)
+    picked = pickInk(surfaces)
     if (picked) break
   }
-  const raised = picked?.raised ?? step(0.05)
-  const ink0 = picked?.ink0 ?? fallback([...surfaces, raised])
-  const ink2 = picked?.ink2 ?? secondaryInk(ink0, [...surfaces, raised])
+  const ink0 = picked?.ink0 ?? fallback(surfaces)
+  const ink2 = picked?.ink2 ?? secondaryInk(ink0, surfaces)
   const ink3 = ink(dark ? '#A5A5A3' : '#5B5B5E', 4.5, surfaces)
   const inks = [ink0, ink2, ink3]
-  const darker = Color.hexToOklch(raised).L < Color.hexToOklch(surfaces[2]).L
   return {
     ...(dark ? { '--swatch-edge': 'inset 0 0 0 1px rgba(255,255,255,.16)' } : {}),
-    // A tab darker than its track has nothing to lift from, so it drops the shadow.
-    ...(darker ? { '--raised-shadow': 'none' } : {}),
-    '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--raised': raised, '--rule': step(dark ? 0.12 : -0.16),
+    '--ground': hex, '--panel': surfaces[1], '--panel-2': surfaces[2], '--rule': step(dark ? 0.12 : -0.16),
     // The footer wordmark: faint and decorative, a step quieter than the hairline.
     '--signature': step(dark ? 0.05 : -0.11),
     // Control borders need 3:1 against the ground (WCAG 1.4.11); fall back to the strongest ink.
@@ -153,7 +129,7 @@ export function customGroundVars(hex: Hex): Record<string, string> {
     '--ink': inks[0], '--ink-2': inks[1], '--ink-3': inks[2], '--focus': inks[0],
   }
 }
-export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--raised', '--raised-shadow', '--signature', '--rule', '--rule-strong', '--ink', '--ink-2', '--ink-3', '--focus', '--swatch-edge']
+export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--signature', '--rule', '--rule-strong', '--ink', '--ink-2', '--ink-3', '--focus', '--swatch-edge']
 
 // ---------- Preview roles ----------
 export function currentRoles(p: PreviewState): Roles {

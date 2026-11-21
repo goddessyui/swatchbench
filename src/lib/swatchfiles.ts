@@ -94,13 +94,16 @@ export function procreate(colors: Hex[], name = 'Swatchbench'): Blob {
 }
 
 // ---------- GIMP / Krita ----------
+// One line per entry: a line break or tab inside a name would start a new entry or field.
+// oxlint-disable-next-line no-control-regex -- matching control characters is the point
+const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, ' ');
 export function gpl(colors: Hex[], name = 'Swatchbench', names: string[] = []): Blob {
   const lines = colors.map((hex, i) => {
     const { r, g, b } = rgbOf(hex);
     const v = [r, g, b].map(x => String(Math.round(x * 255)).padStart(3, ' ')).join(' ');
-    return `${v}\t${names[i] || hex}`;
+    return `${v}\t${oneLine(names[i] || hex)}`;
   });
-  return new Blob([`GIMP Palette\nName: ${name}\nColumns: ${Math.min(colors.length, 8)}\n#\n${lines.join('\n')}\n`], { type: 'text/plain' });
+  return new Blob([`GIMP Palette\nName: ${oneLine(name)}\nColumns: ${Math.min(colors.length, 8)}\n#\n${lines.join('\n')}\n`], { type: 'text/plain' });
 }
 
 export function download(blob: Blob, filename: string): void {

@@ -55,4 +55,10 @@ describe('swatch files', () => {
     expect(text.startsWith('GIMP Palette\nName: Test\n')).toBe(true);
     expect(text).toContain(' 47 111 176\tblue');
   });
+
+  it('keeps every name on its own line in a GIMP palette', async () => {
+    // A name with a line break would add lines the format doesn't expect, and could fake a color row.
+    const text = await gpl(['#2F6FB0'], 'Two\nlines\r\n255 0 0\tRed', ['blue\nsky\u0007']).text();
+    expect(text.split('\n')).toEqual(['GIMP Palette', 'Name: Two lines  255 0 0 Red', 'Columns: 1', '#', ' 47 111 176\tblue sky ', '']);
+  });
 });

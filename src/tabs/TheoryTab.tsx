@@ -3,6 +3,13 @@ import { LIBRARY, type Evidence } from '../lib/library'
 const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as const
 export type TheoryCat = typeof CATS[number]
 const EV_LABEL: Record<Evidence, string> = { standard: 'Standard', empirical: 'Empirical', mixed: 'Mixed', heuristic: 'Heuristic' }
+const EV_STEPS: Record<Evidence, number> = { standard: 4, empirical: 3, mixed: 2, heuristic: 1 }
+const Ev = ({ ev }: { ev: Evidence }) => (
+  <span className="ev">
+    <span className="ev-meter" aria-hidden="true">{[1, 2, 3, 4].map(n => <i key={n} data-on={n <= EV_STEPS[ev]} />)}</span>
+    {EV_LABEL[ev]}
+  </span>
+)
 const EV_DESC: Record<Evidence, string> = {
   standard: 'physics, measurement, or a formal standard',
   empirical: 'peer-reviewed and held up reasonably well',
@@ -21,10 +28,10 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
         </hgroup>
         <div className="legend">
           {(Object.keys(EV_LABEL) as Evidence[]).map(ev => (
-            <span className="legend-item" key={ev}><span className={'ev ' + ev}>{EV_LABEL[ev]}</span> {EV_DESC[ev]}</span>
+            <span className="legend-item" key={ev}><Ev ev={ev} /> {EV_DESC[ev]}</span>
           ))}
         </div>
-        <div className="seg" role="group" aria-label="Filter">
+        <div className="filter-tabs" role="group" aria-label="Filter">
           {CATS.map(c => <button key={c} aria-pressed={c === filter} onClick={() => onFilter(c)}>{c}</button>)}
         </div>
       </header>
@@ -32,13 +39,13 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
         {list.map(e => (
           <article className="entry" id={'entry-' + e.id} key={e.id}>
             <div className="entry-meta">
-              <span className={'ev ' + e.evidence}>{EV_LABEL[e.evidence]}</span>
+              <Ev ev={e.evidence} />
               <span className="entry-year">{[e.cat, e.year].filter(Boolean).join(' · ')}</span>
             </div>
             <h2>{e.title}</h2>
             <p className="who">{e.who}</p>
             <p>{e.body}</p>
-            <p className="use"><b>In this app: </b>{e.use}</p>
+            <p className="use"><span className="sr-only">In this app: </span>{e.use}</p>
           </article>
         ))}
       </div>

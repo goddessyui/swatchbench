@@ -5,8 +5,8 @@
    would put the old colors into a different palette. */
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
-import { normalizeHex, type Hex } from '../lib/color'
-import { MODELS, type ModelId, type SchemeId } from '../lib/theory'
+import { bestText, normalizeHex, type Hex } from '../lib/color'
+import { MODELS, rotate, type ModelId, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
 import { cleanPalette } from './backup'
 
@@ -224,7 +224,17 @@ export const useStore = create<State>()(persist((set, get) => ({
     }))
     get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
   },
-  openPreview: colors => colors.length ? set(s => ({ tab: 'preview', preview: { ...s.preview, colors: [...new Set(colors)].slice(0, 6), overrides: {} } })) : get().showToast('There are no colors to preview'),
+  openPreview: colors => {
+    const unique = [...new Set(colors)].slice(0, 6)
+    if (!unique.length) { get().showToast('There are no colors to preview'); return }
+    // Preview works with two colors or more. A single one gets its complement, as Preview's
+    // add-color button does (or black or white for a gray, whose complement is itself).
+    if (unique.length === 1) {
+      const c = unique[0], complement = rotate(c, 180, 'ryb')
+      unique.push(complement !== c ? complement : bestText(c))
+    }
+    set(s => ({ tab: 'preview', preview: { ...s.preview, colors: unique, overrides: {} } }))
+  },
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),

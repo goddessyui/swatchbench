@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { contrast, type Hex } from '../lib/color'
-import { copy, customGroundVars, GROUND_VARS, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+import { copy, customGroundVars, GROUND_VARS, isDarkGround, paletteHash, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
+import { useStore } from './store'
 
 describe('screenshot and paste keys', () => {
   it('names the clipboard screenshot shortcut on Windows', () => {
@@ -44,6 +45,23 @@ describe('share links', () => {
     expect(() => readHash('preview/%E0%A4%A')).not.toThrow()
     expect(readHash('preview/%E0%A4%A')).toBe('')
     expect(parsePaletteHash(readHash('%'))).toBeNull()
+  })
+
+  // Preview needs two colors; openPreview adds a complement to a single one. A reload reads the
+  // link back, so it has to land on the same palette that was showing.
+  it('reloads to the palette that was showing, even from one color', () => {
+    for (const colors of [['#2F6FB0'], ['#2F6FB0', '#2F6FB0'], ['#808080'], ['#2F6FB0', '#E59A3A', '#2F6FB0']] as Hex[][]) {
+      useStore.getState().openPreview(colors)
+      const shown = useStore.getState().preview.colors
+      expect(shown.length).toBeGreaterThanOrEqual(2)
+      useStore.getState().openPreview(parsePaletteHash(paletteHash(shown))!)
+      expect(useStore.getState().preview.colors).toEqual(shown)
+    }
+  })
+
+  it('reads a one-color link, and repeated colors once', () => {
+    expect(parsePaletteHash('preview/2F6FB0')).toEqual(['#2F6FB0'])
+    expect(parsePaletteHash('preview/2F6FB0-2f6fb0-E59A3A')).toEqual(['#2F6FB0', '#E59A3A'])
   })
 })
 

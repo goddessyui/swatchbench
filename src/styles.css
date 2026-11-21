@@ -407,6 +407,7 @@ select option { background: var(--panel); color: var(--ink); }
 .image-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-group); align-items: start; }
 /* Where a palette will land, before there is one: same height as a real strip. */
 .ghost-strip { display: flex; gap: var(--space-hairline); height: var(--strip-h); border-radius: var(--chip-r); overflow: hidden; }
+.image-empty .hint { margin: var(--s-3) 0 0; }
 .ghost-strip i { flex: 1; background: var(--panel-2); }
 .image-tools { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-4); }
 .view-note { font-size: var(--text-ui); color: var(--ink-2); margin: 0 0 var(--s-4); display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }

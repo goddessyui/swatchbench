@@ -271,10 +271,12 @@ export function ImageTab() {
         </div>
 
         <div className="image-results" id="imageResults">
-          {!image && <>
-            <div className="ghost-strip" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</div>
-            <p className="hint">Its palette will appear here.</p>
-          </>}
+          {!image && (
+            <div className="image-empty">
+              <div className="ghost-strip" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</div>
+              <p className="hint">Its palette will appear here.</p>
+            </div>
+          )}
           {image && !ready && <p className="hint">Extracting…</p>}
           {image && ready && (
             <>

@@ -180,6 +180,7 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 
 .link, .site-footer .footer-made a, .info-page a { text-decoration: underline; text-underline-offset: 3px; }
 .link { background: none; border: 0; padding: 0; cursor: pointer; transition: text-decoration-color var(--dur-fast) var(--ease); }
+.link:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 
 kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid var(--rule-strong); border-bottom-width: 2px; border-radius: var(--chip-r); padding: 0 var(--s-1); background: var(--panel); color: var(--ink); }
 .shortcut-hint { margin: 0; }
@@ -262,7 +263,6 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 .btn:hover { opacity: .88; }
 .btn:active, .seg button:active, .pill:active, .chip-tool:active { transform: translateY(1px); }
-.btn:active { transform: translateY(1px); }
 .btn.ghost {
   background: transparent; color: var(--ink); border-color: transparent; font-weight: 500; padding-inline: 0;
   text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: 3px;
@@ -415,10 +415,11 @@ select option { background: var(--panel); color: var(--ink); }
 .image-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-group); align-items: start; }
 /* Where a palette will land, before there is one: same height as a real strip. */
 .ghost-strip { display: flex; gap: var(--space-hairline); height: var(--strip-h); border-radius: var(--chip-r); overflow: hidden; }
-.image-empty .hint { margin: var(--s-3) 0 0; }
 .ghost-strip i { flex: 1; background: var(--panel-2); }
+.image-empty .hint { margin: var(--s-3) 0 0; }
 /* One shared pulse per loading region, only while work is happening. */
 @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+/* ease-in-out is deliberate here: it is the kit's skeleton pulse, unlike the one-curve rule elsewhere. */
 .loading .ghost-strip { animation: pulse 1.2s ease-in-out infinite alternate; }
 /* Breathes out every 2s from the one action the screen is waiting for (Brigada kit). Never on two buttons. */
 @keyframes ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 35%, transparent); } to { box-shadow: 0 0 0 8px color-mix(in srgb, var(--ink) 0%, transparent); } }
@@ -883,4 +884,9 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   input, select, textarea, .field input, .field select, .role-select, .tags-row input, .title-input { font-size: var(--text-body); }
   .shortcut-hint { display: none; }
 }
-@media (max-width: 380px) { .base-hex input { width: 6em; } #wheel { width: 88px; height: 88px; } }
+@media (max-width: 380px) {
+  .base-hex input { width: 6em; }
+  .base-hex { gap: var(--s-3); }
+  .base-strip { gap: var(--s-2) var(--s-3); }
+  #wheel { width: 80px; height: 80px; }
+}

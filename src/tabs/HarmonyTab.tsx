@@ -180,8 +180,9 @@ export function HarmonyTab() {
           </select>
         </label>
         <label className="check" title="Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.">
-          <input type="checkbox" checked={vary} onChange={e => set({ vary: e.target.checked })} />
+          <input type="checkbox" checked={vary} aria-describedby="varyHint" onChange={e => set({ vary: e.target.checked })} />
           <span>Vary lightness</span>
+          <span className="sr-only" id="varyHint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</span>
         </label>
         <p className="hint">{MODEL_HINTS[model]}</p>
       </div>

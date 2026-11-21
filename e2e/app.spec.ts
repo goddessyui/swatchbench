@@ -14,7 +14,7 @@ const test = base.extend<{ errors: string[] }>({
 })
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp('^' + name) }).click()
-const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).first().locator('.hexes span').allTextContents()
+const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).first().locator('.chip-hex').allTextContents()
 const undo = (page: Page) => page.keyboard.press('Control+z')
 
 test('harmony schemes follow the base color', async ({ page, errors }) => {
@@ -22,14 +22,14 @@ test('harmony schemes follow the base color', async ({ page, errors }) => {
   await expect(page.locator('#schemeCards .card')).toHaveCount(8)
   const hex = page.getByLabel('Hex', { exact: true })
   await hex.fill('#C2272D')
-  await expect(page.locator('#schemeCards .card').first().locator('.hexes span').first()).toHaveText('#C2272D')
+  await expect(page.locator('#schemeCards .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
   void errors
 })
 
 test('the hex field waits for a full code and explains a wrong one', async ({ page, errors }) => {
   await page.goto('/')
   const hex = page.getByLabel('Hex', { exact: true })
-  const baseHex = page.locator('#schemeCards .card').first().locator('.hexes span').first()
+  const baseHex = page.locator('#schemeCards .card').first().locator('.chip-hex').first()
   await expect(baseHex).toHaveText('#2F6FB0')
   // #2F6 is on the way to a six-digit code: no jump to #22FF66 while typing.
   await hex.fill('#2F6')
@@ -87,7 +87,7 @@ test('undo leaves alone mood palettes that replaced the edited ones', async ({ p
   await page.goto('/#mood')
   const first = page.locator('#moodCards .card').first()
   await first.getByLabel(/^Change #/).first().fill('#ff00ff')
-  await expect(first.locator('.hexes span').first()).toHaveText('#FF00FF')
+  await expect(first.locator('.chip-hex').first()).toHaveText('#FF00FF')
   // A new mood replaces the palettes; the edit's undo step no longer applies to anything shown.
   await page.getByRole('radio', { name: /^Energetic/ }).click()
   await expect(first.locator('.card-title')).toHaveText(/^Energetic/)
@@ -127,11 +127,11 @@ test('image palette moods change the extracted set', async ({ page, errors }) =>
 test('locked colors survive a reroll', async ({ page, errors }) => {
   await page.goto('/#mood')
   const card = page.locator('#moodCards .card').first()
-  const before = await card.locator('.hexes span').allTextContents()
+  const before = await card.locator('.chip-hex').allTextContents()
   await card.getByRole('button', { name: /^Lock / }).first().click()
   await card.getByRole('button', { name: /^Lock / }).first().click()
   await card.getByRole('button', { name: 'Reroll unlocked' }).click()
-  const after = await card.locator('.hexes span').allTextContents()
+  const after = await card.locator('.chip-hex').allTextContents()
   expect(after.slice(0, 2)).toEqual(before.slice(0, 2))
   expect(after).not.toEqual(before)
   void errors
@@ -174,7 +174,9 @@ test('tints & shades and the brand sheet', async ({ page, errors }) => {
 
 test('art-app swatch files download with valid contents', async ({ page, errors }) => {
   await page.goto('/')
-  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'Export' }).click()
+  const card = page.locator('#schemeCards .card').first()
+  await card.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
   const files: Record<string, Buffer> = {}
   for (const [label, ext] of [['Procreate', '.swatches'], ['Adobe', '.ase'], ['Krita', '.gpl']] as const) {
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: new RegExp(label) }).click()])
@@ -185,6 +187,23 @@ test('art-app swatch files download with valid contents', async ({ page, errors 
   expect(files['.swatches'].includes(Buffer.from('Swatches.json'))).toBe(true)
   expect(files['.ase'].subarray(0, 4).toString()).toBe('ASEF')
   expect(files['.gpl'].toString()).toMatch(/^GIMP Palette/)
+  void errors
+})
+
+test('the More menu works by keyboard', async ({ page, errors }) => {
+  await page.goto('/')
+  const more = page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' })
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Export' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Tints & shades' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Export' })).toBeFocused()
+  await expect(page.getByText(/^Harmony score [+-]\d\.\d\d$/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(more).toBeFocused()
   void errors
 })
 
@@ -213,7 +232,7 @@ test('saved palettes: tags, search, delete with undo, backup and restore', async
   await page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
   await page.getByLabel('Backup file').setInputFiles(backupPath)
   await expect(page.locator('#savedCards .card')).toHaveCount(1)
-  await expect(page.locator('#savedCards .card .hexes span')).toHaveText(['#2F6FB0', '#E59A3A', '#7FA7D6'])
+  await expect(page.locator('#savedCards .card .chip-hex')).toHaveText(['#2F6FB0', '#E59A3A', '#7FA7D6'])
   void errors
 })
 
@@ -264,7 +283,7 @@ test('image: study views, area palette and true-color picking', async ({ page, e
   await page.mouse.move(at(255, 175).x, at(255, 175).y, { steps: 5 })
   await page.mouse.up()
   await expect(page.locator('#imageResults .card-title').first()).toHaveText(/selected area/)
-  await expect(page.locator('#imageResults .card').first().locator('.hexes span')).toHaveText(['#C2272D'])
+  await expect(page.locator('#imageResults .card').first().locator('.chip-hex')).toHaveText(['#C2272D'])
 
   // Picking while the warm/cool view is showing still reads the original pixel.
   await page.mouse.click(at(50, 50).x, at(50, 50).y)

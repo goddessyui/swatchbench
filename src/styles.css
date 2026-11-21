@@ -46,6 +46,7 @@
   --space-control-x: var(--s-4);
   --target-touch: 44px;               /* minimum touch target */
   --ground-dot: 28px;                 /* background swatch circle on touch screens and the phone toggle */
+  --strip-h: 168px;                   /* palette strips; 132px on phones */
   --header-h: 65px;                   /* replaced at runtime with the header's real height (Header.tsx) */
 
   /* Type: five sizes; weights 400 (text), 500 (titles, buttons, current tab), 600 (scheme names, headings). */
@@ -163,7 +164,7 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 .page-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-4); flex-wrap: wrap; }
 
 /* Groups: no boxes or shadows. A hairline on top and whitespace separate them. */
-.card, .report, .entry { border-top: 1px solid var(--rule); padding-top: var(--space-stack); }
+.report, .entry { border-top: 1px solid var(--rule); padding-top: var(--space-stack); }
 
 /* Selected or primary: ink fill */
 .btn, .seg button[aria-pressed="true"], .pill[aria-pressed="true"], .pill[aria-checked="true"], .ev.standard {
@@ -319,24 +320,30 @@ select option { background: var(--panel); color: var(--ink); }
 
 /* ========== Palette cards ========== */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: var(--space-cards) var(--space-columns); }
-.card { display: grid; gap: var(--space-stack); grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; }
-.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-4); flex-wrap: wrap; }
+.card { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; }
+.card-head { display: flex; align-items: baseline; gap: var(--s-1) var(--s-3); flex-wrap: wrap; }
 .card-title { font-weight: 600; font-size: var(--text-body); margin: 0; }
-/* Title, tags and description belong together: 4px apart, then the card's 16px to the swatches. */
 .card-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-label); }
-.card-blurb { font-size: var(--text-ui); color: var(--ink-2); margin: 0; }
+.card-blurb { font-size: var(--text-ui); color: var(--ink-2); margin: 0; max-width: 60ch; }
+.score { font-size: var(--text-ui); color: var(--ink-3); white-space: nowrap; }
+.card-head .actions { margin-left: auto; }
+.actions { display: flex; align-items: baseline; gap: var(--s-2) var(--s-4); flex-wrap: wrap; }
+.actions .btn.ghost { text-decoration-color: transparent; }
+.actions .btn.ghost:hover { text-decoration-color: currentColor; }
 /* contain keeps the hover resize of a chip from relaying out the whole card grid. */
-.strip { display: flex; height: 112px; border-radius: var(--chip-r); overflow: hidden; contain: strict; }
+.strip { display: flex; height: var(--strip-h); border-radius: var(--chip-r); overflow: hidden; contain: strict; }
 .chip {
   flex: 1; position: relative; cursor: pointer; min-width: 0;
   display: flex; flex-direction: column; justify-content: space-between; transition: flex-grow .25s cubic-bezier(.2, .7, .2, 1), background-color .2s ease-out, color .2s ease-out;
 }
 .chip:hover, .chip:focus-within { flex-grow: 1.7; }
 .chip:focus-visible { outline-offset: -3px; }
-.chip-hex { font-family: var(--mono); font-size: var(--text-mono); padding: var(--s-2); opacity: 0; transition: opacity .15s, color .2s ease-out; white-space: nowrap; overflow: hidden; }
+.chip-label { display: grid; padding: var(--s-2); font-family: var(--mono); font-size: var(--text-mono); line-height: 1.35; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+/* Full-strength text: any fade can drop the label under 4.5:1 on mid-tone colors. */
+.chip-share { font-weight: 600; }
 .chip-tools { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: var(--s-1); opacity: 0; transition: opacity .15s; }
-.chip:hover .chip-hex, .chip:focus-within .chip-hex, .chip:hover .chip-tools, .chip:focus-within .chip-tools { opacity: 1; }
-.chip.copied .chip-hex { opacity: 1; animation: fade .18s ease-out; }
+.chip:hover .chip-tools, .chip:focus-within .chip-tools { opacity: 1; }
+.chip.copied .chip-hex { animation: fade .18s ease-out; }
 .chip-tool {
   position: relative; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
   border: 0; border-radius: var(--chip-r); cursor: pointer; color: inherit;
@@ -351,23 +358,21 @@ select option { background: var(--panel); color: var(--ink); }
 .chip-lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; display: block; }
 .chip.locked { box-shadow: inset 0 -4px 0 color-mix(in srgb, currentColor 55%, transparent); }
 .chip:hover .chip-lock, .chip:focus-within .chip-lock { opacity: 0; }
-/* Pulls the hex codes to 8px under the strip, against the card's 16px gap. */
-.hexes { display: flex; font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); margin-top: calc(var(--space-inline) - var(--space-stack)); }
-.hexes span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.prop-group { display: grid; gap: var(--s-1); }
-.prop-label { font-size: var(--text-ui); color: var(--ink-3); }
-.score { font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-2); white-space: nowrap; }
-.score b { font-weight: 600; color: var(--ink); }
-.actions { display: flex; gap: var(--s-2) var(--s-4); flex-wrap: wrap; }
 .pad { display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-3); align-items: center; font-size: var(--text-ui); color: var(--ink-3); }
 .pad .track { position: relative; height: 5px; background: var(--panel-2); border-radius: var(--r-xs); }
 .pad .track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--rule); }
 .pad .track i { position: absolute; top: 0; height: 100%; background: var(--ink-2); border-radius: var(--r-xs); }
-/* Proportional strips: suggested areas on cards, color balance in Preview. */
-.prop, .balance { display: flex; overflow: hidden; }
-.prop i, .balance i { display: block; height: 100%; }
-.prop { height: 6px; border-radius: var(--r-xs); }
-.balance { height: 26px; border-radius: var(--chip-r); }
+/* Color balance in Preview. */
+.balance { display: flex; overflow: hidden; height: 26px; border-radius: var(--chip-r); }
+.balance i { display: block; height: 100%; }
+/* More menu: a floating layer, so it gets --panel and --shadow. */
+.more { position: relative; }
+.menu-pop { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 30; min-width: 200px; background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: var(--s-1); animation: fade .12s ease-out; }
+.menu-pop [role="menu"] { display: grid; }
+.menu-pop [role="menuitem"] { text-align: left; background: none; border: 0; border-radius: var(--chip-r); padding: var(--s-2) var(--s-3); cursor: pointer; font-size: var(--text-ui); color: var(--ink); white-space: nowrap; }
+.menu-pop [role="menuitem"]:hover { background: var(--panel-2); }
+.menu-pop [role="menuitem"]:focus-visible { outline-offset: -2px; }
+.menu-note { margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3) var(--s-1); border-top: 1px solid var(--rule); font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-3); }
 
 /* ========== Mood ========== */
 .mood-list { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -727,7 +732,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
     background: var(--panel); border: 0; border-radius: var(--r); box-shadow: var(--shadow);
   }
   .base-chip { height: 96px; }
-  .strip { height: 96px; }
+  :root { --strip-h: 132px; }
   /* Mood chips scroll sideways instead of stacking ten rows deep. */
   .mood-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-gutter)); padding: var(--space-hairline) var(--space-gutter) var(--s-1); }
   .mood-list .pill { flex: none; }
@@ -772,14 +777,9 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .post { padding: var(--s-5); }
   .post h2 { font-size: 1.728rem; }
 }
-/* Very narrow screens: let hex codes wrap instead of being cut off. */
-@media (max-width: 380px) {
-  .hexes { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); row-gap: var(--space-hairline); }
-  .hexes span { overflow: visible; }
-}
 /* No hover: keep chip tools and remove buttons visible, and stop chips resizing on tap. */
 @media (hover: none) {
-  .chip-tools, .chip-hex, .pv-swatch button { opacity: 1; }
+  .chip-tools, .pv-swatch button { opacity: 1; }
   .chip:hover, .chip:focus-within { flex-grow: 1; }
   .chip-lock { display: none; }
 }

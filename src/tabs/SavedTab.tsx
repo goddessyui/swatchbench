@@ -1,10 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, newPal, type SavedPalette } from '../state/store'
-import { backupJson, MAX_BACKUP_CHARS, MAX_PALETTES, parseBackup } from '../state/backup'
+import { backupJson, MAX_BACKUP_CHARS, MAX_NAME_CHARS, MAX_PALETTES, parseBackup, parseTags } from '../state/backup'
 import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
-
-const parseTags = (s: string) => [...new Set(s.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))]
 
 function matches(s: SavedPalette, query: string, tag: string | null) {
   if (tag && !s.tags.includes(tag)) return false
@@ -23,7 +21,7 @@ function SavedCard({ s }: { s: SavedPalette }) {
   const pal = newPal(s.colors)
   return (
     <PaletteCard
-      title={<input className="title-input" value={name} aria-label="Palette name" onChange={e => setName(e.target.value)}
+      title={<input className="title-input" value={name} aria-label="Palette name" maxLength={MAX_NAME_CHARS} onChange={e => setName(e.target.value)}
         onBlur={() => updateSaved(s.id, { name: name.trim() || 'Palette' })} onKeyDown={blurOnEnter} />}
       meta={<label className="tags-row">Tags
         <input value={tags} placeholder="e.g. client, warm, logo" aria-label="Tags, separated by commas" onChange={e => setTags(e.target.value)}

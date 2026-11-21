@@ -304,6 +304,20 @@ test('the More menu stays on screen at 360px @phone', async ({ page, errors }) =
   void errors
 })
 
+test('the Preview More menu opens beside its button at 360px @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  const more = page.getByRole('button', { name: 'More' })
+  await more.click()
+  const box = await page.locator('.menu-pop').boundingBox()
+  const btn = await more.boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+  expect(box!.y).toBeGreaterThanOrEqual(btn!.y + btn!.height)
+  expect(box!.y - (btn!.y + btn!.height)).toBeLessThanOrEqual(60)
+  void errors
+})
+
 test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
   for (const width of [320, page.viewportSize()!.width, 640]) {
     await page.setViewportSize({ width, height: 800 })

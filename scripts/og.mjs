@@ -8,8 +8,8 @@ import { resolve } from 'node:path'
 
 // Fonts are inlined: a page built with setContent can't load file:// fonts.
 const font = p => 'data:font/woff2;base64,' + readFileSync(resolve('node_modules', p)).toString('base64')
-const GEIST = font('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')
-const MONO = font('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2')
+const PLEX = font('@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2')
+const MONO = font('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2')
 
 // Same three palettes as the original preview, shown the way the app shows a scheme.
 const PALETTES = [
@@ -19,20 +19,20 @@ const PALETTES = [
 ]
 
 const html = `<!doctype html><meta charset="utf-8"><style>
-@font-face { font-family: Geist; src: url('${GEIST}') format('woff2'); font-weight: 100 900; }
-@font-face { font-family: GeistMono; src: url('${MONO}') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Plex; src: url('${PLEX}') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: PlexMono; src: url('${MONO}') format('woff2'); font-weight: 400; }
 * { box-sizing: border-box; margin: 0; }
-body { width: 1200px; height: 630px; background: #E4E4E2; color: #141414; font-family: Geist, sans-serif;
+body { width: 1200px; height: 630px; background: #FAFAF9; color: #141414; font-family: Plex, sans-serif;
   display: grid; grid-template-columns: 500px 1fr; gap: 64px; padding: 72px; }
 .left { display: flex; flex-direction: column; }
 .mark { display: grid; grid-template-columns: repeat(3, 12px); gap: 5px; margin-bottom: 32px; }
 .mark i { height: 34px; border-radius: 2px; background: #141414; }
 .mark i:nth-child(2) { opacity: .55; } .mark i:nth-child(3) { opacity: .25; }
-h1 { font-size: 76px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+h1 { font-size: 76px; font-weight: 500; letter-spacing: -.025em; line-height: 1; }
 p { font-size: 30px; line-height: 1.35; color: #3E3E41; margin-top: 24px; }
-.url { margin-top: auto; font: 400 22px GeistMono, monospace; color: #5B5B5E; }
+.url { margin-top: auto; font: 400 22px PlexMono, monospace; color: #5B5B5E; }
 .right { display: grid; gap: 24px; align-content: center; }
-.scheme { border-top: 1px solid #C9C9C6; padding-top: 12px; }
+.scheme { border-top: 1px solid #E2E2DE; padding-top: 12px; }
 .name { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
 .strip { display: flex; height: 76px; border-radius: 4px; overflow: hidden; }
 .strip i { flex: 1; }
@@ -54,7 +54,7 @@ const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await page.setContent(html)
 await page.evaluate(() => document.fonts.ready)
-const loaded = await page.evaluate(() => ['Geist', 'GeistMono'].map(f => document.fonts.check(`16px ${f}`)))
+const loaded = await page.evaluate(() => ['Plex', 'PlexMono'].map(f => document.fonts.check(`16px ${f}`)))
 if (loaded.includes(false)) throw new Error('Fonts did not load: ' + loaded)
 await page.screenshot({ path: 'public/og.png' })
 await browser.close()

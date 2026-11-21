@@ -1,12 +1,13 @@
 /* Swatchbench: a quiet, neutral instrument. The interface has no hue of its own, so the only
    color on screen is the user's, and the neutral ground can be switched (white/light/mid/dark)
    because a color's appearance depends on its surround (Chevreul, Albers). Groups are separated
-   by whitespace and hairlines, not boxes (docs/superpowers/specs/2026-11-13-minimal-redesign-design.md). */
+   by whitespace and hairlines, not boxes (docs/superpowers/specs/2026-11-13-minimal-redesign-design.md,
+   docs/superpowers/specs/2026-11-22-gallery-redesign-design.md). */
 
 /* ========== Tokens ========== */
 :root {
   /* Grounds. Each is also the swatch color of its button in the header. */
-  --ground-white: #FFFFFF;
+  --ground-white: #FAFAF9;
   --ground-light: #E4E4E2;   /* N9 */
   --ground-mid: #777776;     /* N5 */
   --ground-dark: #29292A;    /* N2 */
@@ -50,15 +51,16 @@
   --header-h: 65px;                   /* replaced at runtime with the header's real height (Header.tsx) */
 
   /* Type: five sizes and two weights (400, 600). The sample site in Preview keeps its own. */
-  --text-title: clamp(1.625rem, 1rem + 2.2vw, 2rem); /* 26–32px: the page title, one per page */
+  /* Type: five sizes; weights 400 (text), 500 (titles, buttons, current tab), 600 (scheme names, headings). */
+  --text-title: clamp(1.875rem, 1.25rem + 1.8vw, 2.5rem); /* 30–40px: the page title, one per page */
   --text-heading: 1.25rem;            /* 20px: Theory entries, dialog titles, info-page subheads */
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
   --text-ui: 0.875rem;                /* 14px: controls, nav, descriptions, hints */
   --text-mono: 0.75rem;               /* 12px: hex codes, ratios and other values (mono only) */
   --text-signature: min(16.5cqi, 10rem); /* the footer wordmark only: fills the footer's width (container units) up to a 160px cap */
 
-  --body: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --body: 'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --site-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif; /* the Preview sample site only */
 
   --r: 6px;                           /* inputs, buttons, dialogs */
@@ -70,12 +72,12 @@
 }
 :root[data-ground="white"] {
   --ground: var(--ground-white);
-  --panel: #F3F3F2;
-  --panel-2: #E9E9E8;
+  --panel: #F1F1EF;
+  --panel-2: #E6E6E3;
   --raised: #FFFFFF;
-  --signature: #ECECEA;
-  --rule: #DEDEDC;
-  --rule-strong: #8A8A88;
+  --signature: #ECECE9;
+  --rule: #E2E2DE;
+  --rule-strong: #8A8A86;
 }
 :root[data-ground="mid"] {
   /* Only near-black passes 4.5:1 on N5, so on this ground hierarchy comes from size and
@@ -127,6 +129,8 @@ h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 [hidden] { display: none !important; }
 .mono { font-family: var(--mono); font-feature-settings: "tnum"; }
+/* Text for screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--space-gutter); }
 /* Motion (chosen from a demo). Short, ease-out, and only opacity, transform and colors.
@@ -148,8 +152,8 @@ main { max-width: var(--content-max); margin: 0 auto; padding: var(--s-7) var(--
 }
 
 /* ========== Shared pieces ========== */
-.display { font-weight: 600; font-size: var(--text-title); line-height: 1.1; letter-spacing: -.03em; margin: 0; }
-.display.small { font-size: var(--text-heading); letter-spacing: -.015em; margin: 0 0 var(--s-2); }
+.display { font-weight: 500; font-size: var(--text-title); line-height: 1.05; letter-spacing: -.025em; margin: 0; }
+.display.small { font-size: var(--text-heading); letter-spacing: -.01em; margin: 0 0 var(--s-2); }
 .lede { color: var(--ink-2); max-width: 62ch; }
 .hint { color: var(--ink-3); font-size: var(--text-ui); margin: var(--s-2) 0 0; }
 
@@ -257,14 +261,14 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .btn {
   display: inline-flex; align-items: center; gap: var(--s-2);
   border: 1px solid var(--ink); border-radius: var(--r);
-  padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-weight: 600; font-size: var(--text-ui);
+  padding: var(--space-control-y) var(--space-control-x); cursor: pointer; font-weight: 500; font-size: var(--text-ui);
   white-space: nowrap;
   transition: opacity .12s ease, transform .08s ease;
 }
 .btn:hover { opacity: .88; }
 .btn:active { transform: translateY(1px); }
 .btn.ghost {
-  background: transparent; color: var(--ink); border-color: transparent; font-weight: 400; padding-inline: 0;
+  background: transparent; color: var(--ink); border-color: transparent; font-weight: 500; padding-inline: 0;
   text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); text-underline-offset: 3px;
 }
 .btn.ghost:hover { opacity: 1; text-decoration-color: currentColor; text-decoration-thickness: 2px; }

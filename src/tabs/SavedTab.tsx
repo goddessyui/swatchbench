@@ -70,21 +70,21 @@ export function SavedTab() {
   return (
     <section className="panel" id="tab-saved">
       <header className="page-head">
-        <div className="page-title">
-          <div className="page-head-row">
+        <div className="page-head-row">
+          <hgroup className="page-title">
             <h1 className="display">Saved palettes</h1>
-            <div className="saved-tools">
-              <label className="field inline search">
-                <span>Search</span>
-                <input type="search" id="savedSearch" placeholder="Name, tag, or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
-              </label>
-              <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
-              <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
-              <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
-                onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
-            </div>
+            <p className="lede">They live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
+          </hgroup>
+          <div className="saved-tools">
+            <label className="field inline search">
+              <span className="sr-only">Search</span>
+              <input type="search" id="savedSearch" placeholder="Name, tag, or hex" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+            </label>
+            <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
+            <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
+              onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
           </div>
-          <p className="hint">Saved palettes live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
         </div>
       </header>
       {allTags.length > 0 && (
@@ -93,8 +93,15 @@ export function SavedTab() {
           {allTags.map(t => <button key={t} className="pill" aria-pressed={activeTag === t} onClick={() => setTag(activeTag === t ? null : t)}>#{t}</button>)}
         </div>
       )}
-      <div className="cards" id="savedCards">
-        {!saved.length && <p className="empty">No saved palettes yet. Use “Save” on any palette in Harmony, Mood, Image, or Preview to keep it here.</p>}
+      {!saved.length && (
+        <div className="empty-saved">
+          <div className="ghost-row" aria-hidden="true">
+            {[4, 3, 5].map((n, k) => <div className="ghost-strip" key={k}>{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>)}
+          </div>
+          <p className="empty">Nothing saved yet. Press <b>Save</b> on any palette in Harmony, Mood, Image, or Preview.</p>
+        </div>
+      )}
+      <div className="cards three" id="savedCards">
         {saved.length > 0 && !list.length && <p className="empty">No saved palettes match. Try a different name, tag, or hex code.</p>}
         {list.map(s => <SavedCard key={s.id} s={s} />)}
       </div>

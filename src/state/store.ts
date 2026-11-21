@@ -5,9 +5,10 @@
    would put the old colors into a different palette. */
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
-import type { Hex } from '../lib/color'
-import type { ModelId, SchemeId } from '../lib/theory'
+import { normalizeHex, type Hex } from '../lib/color'
+import { MODELS, type ModelId, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
+import { cleanPalette } from './backup'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
@@ -22,6 +23,7 @@ export const TAB_LABELS: Record<TabId, string> = {
   harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
+const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
 export type LayoutId = 'website' | 'shop' | 'portfolio' | 'app' | 'social'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
 export type RoleKey = 'bg' | 'surface' | 'text' | 'muted' | 'primary' | 'secondary' | 'accent'
@@ -127,6 +129,36 @@ const safeStorage: StateStorage = {
     and then deleting one palette would delete both. */
 const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
+type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundCustom' | 'saved'>>
+
+/** The stored fields that are valid, each checked on its own. Storage can hold anything (a
+    hand edit, another version of the app), and one bad value such as a base that isn't a hex
+    code would otherwise crash every load. Saved palettes follow the backup-file rules. */
+export function cleanPersisted(raw: unknown): Persisted {
+  if (!raw || typeof raw !== 'object') return {}
+  const r = raw as Record<string, unknown>
+  const out: Persisted = {}
+  const hex = (v: unknown) => (typeof v === 'string' ? normalizeHex(v) : null)
+  const base = hex(r.base), groundCustom = hex(r.groundCustom)
+  if (base) out.base = base
+  if (groundCustom) out.groundCustom = groundCustom
+  if (typeof r.model === 'string' && Object.hasOwn(MODELS, r.model)) out.model = r.model as ModelId
+  if (typeof r.vary === 'boolean') out.vary = r.vary
+  if (GROUNDS.includes(r.ground as GroundId)) out.ground = r.ground as GroundId
+  if (Array.isArray(r.saved)) {
+    const saved = r.saved.map(cleanPalette).filter((p): p is SavedPalette => !!p)
+    // Deleting by ID removes every palette with that ID, so IDs must be unique.
+    const seen = new Set<number>()
+    let next = nextId(saved)
+    out.saved = saved.map(p => {
+      const id = p.id > 0 && !seen.has(p.id) ? p.id : next++
+      seen.add(id)
+      return { ...p, id }
+    })
+  }
+  return out
+}
+
 export const useStore = create<State>()(persist((set, get) => ({
   tab: 'harmony',
   info: null,
@@ -196,7 +228,12 @@ export const useStore = create<State>()(persist((set, get) => ({
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
-  partialize: s => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, saved: s.saved }),
+  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, saved: s.saved }),
+  // Version 1 adds the checks in merge; the stored values themselves didn't change, so
+  // version 0 state (and the ground a returning visitor chose) is kept as it is.
+  version: 1,
+  migrate: persisted => persisted as Persisted,
+  merge: (persisted, current) => ({ ...current, ...cleanPersisted(persisted) }),
 }))
 
 // Each open tab keeps its own copy of the saved palettes and writes all of it back on the next

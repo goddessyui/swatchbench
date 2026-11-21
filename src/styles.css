@@ -741,6 +741,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 
 .crash { max-width: 60ch; margin: 15vh auto; padding: 0 var(--s-5); }
 .crash p { color: var(--ink-2); }
+.crash-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* Brand sheet printing: the sheet image is placed in .print-sheet and everything else is
    hidden, so window.print() outputs just the sheet (no pop-up or inline script needed). */

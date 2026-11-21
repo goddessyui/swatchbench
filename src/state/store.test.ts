@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from './store'
+import { cleanPersisted, DEFAULT_GROUND_CUSTOM, useStore } from './store'
 
 const palette = (hex: string) => ({ id: 0, name: 'P', tags: [], colors: [hex], at: '2026-11-13T00:00:00.000Z' })
 
@@ -85,5 +85,47 @@ describe('empty palettes', () => {
     useStore.setState({ saved: [] })
     useStore.getState().savePalette([], 'Empty')
     expect(useStore.getState().saved).toEqual([])
+  })
+})
+
+describe('stored state from older versions or other hands', () => {
+  // A hand-edited or corrupted value used to crash the app on every load (hexToRgb(base)!, saved.length).
+  it('drops every field that is not valid', () => {
+    expect(cleanPersisted({ base: 'zzz', model: 'toString', vary: 'yes', ground: 'purple', groundCustom: 5, saved: 'x' })).toEqual({})
+    expect(cleanPersisted(null)).toEqual({})
+    expect(cleanPersisted('text')).toEqual({})
+  })
+
+  it('keeps valid fields, normalizing hex codes', () => {
+    expect(cleanPersisted({ base: 'c2272d', model: 'oklch', vary: false, ground: 'custom', groundCustom: '#123' }))
+      .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundCustom: '#112233' })
+  })
+
+  it('keeps saved palettes that pass the backup rules and gives each a unique ID', () => {
+    const { saved } = cleanPersisted({ saved: [
+      { id: 5, name: 'Keep', tags: ['a'], colors: ['#2F6FB0'], at: '2026-11-13T00:00:00.000Z' },
+      { id: 5, name: 'Same ID', colors: ['#E59A3A'] },
+      { id: 'x', name: 'No ID', colors: ['#7FA7D6'] },
+      { name: 'No colors', colors: [] },
+      null, 7, 'palette',
+    ] })
+    expect(saved!.map(p => p.name)).toEqual(['Keep', 'Same ID', 'No ID'])
+    expect(saved![0].id).toBe(5)
+    expect(new Set(saved!.map(p => p.id)).size).toBe(3)
+  })
+
+  it('is what the store merges on load, over the defaults', () => {
+    const { merge } = useStore.persist.getOptions()
+    const merged = merge!({ base: 42, groundCustom: 'nope', saved: { length: 3 } }, useStore.getState())
+    expect(merged.base).toBe(useStore.getState().base)
+    expect(merged.groundCustom).toBe(DEFAULT_GROUND_CUSTOM)
+    expect(merged.saved).toEqual(useStore.getState().saved)
+  })
+
+  it('reads stored state from before versioning without losing it', () => {
+    const { migrate, version } = useStore.persist.getOptions()
+    expect(version).toBe(1)
+    const old = { ground: 'dark', saved: [] }
+    expect(migrate!(old, 0)).toEqual(old)
   })
 })

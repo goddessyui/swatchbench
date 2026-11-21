@@ -383,17 +383,20 @@ select option { background: var(--panel); color: var(--ink); }
 .menu-note { margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3) var(--s-1); border-top: 1px solid var(--rule); font-family: var(--mono); font-size: var(--text-mono); color: var(--ink-3); }
 
 /* ========== Mood ========== */
-.mood-list { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.mood-list .pill { padding: var(--s-2) var(--s-4); }
-.mood-dots { display: inline-flex; }
-/* Dots overlap by design. */
-.mood-dots i { width: 9px; height: 9px; border-radius: 50%; margin-left: calc(-1 * var(--s-1)); box-shadow: 0 0 0 1.5px var(--ground); }
-.mood-list .pill[aria-checked="true"] .mood-dots i { box-shadow: 0 0 0 1.5px var(--ink); }
-.mood-controls { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
-/* The research note: a quiet aside with a hairline on the left, not a box. */
-.why { margin-bottom: var(--space-cards); max-width: 65ch; font-size: var(--text-ui); color: var(--ink-2); padding-left: var(--s-4); border-left: 2px solid var(--rule); }
+.mood-list { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
+.mood-list .pill { border-color: transparent; border-radius: 999px; padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2); color: var(--ink-2); }
+.mood-list .pill:not([aria-checked="true"]):hover { border-color: transparent; background: var(--panel-2); color: var(--ink); }
+.mood-list .pill[aria-checked="true"] { color: var(--ground); }
+/* A three-color mini strip before each name. */
+.mood-dots { display: inline-flex; border-radius: 3px; overflow: hidden; box-shadow: var(--swatch-edge); }
+.mood-dots i { width: 8px; height: 14px; }
+.tool-row { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; padding-bottom: var(--space-field); margin-bottom: var(--space-field); border-bottom: 1px solid var(--rule); }
+.tool-row .check { margin-left: var(--s-4); }
+/* The research note sits after the palettes it explains. */
+.why { margin-top: var(--space-cards); padding-top: var(--s-5); border-top: 1px solid var(--rule); max-width: 68ch; font-size: var(--text-ui); color: var(--ink-2); }
+.why .label { margin-bottom: var(--s-2); }
 .why p { margin: 0 0 var(--s-2); }
-.srcs { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.srcs .link { margin-right: var(--s-4); color: var(--ink); }
 
 /* ========== Image ========== */
 .image-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-group); align-items: start; }

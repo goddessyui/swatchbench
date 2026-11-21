@@ -97,24 +97,17 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
             </button>
           ))}
         </div>
-        <div className="mood-controls">
-          <label className="check">
-            <input type="checkbox" checked={anchorOn} onChange={e => set({ anchor: e.target.checked })} />
-            <span>Build around my color</span>
-            <span className="mini-chip" style={{ background: base }} />
-          </label>
-          <button className="btn" id="shuffleMood" onClick={shuffle} aria-keyshortcuts="Space">Shuffle</button>
-          <span className="hint shortcut-hint">or press <kbd>Space</kbd></span>
-        </div>
       </header>
-      <div className="why">
-        <p><strong>{current.name}. </strong>{current.why}</p>
-        <div className="srcs">Sources: {current.src.map(id => {
-          const entry = LIBRARY.find(x => x.id === id)
-          return entry ? <button key={id} className="pill" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
-        })}</div>
+      <div className="tool-row">
+        <button className="btn" id="shuffleMood" onClick={shuffle} aria-keyshortcuts="Space">Shuffle</button>
+        <span className="hint shortcut-hint">or press <kbd>Space</kbd></span>
+        <label className="check">
+          <input type="checkbox" checked={anchorOn} onChange={e => set({ anchor: e.target.checked })} />
+          <span>Build around my color</span>
+          <span className="mini-chip" style={{ background: base }} />
+        </label>
       </div>
-      <div className="cards" id="moodCards">
+      <div className="cards three" id="moodCards">
         {(moodPals ?? []).map((pal, i) => (
           <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
             pal={pal} showPad onChange={p => updatePal(i, p)} undoKey={moodGenNow}
@@ -122,6 +115,14 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
             actions={<button className="btn tiny ghost" onClick={() => set({ base: pal.colors[0], tab: 'harmony' })}>Use first color as base</button>} />
         ))}
       </div>
+      <section className="why" aria-labelledby="whyTitle">
+        <h2 className="label" id="whyTitle">Why these colors</h2>
+        <p><strong>{current.name}. </strong>{current.why}</p>
+        <p className="srcs">Sources: {current.src.map(id => {
+          const entry = LIBRARY.find(x => x.id === id)
+          return entry ? <button key={id} className="link" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
+        })}</p>
+      </section>
     </section>
   )
 }

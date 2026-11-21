@@ -203,7 +203,10 @@ export function ImageTab() {
   return (
     <section className="panel" id="tab-image">
       <header className="page-head">
-        <h1 className="display">Colors from an image</h1>
+        <hgroup className="page-title">
+          <h1 className="display">Colors from an image</h1>
+          <p className="lede">Your image stays on this device. Nothing is uploaded.</p>
+        </hgroup>
       </header>
       <div className="image-grid">
         <div className="image-stage">
@@ -237,12 +240,7 @@ export function ImageTab() {
               <div className="drop-empty">
                 <p className="display small">Drop an image here</p>
                 <p>or <button className="link" onClick={() => fileRef.current?.click()}>choose a file</button>.</p>
-                <p className="shortcut-hint">
-                  {KEYS.screenshot
-                    ? <>Or take a screenshot with <Keys keys={KEYS.screenshot} /> and paste it here with <Keys keys={KEYS.paste} />.</>
-                    : <>Or paste an image or screenshot with <Keys keys={KEYS.paste} />.</>}
-                </p>
-                <p className="hint">The image stays on your device; nothing is uploaded.</p>
+                <p className="shortcut-hint">Or paste a screenshot with <Keys keys={KEYS.paste} />.</p>
               </div>
             )}
             <canvas id="imgCanvas" ref={canvasRef} hidden={!image}
@@ -273,7 +271,10 @@ export function ImageTab() {
         </div>
 
         <div className="image-results" id="imageResults">
-          {!image && <p className="hint">Add an image to extract its palette.</p>}
+          {!image && <>
+            <div className="ghost-strip" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</div>
+            <p className="hint">Its palette will appear here.</p>
+          </>}
           {image && !ready && <p className="hint">Extracting…</p>}
           {image && ready && (
             <>

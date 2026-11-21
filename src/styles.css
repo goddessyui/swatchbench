@@ -400,6 +400,7 @@ select option { background: var(--panel); color: var(--ink); }
 .mood-dots i { width: 8px; height: 14px; }
 .tool-row { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; padding-bottom: var(--space-field); margin-bottom: var(--space-field); border-bottom: 1px solid var(--rule); }
 .tool-row .check { margin-left: var(--s-4); }
+@media (max-width: 640px) { .tool-row .check { margin-left: 0; } }
 /* The research note sits after the palettes it explains. */
 .why { margin-top: var(--space-cards); padding-top: var(--s-5); border-top: 1px solid var(--rule); max-width: 68ch; font-size: var(--text-ui); color: var(--ink-2); }
 .why .label { margin-bottom: var(--s-2); }

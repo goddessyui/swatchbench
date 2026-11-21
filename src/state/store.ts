@@ -93,7 +93,10 @@ interface State {
   openPreview: (colors: Hex[]) => void
 }
 
-export const STORAGE_FAILED = "This browser isn't saving your palettes, so they'll be gone after a reload. Back them up on the Saved tab."
+/** The localStorage key for preferences and saved palettes. */
+export const STORAGE_KEY = 'swatchbench:v2'
+
+export const STORAGE_FAILED ="This browser isn't saving your palettes, so they'll be gone after a reload. Back them up on the Saved tab."
 
 // localStorage can throw (private windows, blocked or full storage); fall back to memory, but say
 // so once, since palettes kept only in memory are lost on reload. The warning waits a tick
@@ -104,6 +107,9 @@ const safeStorage: StateStorage = {
   getItem: k => { try { return localStorage.getItem(k) } catch { return memory.get(k) ?? null } },
   setItem: (k, v) => {
     try {
+      // Persist writes on every state change (toasts, hovers). Skipping writes that change
+      // nothing keeps this tab from touching storage another tab may be using.
+      if (localStorage.getItem(k) === v) return
       localStorage.setItem(k, v)
       storageWarned = false
     } catch {
@@ -188,10 +194,19 @@ export const useStore = create<State>()(persist((set, get) => ({
   },
   openPreview: colors => colors.length ? set(s => ({ tab: 'preview', preview: { ...s.preview, colors: [...new Set(colors)].slice(0, 6), overrides: {} } })) : get().showToast('There are no colors to preview'),
 }), {
-  name: 'swatchbench:v2',
+  name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
   partialize: s => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, saved: s.saved }),
 }))
+
+// Each open tab keeps its own copy of the saved palettes and writes all of it back on the next
+// change. When another tab writes, reload from storage first, so a palette saved there isn't
+// overwritten by this tab's older list.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', e => {
+    if (e.key === STORAGE_KEY || e.key === null) void useStore.persist.rehydrate()
+  })
+}
 
 /** Shorthand for the common toast-with-undo after an undoable action. */
 export const undoAction = (): ToastAction => ({ label: 'Undo', run: () => useStore.getState().undo() })

@@ -238,6 +238,24 @@ test('saved palettes: tags, search, delete with undo, backup and restore', async
   void errors
 })
 
+test('a palette saved in another tab survives activity in this one', async ({ page, context, errors }) => {
+  await page.goto('/')
+  const other = await context.newPage()
+  await other.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await other.locator('#pvSave').click()
+  await expect(other.locator('.toast')).toContainText('Saved to Saved palettes')
+  // Any change here writes preferences to storage; it must not write over the other tab's palette.
+  await tab(page, 'Mood')
+  await page.getByRole('radio', { name: /^Energetic/ }).click()
+  await tab(page, 'Saved')
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await page.reload()
+  await tab(page, 'Saved')
+  await expect(page.locator('#savedCards .card')).toHaveCount(1)
+  await other.close()
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

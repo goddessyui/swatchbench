@@ -43,7 +43,7 @@ Template: web-design-guide.md §0.
 
 ## 6. Existing assets
 - **Logo:** placeholder three-bar mark. To be hand-drawn by me in Inkscape (SVG, one color, readable at 16px).
-- **Colors and fonts:** achromatic interface, Geist and Geist Mono (self-hosted).
+- **Colors and fonts:** achromatic interface, IBM Plex Sans and IBM Plex Mono (self-hosted).
 - **Photos:** my own illustrations for case-study screenshots.
 - **Proof:** the Theory tab's cited sources; automated tests.
 
@@ -58,6 +58,6 @@ Template: web-design-guide.md §0.
 - **Legal and accessibility:** WCAG 2.2 AA. No personal data collected, so no privacy policy is required; no cookies, no tracking, no third-party requests (fonts are bundled).
 
 ## 9. Decisions
-- **Palette:** no interface hue. Neutral grounds N9 (default), white, N5, N2 and custom, so the user's colors are the only color on screen (Albers, Chevreul). No cards or shadows; groups are separated by hairlines and whitespace.
-- **Type:** Geist for all interface text and Geist Mono for values. Five sizes (26–32px for the title, 20, 16, 14 and 12px) and two weights (400 and 600). No uppercase labels.
+- **Palette:** no interface hue. Neutral grounds near-white #FAFAF9 (default since November 22, 2026), N9, N5, N2 and custom, so the user's colors are the only color on screen (Albers, Chevreul). No cards or shadows; groups are separated by hairlines and whitespace.
+- **Type:** IBM Plex Sans for all interface text and IBM Plex Mono for values. Five sizes (30–40px for the title, 20, 16, 14 and 12px) and three weights (400, 500 and 600). No uppercase labels.
 - **Spacing, radius and motion:** 8px scale, using six values (4, 8, 16, 32, 48 and 64px); space inside a group is always smaller than space between groups. 4 to 6px radius; transitions of 150–250ms and entrance animations of 300ms or less with up to 240ms of stagger, all off under reduced motion.

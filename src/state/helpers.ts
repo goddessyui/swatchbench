@@ -50,8 +50,10 @@ export function readHash(raw: string): string {
 export function parsePaletteHash(hash: string): Hex[] | null {
   const m = /^preview\/([0-9a-f-]+)$/i.exec(hash)
   if (!m) return null
-  const cols = m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h).slice(0, 6)
-  return cols.length >= 2 ? cols : null
+  // Repeats are dropped as openPreview drops them; a single color is fine, since openPreview
+  // adds its complement, the same palette a one-color Preview shows and links to.
+  const cols = [...new Set(m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h))].slice(0, 6)
+  return cols.length ? cols : null
 }
 export const shareLink = (colors: Hex[]) => location.href.split('#')[0] + '#' + paletteHash(colors)
 export function copyShareLink(colors: Hex[]) {

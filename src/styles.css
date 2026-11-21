@@ -367,6 +367,8 @@ select option { background: var(--panel); color: var(--ink); }
 .balance i { display: block; height: 100%; }
 /* More menu: a floating layer, so it gets --panel and --shadow. */
 .more { position: relative; }
+/* A finished card animation still makes the card its own layer, so the open menu lifts its card above the ones below. */
+.card:has(.menu-pop) { position: relative; z-index: 2; }
 .menu-pop { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 30; min-width: 200px; background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow); padding: var(--s-1); animation: fade .12s ease-out; }
 .menu-pop [role="menu"] { display: grid; }
 .menu-pop [role="menuitem"] { text-align: left; background: none; border: 0; border-radius: var(--chip-r); padding: var(--s-2) var(--s-3); cursor: pointer; font-size: var(--text-ui); color: var(--ink); white-space: nowrap; }

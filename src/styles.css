@@ -397,6 +397,11 @@ select option { background: var(--panel); color: var(--ink); }
 .why .label { margin-bottom: var(--s-2); }
 .why p { margin: 0 0 var(--s-2); }
 .srcs .link { margin-right: var(--s-4); color: var(--ink); }
+/* Forced colors drop backgrounds: fill the selected chip and keep the strip colors. Placed here so it wins over the rules above. */
+@media (forced-colors: active) {
+  .mood-list .pill[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .mood-dots i { forced-color-adjust: none; }
+}
 
 /* ========== Image ========== */
 .image-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-group); align-items: start; }

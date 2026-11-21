@@ -27,6 +27,12 @@ function fitText(g: CanvasRenderingContext2D, s: string, width: number, family: 
 }
 
 export async function render({ name = 'Brand colors', roles }: { name?: string; roles: Roles }): Promise<HTMLCanvasElement> {
+  // Canvas text doesn't make the browser fetch a font; load every face the sheet draws with.
+  await Promise.all([
+    '400 16px "IBM Plex Mono"', '500 16px "IBM Plex Mono"',
+    '400 16px "IBM Plex Sans Variable"', '500 16px "IBM Plex Sans Variable"', '600 16px "IBM Plex Sans Variable"',
+    '400 16px "Instrument Serif"',
+  ].map(f => document.fonts.load(f))).catch(() => {});
   try { await document.fonts.ready; } catch { /* fonts optional */ }
   const brand: [string, Hex][] = [['Primary', roles.primary], ['Secondary', roles.secondary], ['Accent', roles.accent]];
   const base: [string, Hex][] = [['Background', roles.bg], ['Surface', roles.surface], ['Text', roles.text], ['Muted text', roles.muted]];

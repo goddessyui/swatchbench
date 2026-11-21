@@ -50,7 +50,6 @@
   --ground-dot: 28px;                 /* background swatch circle on touch screens and the phone toggle */
   --header-h: 65px;                   /* replaced at runtime with the header's real height (Header.tsx) */
 
-  /* Type: five sizes and two weights (400, 600). The sample site in Preview keeps its own. */
   /* Type: five sizes; weights 400 (text), 500 (titles, buttons, current tab), 600 (scheme names, headings). */
   --text-title: clamp(1.875rem, 1.25rem + 1.8vw, 2.5rem); /* 30–40px: the page title, one per page */
   --text-heading: 1.25rem;            /* 20px: Theory entries, dialog titles, info-page subheads */

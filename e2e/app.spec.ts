@@ -277,6 +277,28 @@ test('a palette saved in another tab survives activity in this one', async ({ pa
   void errors
 })
 
+test('a rename in another tab shows here and is not written over', async ({ page, context, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await tab(page, 'Saved')
+  const name = page.getByLabel('Palette name')
+  const before = await name.inputValue()
+  const other = await context.newPage()
+  await other.goto('/#saved')
+  await other.getByLabel('Palette name').fill('Renamed elsewhere')
+  await other.getByLabel('Palette name').press('Enter')
+  await expect(name).toHaveValue('Renamed elsewhere')
+  // Visiting the field and leaving it without typing must not save the old name.
+  await name.focus()
+  await name.blur()
+  await page.reload()
+  await tab(page, 'Saved')
+  await expect(page.getByLabel('Palette name')).toHaveValue('Renamed elsewhere')
+  expect(before).not.toBe('Renamed elsewhere')
+  await other.close()
+  void errors
+})
+
 test("another tab's base color doesn't move this tab's", async ({ page, context, errors }) => {
   await page.goto('/')
   const baseHex = page.locator('#schemeCards .card').first().locator('.chip-hex').first()

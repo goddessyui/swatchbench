@@ -16,7 +16,6 @@
   --ground: var(--ground-light);
   --panel: #EDEDEB;          /* only for things that float: dialogs, the toast, menus */
   --panel-2: #D9D9D6;        /* tracks and quiet fills */
-  --raised: #F4F4F2;         /* the current tab, lifted off its track (--panel-2) */
   --signature: #D2D2CF;      /* the footer wordmark: faint and decorative */
   --rule: #C9C9C6;           /* decorative hairlines between groups */
   --rule-strong: #828280;    /* borders that identify a control: at least 3:1 on the ground (WCAG 1.4.11) */
@@ -35,7 +34,6 @@
      4, 8, 16, 32, 48 and 64px; padding inside a control may also use 2 and 12px. */
   --content-max: 1440px;              /* width of main, the footer, and the header's inner column */
   --space-hairline: 2px;              /* optical only: padding inside badges and pills; the gap between tabs */
-  --space-track: 3px;                 /* padding between the tab track's edge and its tabs */
   --space-label: var(--s-1);          /* a label to its input; a heading to its description */
   --space-inline: var(--s-2);         /* controls in a row; swatches to their hex codes */
   --space-stack: var(--s-4);          /* items inside a group */
@@ -66,14 +64,12 @@
   --chip-r: 4px;                      /* swatch strips and small marks */
   --r-xs: var(--chip-r);
   --shadow: 0 20px 60px -20px rgba(0,0,0,.35); /* floating layers only: dialogs, the toast, menus */
-  --raised-shadow: 0 1px 2px rgba(0,0,0,.08);  /* the current tab's lift */
   --swatch-edge: inset 0 0 0 1px rgba(0,0,0,.12); /* keeps a pale swatch visible on a pale ground */
 }
 :root[data-ground="white"] {
   --ground: var(--ground-white);
   --panel: #F1F1EF;
   --panel-2: #E6E6E3;
-  --raised: #FFFFFF;
   --signature: #ECECE9;
   --rule: #E2E2DE;
   --rule-strong: #8A8A86;
@@ -84,7 +80,6 @@
   --ground: var(--ground-mid);
   --panel: #A2A2A1;
   --panel-2: #999998;
-  --raised: #B8B8B7;
   --signature: #848483;
   --rule: #6A6A69;
   --rule-strong: #1E1E1E;
@@ -99,7 +94,6 @@
   --ground: var(--ground-dark);
   --panel: #333334;
   --panel-2: #3B3B3C;
-  --raised: #4A4A4C;
   --signature: #333335;
   --rule: #3D3D3F;
   --rule-strong: #7A7A7C;
@@ -191,43 +185,39 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .skip-link:focus { top: var(--s-3); }
 .bar {
   position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: var(--s-6);
+  display: flex; align-items: stretch; gap: var(--s-6);
   /* Inline padding matches main's column, so the brand starts where the page title starts
      (main is 1440px wide, centered, with the gutter inside it). */
-  padding: var(--s-4) max(var(--space-gutter), calc((100% - var(--content-max)) / 2 + var(--space-gutter)));
+  padding: 0 max(var(--space-gutter), calc((100% - var(--content-max)) / 2 + var(--space-gutter)));
+  min-height: 56px;
   background: color-mix(in srgb, var(--ground) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--rule);
 }
-.brand { display: flex; align-items: center; gap: var(--s-2); background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.brand { align-self: center; margin-right: auto; display: flex; align-items: center; gap: var(--s-2); background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .brand-name { font-size: var(--text-body); font-weight: 600; letter-spacing: -.01em; line-height: 1; }
 .brand-mark { display: inline-grid; grid-template-columns: repeat(3, 5px); gap: var(--space-hairline); }
 .brand-mark i { height: 14px; border-radius: 1px; background: var(--ink); }
 .brand-mark i:nth-child(2) { opacity: .55; }
 .brand-mark i:nth-child(3) { opacity: .25; }
 
-/* Tabs: a capsule track (--panel-2) with the current tab raised inside it (--raised, ink, 600).
-   The track sits in the middle of the row; the brand and the backgrounds are pushed to the ends. */
-.bar { justify-content: space-between; }
-.tabs-track { position: relative; border-radius: 999px; background: var(--panel-2); padding: var(--space-track); }
-.tabs { display: flex; gap: var(--space-hairline); }
+/* Tabs: plain text; the current tab is ink with a 2px underline on the header's bottom edge. */
+.tabs { display: flex; gap: var(--s-5); }
 .tabs button {
-  background: none; border: 0; padding: var(--s-2) var(--s-3); border-radius: 999px;
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 0; margin-bottom: -1px;
   color: var(--ink-3); cursor: pointer; white-space: nowrap; font-size: var(--text-ui);
 }
 .tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: var(--raised-shadow); }
-/* Inside the capsule, so the ring is never clipped. */
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
 .tabs button:focus-visible { outline-offset: -2px; }
-/* Reserve the bold width so the current tab doesn't shift the others. */
+/* Reserve the heavier width so the current tab doesn't shift the others. */
 .tab-label { display: inline-grid; }
-.tab-label::after { content: attr(data-text); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
-.count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); display: inline-block; }
-.tabs button[aria-selected="true"] .count { color: var(--ink-2); } /* on --raised: ink-3 is only 3.6:1 there on dark */
+.tab-label::after { content: attr(data-text); font-weight: 500; height: 0; visibility: hidden; overflow: hidden; }
+.count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); display: inline-block; font-variant-numeric: tabular-nums; }
 .count.bump { animation: bump .3s ease-out; }
 
 /* Ground switcher. Wide screens show the five swatches in a capsule; phones put them behind a toggle. */
-.ground { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-2); border: 1px solid var(--rule); border-radius: 999px; }
+.ground { display: flex; align-items: center; gap: var(--s-2); padding-left: var(--s-5); border-left: 1px solid var(--rule); align-self: center; }
 .ground-wrap { display: contents; }
 .ground-toggle { display: none; }
 [data-ground="white"] { --swatch: var(--ground-white); }
@@ -237,7 +227,7 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 /* Custom: a hue ring until a color is chosen, then that color (--custom-swatch, set in Header.tsx). */
 [data-ground="custom"] { --swatch: var(--custom-swatch, var(--hue-ring)); }
 .ground button, .ground-custom, .ground-toggle i {
-  position: relative; display: block; width: 20px; height: 20px; padding: 0; cursor: pointer;
+  position: relative; display: block; width: 16px; height: 16px; padding: 0; cursor: pointer;
   border-radius: 50%; border: 1px solid var(--rule-strong); background: var(--swatch);
 }
 .ground-custom:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -246,9 +236,8 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 @media (forced-colors: active) {
   .brand-mark i { background: CanvasText; }
-  /* Backgrounds are dropped in forced colors: outline the track and fill the current tab. */
-  .tabs-track { border: 1px solid CanvasText; }
-  .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* Backgrounds are dropped in forced colors: fill the current tab. */
+  .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }
   .tabs button[aria-selected="true"] .count { color: HighlightText; }
   .tabs button[aria-selected="true"]:focus-visible { outline-color: HighlightText; }
   .ground button, .ground-custom, .ground-toggle i { forced-color-adjust: none; }
@@ -704,17 +693,12 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .base { position: static; }
   .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .preview-controls { align-items: flex-start; }
-  /* Six tabs don't fit beside the brand and the backgrounds: the track gets its own row, a
-     complete capsule inside the page margins. The tabs scroll inside it; a fade at its right end
-     shows there's more, and end padding lets the last tab scroll clear of the fade. */
-  .bar { flex-wrap: wrap; padding-bottom: var(--s-4); }
-  .tabs-track { order: 3; flex-basis: 100%; min-width: 0; overflow: clip; }
-  .tabs-track::after {
-    content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
-    background: linear-gradient(90deg, transparent, var(--panel-2) 75%);
-  }
-  .tabs { border-radius: 999px; overflow-x: auto; scrollbar-width: none; padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
+  /* Six tabs don't fit beside the brand: they get their own row and scroll sideways. */
+  .bar { flex-wrap: wrap; row-gap: 0; }
+  .brand, .ground-wrap { min-height: 52px; }
+  .tabs { order: 3; flex-basis: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
   .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { padding: var(--s-2) 0 var(--s-3); }
 }
 /* Tablets: the color picker sits beside the wheel. */
 @media (min-width: 641px) and (max-width: 900px) {
@@ -725,20 +709,20 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 @media (max-width: 640px) {
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
-  .bar { gap: var(--s-2); padding-bottom: var(--s-3); }
+  .bar { gap: var(--s-2); }
   /* Five 44px targets don't fit beside the brand, so the backgrounds open from one toggle. */
   .ground-wrap { display: block; margin-left: auto; }
-  /* A bordered capsule: the current background's dot and its name. */
+  /* One dot showing the current background; the name is in the accessible label. */
   .ground-toggle {
-    display: flex; align-items: center; gap: var(--s-2); min-height: var(--target-touch);
-    padding: 0 var(--s-3) 0 var(--s-2); border: 1px solid var(--rule-strong); border-radius: 999px;
-    background: none; cursor: pointer; font-size: var(--text-ui); color: var(--ink);
+    display: grid; place-items: center; min-width: var(--target-touch); min-height: var(--target-touch);
+    padding: 0; border: 0; background: none; cursor: pointer; align-self: center;
   }
-  .ground-toggle i { width: var(--ground-dot); height: var(--ground-dot); }
+  .ground-toggle i { width: 24px; height: 24px; }
+  .ground-toggle-name { display: none; }
   .ground:not([data-open="true"]) { display: none; }
   .ground {
     position: absolute; right: var(--space-gutter); top: calc(100% + var(--s-1)); z-index: 1;
-    padding: var(--s-2) var(--s-3); gap: var(--space-inline);
+    border-left: 0; padding: var(--s-2) var(--s-3); gap: var(--space-inline);
     background: var(--panel); border: 0; border-radius: var(--r); box-shadow: var(--shadow);
   }
   .base-chip { height: 96px; }

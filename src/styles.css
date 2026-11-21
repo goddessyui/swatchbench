@@ -331,15 +331,17 @@ select option { background: var(--panel); color: var(--ink); }
 .actions .btn.ghost { text-decoration-color: transparent; }
 .actions .btn.ghost:hover { text-decoration-color: currentColor; }
 /* contain keeps the hover resize of a chip from relaying out the whole card grid. */
-.strip { display: flex; height: var(--strip-h); border-radius: var(--chip-r); overflow: hidden; contain: strict; }
+.strip { position: relative; display: flex; height: var(--strip-h); border-radius: var(--chip-r); overflow: hidden; contain: strict; }
+.strip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--swatch-edge); pointer-events: none; }
 .chip {
-  flex: 1; position: relative; cursor: pointer; min-width: 0;
+  flex: var(--grow, 1) 1 0; position: relative; cursor: pointer; min-width: min(4.25rem, 20%);
   display: flex; flex-direction: column; justify-content: space-between; transition: flex-grow .25s cubic-bezier(.2, .7, .2, 1), background-color .2s ease-out, color .2s ease-out;
 }
-.chip:hover, .chip:focus-within { flex-grow: 1.7; }
+.chip:hover, .chip:focus-within { flex-grow: calc(var(--grow, 1) * 1.7); min-width: min(5.5rem, 40%); }
 .chip:focus-visible { outline-offset: -3px; }
 .chip-label { display: grid; padding: var(--s-2); font-family: var(--mono); font-size: var(--text-mono); line-height: 1.35; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
 /* Full-strength text: any fade can drop the label under 4.5:1 on mid-tone colors. */
+.chip-hex, .chip-share { overflow: hidden; text-overflow: ellipsis; }
 .chip-share { font-weight: 600; }
 .chip-tools { display: flex; flex-wrap: wrap; gap: var(--s-1); padding: var(--s-1); opacity: 0; transition: opacity .15s; }
 .chip:hover .chip-tools, .chip:focus-within .chip-tools { opacity: 1; }
@@ -715,6 +717,11 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .base > .wheel-wrap { grid-column: 2; grid-row: 1 / span 9; align-self: center; }
 }
 @media (max-width: 640px) {
+  /* The menu anchors to the card head, not the More button, so it can't run off the left edge. */
+  .more { position: static; }
+  .chip-label { padding: var(--s-2) var(--s-1); }
+  .card-head { position: relative; }
+  .menu-pop { left: 0; right: auto; }
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
   .bar { gap: var(--s-2); }
@@ -782,7 +789,7 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
 /* No hover: keep chip tools and remove buttons visible, and stop chips resizing on tap. */
 @media (hover: none) {
   .chip-tools, .pv-swatch button { opacity: 1; }
-  .chip:hover, .chip:focus-within { flex-grow: 1; }
+  .chip:hover, .chip:focus-within { flex-grow: var(--grow, 1); min-width: min(4.25rem, 20%); }
   .chip-lock { display: none; }
 }
 /* Touch: 44px targets where space allows (guide ch. 6, Fitts's law). Chip tools stay at 36px

@@ -292,6 +292,16 @@ test('image: study views, area palette and true-color picking', async ({ page, e
 })
 
 // WCAG 1.4.10 Reflow: works at 320px wide; 640px is a 1280px screen at 200% zoom.
+test('the More menu stays on screen at 360px @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/#mood')
+  await page.locator('#moodCards .card').first().getByRole('button', { name: 'More' }).click()
+  const box = await page.locator('.menu-pop').boundingBox()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+  void errors
+})
+
 test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
   for (const width of [320, page.viewportSize()!.width, 640]) {
     await page.setViewportSize({ width, height: 800 })

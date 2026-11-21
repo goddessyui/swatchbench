@@ -44,8 +44,8 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   return (
     <div
       className={'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '')}
-      style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown, ...(share !== undefined ? { flexGrow: share } : null) }}
-      title={`${hex} · ${name}. Click to copy`}
+      style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown, ...(share !== undefined ? { ['--grow' as string]: share } : null) }}
+      title={`${hex} · ${name}${share !== undefined ? ` · suggested area ${Math.round(share * 100)}%` : ''}. Click to copy`}
       // Mouse shortcut only: keyboard and screen-reader users get the same action from the
       // Copy button inside, so the swatch itself isn't a (nested) interactive control.
       onClick={copyHex}
@@ -72,7 +72,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
       {locked && <span className="chip-lock" role="img" aria-label="Locked"><LockIcon /></span>}
       <span className="chip-label">
         <span className="chip-hex">{copied ? 'Copied ✓' : shown}</span>
-        {share !== undefined && <span className="chip-share">{Math.round(share * 100)}%</span>}
+        {share !== undefined && <span className="chip-share" aria-hidden="true">{Math.round(share * 100)}%</span>}
       </span>
     </div>
   )
@@ -155,7 +155,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
 
   return (
     <article className="card" onMouseEnter={onActivate} onFocus={onActivate}>
-      <div className="strip" title={shares ? "Widths show suggested areas, after Itten's contrast of extension" : undefined}>
+      <div className="strip">
         {pal.colors.map((hex, i) => (
           <Chip key={i} hex={hex} share={shares?.[i]} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />
         ))}

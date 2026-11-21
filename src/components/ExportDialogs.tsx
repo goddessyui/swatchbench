@@ -110,22 +110,28 @@ export function SheetDialog() {
   const set = useStore(s => s.set)
   const showToast = useStore(s => s.showToast)
   const [name, setName] = useState('Brand colors')
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
-  const url = useMemo(() => canvas?.toDataURL('image/png') ?? '', [canvas])
+  // Each rendered sheet remembers what it was drawn from. While a newer one is on its way the old
+  // image stays on screen, but Download and Print wait, so they never hand over the old colors.
+  const [sheet, setSheet] = useState<{ key: string; canvas: HTMLCanvasElement } | null>(null)
+  const title = name.trim() || 'Brand colors'
+  const roles = useMemo(() => currentRoles(preview), [preview])
+  const key = title + '|' + JSON.stringify(roles)
+  const canvas = open && sheet?.key === key ? sheet.canvas : null
+  const url = useMemo(() => sheet?.canvas.toDataURL('image/png') ?? '', [sheet])
   useEffect(() => {
     if (!open) return
     let live = true
     const t = setTimeout(() => {
-      BrandSheet.render({ name: name.trim() || 'Brand colors', roles: currentRoles(preview) }).then(cv => { if (live) setCanvas(cv) })
+      BrandSheet.render({ name: title, roles }).then(cv => { if (live) setSheet({ key, canvas: cv }) })
     }, 250)
     return () => { live = false; clearTimeout(t) }
-  }, [open, name, preview])
+  }, [open, key, title, roles])
   const file = slug(name, 'brand-colors')
   // Print in place: a print-only copy of the sheet goes on <body>, the print stylesheet hides
   // everything else, and the browser's print dialog offers "Save as PDF". Works under a strict
   // Content Security Policy, unlike writing a pop-up window with an inline script.
   const printPdf = () => {
-    if (!url) return
+    if (!canvas || !url) return
     const holder = document.createElement('div')
     holder.className = 'print-sheet'
     const img = document.createElement('img')

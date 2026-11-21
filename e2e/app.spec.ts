@@ -174,6 +174,27 @@ test('tints & shades and the brand sheet', async ({ page, errors }) => {
   void errors
 })
 
+test('the brand sheet offers no download until the sheet for the current colors is ready', async ({ page, errors }) => {
+  await page.clock.install()
+  await page.goto('/#preview/F2C14E-F5E6A8-A8D5E2')
+  const openSheet = async () => {
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.locator('#pvSheet').click()
+  }
+  const download = page.getByRole('button', { name: 'Download PNG' })
+  await openSheet()
+  await page.clock.runFor(300)
+  await expect(download).toBeEnabled({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.locator('#fixAll').click()
+  await openSheet()
+  // The sheet for the old colors must not be the one downloaded.
+  await expect(download).toBeDisabled()
+  await page.clock.runFor(300)
+  await expect(download).toBeEnabled({ timeout: 10_000 })
+  void errors
+})
+
 test('art-app swatch files download with valid contents', async ({ page, errors }) => {
   await page.goto('/')
   const card = page.locator('#schemeCards .card').first()

@@ -461,10 +461,11 @@ select option { background: var(--panel); color: var(--ink); }
 .role i { width: 22px; height: 22px; border-radius: 50%; box-shadow: var(--swatch-edge); }
 .role-hex { font-size: var(--text-mono); color: var(--ink-3); }
 .role-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-group); align-items: start; }
+.preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--s-7); align-items: start; }
 
 .report { position: sticky; top: calc(var(--header-h) + var(--s-4)); background: var(--ground); }
 .report .label + * { margin-bottom: var(--s-4); }
+.report > .label { margin-top: var(--s-6); }
 .report-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
 .report-head .label { margin: 0; }
 .report-head + * { margin-top: var(--s-2); }
@@ -817,6 +818,9 @@ dialog .label { font-size: var(--text-heading); letter-spacing: -.015em; margin:
   .chip-tools, .pv-swatch button { opacity: 1; }
   .chip:hover, .chip:focus-within { flex-grow: var(--grow, 1); min-width: min(4.25rem, 20%); }
   .chip-lock { display: none; }
+}
+@media (min-width: 641px) {
+  .contrast td:first-child { min-width: 9rem; }
 }
 /* The ratio and Lc stack when one line would push the contrast table past a 320px screen. */
 @media (max-width: 380px) {

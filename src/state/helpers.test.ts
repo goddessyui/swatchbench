@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contrast, hexToOklch, type Hex } from '../lib/color'
+import { contrast, type Hex } from '../lib/color'
 import { copy, customGroundVars, GROUND_VARS, isDarkGround, pasteKeys, readHash, parsePaletteHash, typedHex } from './helpers'
 
 describe('screenshot and paste keys', () => {
@@ -69,18 +69,12 @@ describe('custom ground control borders', () => {
     })
 })
 
-describe('custom ground tab and wordmark tokens', () => {
+describe('custom ground wordmark token', () => {
   it.each(['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#202040', '#F4F1EA', '#FFFFFF', '#3A6EA5', '#0000FF', '#5A5A5A', '#000000'])(
-    'sets a readable current tab (--raised) and a --signature on %s', ground => {
+    'sets a --signature on %s', ground => {
       const vars = customGroundVars(ground as Hex)
-      expect(vars['--raised']).toMatch(/^#[0-9a-f]{6}$/i)
-      // Mid-tone grounds can't give any ink 7:1 (even on --panel-2), so they get the 4.5:1 AA minimum.
-      const MID_TONE = ['#808080', '#C06040', '#5C8A6E', '#9A7B5C', '#3A6EA5', '#0000FF', '#5A5A5A']
-      expect(contrast(vars['--ink'] as Hex, vars['--raised'] as Hex), 'ink on raised').toBeGreaterThanOrEqual(MID_TONE.includes(ground) ? 4.5 : 7)
-      expect(contrast(vars['--ink-2'] as Hex, vars['--raised'] as Hex), 'ink-2 on raised').toBeGreaterThanOrEqual(4.5)
-      expect(contrast(vars['--raised'] as Hex, vars['--panel-2'] as Hex), 'raised vs panel-2').toBeGreaterThan(1.05)
       expect(vars['--signature']).toMatch(/^#[0-9a-f]{6}$/i)
-      expect(GROUND_VARS).toEqual(expect.arrayContaining(['--raised', '--signature']))
+      expect(GROUND_VARS).toContain('--signature')
     })
 })
 
@@ -92,34 +86,22 @@ describe('custom ground text contrast over a grid of grounds', () => {
   const grounds = ['#0066CC', '#007788', '#EE1111', '#EE1122', '#DD00AA', '#BB22EE']
   for (const r of levels) for (const g of levels) for (const b of levels) grounds.push(('#' + hex2(r) + hex2(g) + hex2(b)).toUpperCase())
 
-  it('keeps ink at 4.5:1 on every surface, ink-2 on the tab, and the tab distinct from its track', () => {
+  it('keeps ink and ink-2 at 4.5:1 on every surface', () => {
     const failures: string[] = []
     for (const ground of grounds) {
       const v = customGroundVars(ground as Hex)
       const ratio = (fg: string, bg: string) => contrast(v[fg] as Hex, v[bg] as Hex)
-      const surfaceTokens = ['--ground', '--panel', '--panel-2', '--raised']
+      const surfaceTokens = ['--ground', '--panel', '--panel-2']
       const bad = [
         ...surfaceTokens.filter(s => ratio('--ink', s) < 4.5).map(s => 'ink on ' + s),
         ...surfaceTokens.filter(s => ratio('--ink-2', s) < 4.5).map(s => 'ink-2 on ' + s),
         // Secondary text stays quieter than primary: never stronger than --ink on its weakest surface.
         ...(Math.min(...surfaceTokens.map(s => ratio('--ink-2', s))) > Math.min(...surfaceTokens.map(s => ratio('--ink', s))) + 0.01 ? ['ink-2 stronger than ink'] : []),
-        ...(ratio('--raised', '--panel-2') <= 1.05 ? ['raised vs panel-2'] : []),
       ]
       if (bad.length) failures.push(ground + ': ' + bad.join(', '))
     }
     // The count leads the message so a failing run says how many grounds are affected.
     expect(failures, failures.length + ' of ' + grounds.length + ' grounds fail').toEqual([])
-  })
-
-  it('drops the tab shadow when the tab is darker than its track', () => {
-    // Saturated mid-tone grounds where the tab has to go darker than the track to stay readable.
-    for (const ground of ['#0060FF', '#008060', '#008080']) {
-      const v = customGroundVars(ground as Hex)
-      expect(hexToOklch(v['--raised'] as Hex).L, ground).toBeLessThan(hexToOklch(v['--panel-2'] as Hex).L)
-      expect(v['--raised-shadow'], ground).toBe('none')
-    }
-    expect(customGroundVars('#F4F1EA' as Hex)['--raised-shadow']).toBeUndefined()
-    expect(GROUND_VARS).toContain('--raised-shadow')
   })
 })
 

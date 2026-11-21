@@ -309,6 +309,23 @@ test('bad stored settings are ignored, and stored palettes kept', async ({ page,
   void errors
 })
 
+test('a dialog stays open when a text selection ends on the backdrop, and closes on a backdrop click', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
+  const dialog = page.locator('#exportDialog')
+  await expect(dialog).toBeVisible()
+  const box = (await page.getByLabel('Exported code').boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(5, 5, { steps: 5 })
+  await page.mouse.up()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(dialog).toBeHidden()
+  void errors
+})
+
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
   await page.evaluate(async () => {

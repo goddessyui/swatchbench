@@ -76,9 +76,9 @@ export const MOODS: Mood[] = [
     src: ['valdez', 'myths'] },
 ];
 
-type Rng = () => number;
+export type Rng = () => number;
 // Small seeded PRNG so "Shuffle" is reproducible per seed.
-function rng(seed: number): Rng {
+export function rng(seed: number): Rng {
   let t = seed >>> 0;
   return () => {
     t += 0x6D2B79F5;

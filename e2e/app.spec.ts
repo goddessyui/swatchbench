@@ -200,6 +200,28 @@ test('clicking a palette card picks it for Preview', async ({ page, errors }) =>
   void errors
 })
 
+test('Neutrals swap the background, surface, and text, and can be undone', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  const bg = page.getByLabel('Background color', { exact: true }), text = page.getByLabel('Text color', { exact: true })
+  const tintedBg = await bg.inputValue()
+  await page.locator('#pvNeutrals').selectOption('warm')
+  await expect(bg).toHaveValue('#F0EEE9')
+  await expect(text).toHaveValue('#292524')
+  // Named presets show their names in the role menus.
+  await expect(bg.locator('option[value="#F0EEE9"]')).toHaveText('#F0EEE9 Cloud Dancer')
+  // The dark theme uses the dark set of the same neutrals.
+  await page.locator('[data-theme="dark"]').click()
+  await expect(bg).toHaveValue('#0C0A09')
+  await page.locator('[data-theme="light"]').click()
+  await page.locator('#pvNeutrals').selectOption('pure')
+  await expect(bg).toHaveValue('#FFFFFF')
+  await undo(page)
+  await expect(bg).toHaveValue('#F0EEE9')
+  await page.locator('#pvNeutrals').selectOption('tinted')
+  await expect(bg).toHaveValue(tintedBg)
+  void errors
+})
+
 test('a shared link wins over a palette waiting for Preview', async ({ page, errors }) => {
   await page.goto('/')
   await page.getByLabel('Hex', { exact: true }).fill('#C2272D')

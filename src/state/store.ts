@@ -8,6 +8,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { bestText, normalizeHex, type Hex } from '../lib/color'
 import { MODELS, rotate, type ModelId, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
+import type { NeutralsId } from '../lib/neutrals'
 import { cleanPalette, MAX_PALETTES } from './backup'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
@@ -49,6 +50,8 @@ export interface SavedPalette {
 export interface PreviewState {
   colors: Hex[]
   theme: 'light' | 'dark'
+  /** Background, surface, and text: tinted with the primary, or a preset (lib/neutrals). */
+  neutrals: NeutralsId
   cvd: CvdId
   overrides: Partial<Record<RoleKey, Hex>>
   layout: LayoutId
@@ -197,7 +200,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   anchor: false,
   moodPals: null,
   moodGen: 0,
-  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', cvd: 'none', overrides: {}, layout: 'website' },
+  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
   saved: [],
   toast: null,

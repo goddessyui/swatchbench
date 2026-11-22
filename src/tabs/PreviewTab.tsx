@@ -11,6 +11,7 @@ import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
 import { neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
 import { RolePicker } from '../components/RolePicker'
+import { rolesFor } from '../lib/roles'
 import { Term } from '../components/Term'
 
 const ROLES: [RoleKey, string][] = [
@@ -196,6 +197,13 @@ export function PreviewTab() {
             } },
             { label: 'Brand sheet', id: 'pvSheet', onSelect: () => set({ sheetOpen: true }) },
             { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors, mockupOf(p)) },
+            { label: 'Export', id: 'pvExport', onSelect: () => {
+              // This theme exactly as tuned; the other theme worked out from the palette and Neutrals,
+              // keeping only the brand color (a pick made for one theme would break the other).
+              const other = p.theme === 'light' ? 'dark' : 'light'
+              const otherRoles = rolesFor(p.colors, other, p.neutrals, gen.brand && p.overrides.primary === gen.brand ? { primary: gen.brand } : {})
+              set({ exportDialog: { colors: [...p.colors], name: 'mockups palette', roles: p.theme === 'light' ? { light: roles, dark: otherRoles } : { light: otherRoles, dark: roles } } })
+            } },
           ]} />
         </div>
       </div>

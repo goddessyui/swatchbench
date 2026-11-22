@@ -304,6 +304,32 @@ test('Save and links keep the Mockups settings', async ({ page, errors }) => {
   void errors
 })
 
+test('scroll buttons jump to the bottom and back to the top', async ({ page, errors }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#theory')
+  const top = page.getByRole('button', { name: 'Back to top' }), bottom = page.getByRole('button', { name: 'Jump to bottom' })
+  await expect(top).toHaveCount(0)
+  await bottom.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true)
+  await page.getByRole('button', { name: 'Back to top' }).click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  void errors
+})
+
+test('Export from Mockups carries the roles as tuned there', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-C2711B-7FA7D6')
+  const pill = page.locator('.role[data-role="text"] .role-pill')
+  await pill.click()
+  await page.getByLabel('Hex for Text').fill('#3A1F5C')
+  await page.getByLabel('Hex for Text').press('Enter')
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.locator('#pvExport').click()
+  const code = page.getByLabel('Exported code')
+  await expect(code).toHaveValue(/--text: #3A1F5C;/)
+  await expect(code).toHaveValue(/@media \(prefers-color-scheme: dark\)/)
+  void errors
+})
+
 test('exports include dark-mode tokens', async ({ page, errors }) => {
   await page.goto('/#harmony')
   await page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' }).click()

@@ -41,7 +41,13 @@ export function ExportDialog() {
   const [fmt, setFmt] = useState('CSS')
   const colors = useMemo(() => state?.colors ?? [], [state])
   const name = state?.name ?? 'palette'
-  const text = useMemo(() => (colors.length ? FORMATS[fmt].build(colors, Theory.uiPalette(colors), Theory.uiPalette(colors, { dark: true })) : ''), [colors, fmt])
+  // From Mockups the roles are the ones tuned there; from a palette card they're worked out here.
+  // (Only while there are colors: the dialog is always mounted, and roles need at least one.)
+  const text = useMemo(() => {
+    if (!colors.length) return ''
+    const light = state?.roles?.light ?? Theory.uiPalette(colors), dark = state?.roles?.dark ?? Theory.uiPalette(colors, { dark: true })
+    return FORMATS[fmt].build(colors, light, dark)
+  }, [colors, fmt, state])
   const file = slug(name)
   const art = (kind: 'procreate' | 'ase' | 'gpl') => {
     const names = colors.map(c => `${Color.describe(c)} ${c}`)

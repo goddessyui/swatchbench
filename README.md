@@ -1,39 +1,48 @@
 # Swatchbench
 
-A free color tool for artists and designers. Find colors that work together by harmony, by mood, or from your own images, then take them straight into your drawing app or website.
+A free color tool for artists and designers. Find colors that work together by harmony, by mood, or from your own images, see them on real mockups, check that they're readable, and take them straight into your drawing app or website.
 
 Everything runs in the browser. There are no accounts and no uploads, and nothing is tracked.
 
 ## What it does
 
+**Start anywhere**
+- **Home:** what the app does, three ways to start (a color, a feeling, a picture), and your recent palettes.
+- **Search:** Ctrl+K or `/` from any page. Type a hex code or a color word ("teal", "espresso") to use it as your base color, or a tool, mood, or theory term to jump straight to it.
+- **Plain language:** design words (split-complementary, chroma, contrast ratio, surface) have short definitions where they appear, and Theory ends with a glossary.
+
 **For artists**
-- **Pick from images:** pick colors from any image with a magnifier, or drag a box to get the palette of just one area.
-- **Study views:** grayscale value, 3- and 5-value bands (notan), and a warm/cool map.
-- **Export swatches:** palettes save as Procreate (`.swatches`), Adobe / Affinity / Clip Studio (`.ase`), and Krita / GIMP / Aseprite (`.gpl`) files.
+- **Color wheel:** eight classic schemes on the painter's wheel (RYB), a perceptual wheel (OKLCH), or the screen wheel (HSL). Every scheme gets a light and a dark color so it's usable for text.
+- **Mood:** 16 moods, each with the research behind it, built around your base color by default. Lock the colors you like and reroll the rest.
+- **Image:** pick colors from any image with a magnifier, or drag a box to get the palette of just one area. Study views: grayscale value, 3- and 5-value bands (notan), and a warm/cool map.
+- **Swatch files:** palettes export as Procreate (`.swatches`), Adobe / Affinity / Clip Studio (`.ase`), and Krita / GIMP / Aseprite (`.gpl`) files.
 
 **For brands and websites**
-- **Harmony:** eight classic schemes on the painter's wheel (RYB), a perceptual wheel (OKLCH) or the screen wheel (HSL). Every scheme gets a light and a dark color so it's usable for text.
-- **Mood:** 16 moods, each with the research behind it. Lock the colors you like and reroll the rest.
-- **Mockups:** see a palette on a website (a pretend designer portfolio with four pages), shop, phone app, social post, packaging, or poster, with tinted, warm, neutral, cool, or pure white and black neutrals. Every text/background pair is checked against WCAG contrast, and **Fix** nudges a color's lightness just enough to pass.
-- **Tints & shades:** 50–950 scales for any color, as CSS or Tailwind.
-- **Brand sheet:** a one-page color guide as a PNG or PDF.
+- **Mockups:** see a palette on a website (a pretend studio, Puspin Creatives, with four pages), a brand board, a shop, a phone app, a social post, packaging, and a poster.
+- **Website generator:** start from a brand color, or none, and a feel. Each press of Generate shows the next palette that passes every contrast check for the current theme.
+- **Role picker:** choose the background, surface, text, and brand colors from swatches or any color, with readability shown before you pick.
+- **Neutrals:** tinted, warm, neutral, cool, or pure white and black backgrounds and text.
+- **Contrast check:** ten WCAG 2 checks, including borders and focus rings on cards, with APCA Lc as a second opinion. **Fix** nudges a color's lightness just enough to pass. Color-vision simulation shows how the palette looks with color blindness.
+- **Off-whites and Off-blacks:** 2026 alternatives to pure white and black, with sources, shown as posters in your colors.
+- **Export:** CSS, SCSS, Tailwind, and JSON, with light and dark tokens. Exporting from Mockups carries the roles exactly as you tuned them.
+- **Tints & shades** (50–950 scales) and a one-page **brand sheet** (PNG or PDF).
 
 **Everywhere**
-- **Undo:** Ctrl+Z undoes edits, rerolls, shuffles, fixes and deletions.
-- **Saved palettes:** names, tags and search, with backup to a file and restore.
-- **Sharing:** shareable palette links.
+- **Undo:** Ctrl+Z undoes edits, rerolls, shuffles, fixes, generated palettes, and deletions.
+- **Saved palettes:** names, tags, and search, with backup to a file and restore. Palettes saved from Mockups keep their theme, neutrals, layout, and role picks.
+- **Sharing:** links carry the palette and its Mockups settings.
 - **Install:** installs as an app and works offline.
 
 ## How it decides what "works"
 
-Suggestions come from published color research, and the app's **Theory** tab labels how strong each piece of evidence is.
+Suggestions come from published color research. The **Theory** tab explains each source in plain words, with a picture, a rating of how strong the evidence is, and a link to the original. Its sources were checked in November 2026.
 
 | Measure | Source |
 | --- | --- |
-| Harmony score | Ou & Luo (2006) two-color harmony model, averaged over every pair, minus a penalty for saturation beyond what the palette calls for; calibrated against 10,743 palettes rated by people (O’Donovan, Agarwala & Hertzmann, 2011) |
+| Harmony score | Ou & Luo (2006) two-color harmony model, averaged over every pair, minus a penalty for saturation beyond what the palette calls for; calibrated against 10,743 palettes rated by people (O'Donovan, Agarwala & Hertzmann, 2011) |
 | Mood palettes | Valdez & Mehrabian (1994), Labrecque & Milne (2012), Palmer & Schloss (2010), Jonauskaite et al. (2020), Kobayashi's Color Image Scale |
-| Suggested areas | Itten's contrast of extension |
-| Contrast | WCAG 2.2 (4.5:1 body text, 3:1 large text and UI) |
+| Suggested areas | Itten's contrast of extension (light values from Schopenhauer) |
+| Contrast | WCAG 2.2: 4.5:1 body text, 3:1 large text, UI, borders, and focus rings |
 | Color blindness | Machado, Oliveira & Fernandes (2009) simulation |
 | Lightness math | OKLab / OKLCH (Ottosson, 2020) |
 
@@ -41,23 +50,31 @@ Suggestions come from published color research, and the app's **Theory** tab lab
 
 - **React 19 + TypeScript** (strict) with **Vite**
 - **zustand** for app state, persisted to `localStorage`; undo is a stack of restore closures
-- **Vitest** unit tests for the color logic and backups; **oxlint** for linting
+- **Vitest** unit tests for the color logic, generator, roles, links, and backups; **oxlint** for linting
 - **Playwright** end-to-end tests on desktop and phone sizes, run against the production build under the live site's Content Security Policy, plus **axe-core** accessibility audits (WCAG 2.2 A/AA) of every tab
-- **GitHub Actions** runs lint, type-check, unit tests, build and end-to-end tests on every push
-- No runtime dependencies beyond React and zustand. Color science, k-means image extraction, ZIP/ASE file writing and the brand sheet renderer are written from scratch.
+- A token check (`scripts/check-tokens.mjs`) fails the build when spacing or type sizes drift off the design scale
+- **GitHub Actions** runs lint, type-check, unit tests, build, and end-to-end tests on every push
+- Runtime dependencies are React, zustand, and self-hosted fonts. Color science, k-means image extraction, the website generator, ZIP/ASE file writing, and the brand sheet renderer are written from scratch.
 
 ```
 src/
   lib/          Pure logic, framework-free and unit-tested
-    color.ts        sRGB, HSL, OKLab/OKLCH, CIELAB, WCAG contrast, CVD simulation
-    theory.ts       schemes, RYB wheel, Ou & Luo model, scales, contrast fixing
+    color.ts        sRGB, HSL, OKLab/OKLCH, CIELAB, WCAG contrast, APCA, CVD simulation
+    theory.ts       schemes, RYB wheel, Ou & Luo model, website roles, scales, contrast fixing
+    roles.ts        the seven website roles for a palette, as Mockups shows them
+    contrast.ts     the contrast checks and each role's readability grade
+    sitegen.ts      the website palette generator
+    neutrals.ts     white and black presets for backgrounds and text
+    alternatives.ts the Off-whites and Off-blacks lists, with sources
     moods.ts        mood rules and the seeded palette generator
     image.ts        k-means in OKLab, harmonious subset, study views
     swatchfiles.ts  .ase / .swatches / .gpl writers (incl. a tiny ZIP writer)
     brandsheet.ts   canvas-rendered color guide
-    library.ts      Theory tab content
-  state/        zustand store, preview/contrast helpers
-  components/   palette card, dialogs, header, preview layouts
+    library.ts      Theory content, plain summaries, and sources
+    glossary.ts     plain-language definitions
+    search.ts       what the header search can find
+  state/        zustand store, links, backups, Mockups helpers
+  components/   palette card, role picker, mockups, search, dialogs, header
   tabs/         one component per tab
 ```
 
@@ -67,7 +84,7 @@ src/
 npm install
 npm run dev        # local dev server
 npm test           # unit tests
-npm run lint       # oxlint
+npm run lint       # oxlint + token check
 npm run build      # type-check + production build into dist/
 npm run test:e2e   # end-to-end + accessibility tests against the build
 npm run check      # everything CI runs

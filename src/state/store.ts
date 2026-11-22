@@ -197,7 +197,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   groundCustom: DEFAULT_GROUND_CUSTOM,
   mood: 'calm',
   seed: 1,
-  anchor: false,
+  // Mood builds around the base color unless someone unticks it; it isn't saved, so every visit starts this way.
+  anchor: true,
   moodPals: null,
   moodGen: 0,
   preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },

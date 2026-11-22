@@ -591,6 +591,8 @@ select option { background: var(--panel); color: var(--ink); }
 .site :is(.site-eyebrow, .site-tag, .svc-list em, .post-kicker, .poster-top) { font-family: var(--site-mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
 /* The few real buttons in the mock (its page links) look like the text they stand for. */
 :where(.site button) { font: inherit; border: 0; cursor: pointer; }
+/* The mockups draw focus rings in the palette's primary, which the contrast table checks. */
+.site :focus-visible { outline: 2px solid var(--s-primary); outline-offset: 2px; }
 
 .site-nav { display: flex; align-items: center; gap: var(--s-5); padding: var(--s-4) var(--s-6); border-bottom: 1px solid color-mix(in srgb, var(--s-text) 10%, transparent); }
 .site-logo { font-family: var(--site-sans); font-weight: 600; font-size: 1.3rem; color: var(--s-primary); letter-spacing: -.03em; }

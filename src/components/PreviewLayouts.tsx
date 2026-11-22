@@ -102,9 +102,9 @@ export function PreviewLayouts() {
           <div className="bb-head"><span>Brand identity</span><span>Puspin Creatives · 2026</span></div>
           <div className="bb-hero"><PuspinLogo /></div>
           <div className="bb-grid">
-            <div className="bb-tile on-primary"><PuspinLogo eye="var(--s-primary)" /><span>On primary</span></div>
-            <div className="bb-tile on-secondary"><PuspinMark className="pm-mark big" eye="var(--s-secondary)" /><span>Mark</span></div>
-            <div className="bb-tile on-surface"><PuspinLogo stacked eye="var(--s-surface)" /><span>Stacked</span></div>
+            <div className="bb-tile on-primary"><PuspinLogo /><span>On primary</span></div>
+            <div className="bb-tile on-secondary"><PuspinMark className="pm-mark big" /><span>Mark</span></div>
+            <div className="bb-tile on-surface"><PuspinLogo stacked /><span>Stacked</span></div>
             <div className="bb-tile on-accent"><span className="bb-avatar"><PuspinMark /></span><span>Profile picture</span></div>
           </div>
           <div className="bb-colors" aria-hidden="true">
@@ -117,7 +117,7 @@ export function PreviewLayouts() {
             <div><b className="bb-serif">Aa</b><span>Instrument Serif italic · accents</span></div>
           </div>
           <div className="bb-cards">
-            <div className="bb-card front"><PuspinMark className="pm-mark big" eye="var(--s-primary)" /></div>
+            <div className="bb-card front"><PuspinMark className="pm-mark big" /></div>
             <div className="bb-card back"><PuspinLogo /><span>Brand, web &amp; UI design</span><span>@puspincreatives</span></div>
           </div>
         </div>

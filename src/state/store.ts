@@ -14,14 +14,17 @@ import { cleanPalette, MAX_PALETTES } from './backup'
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
 
-export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
+export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
 /** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
 export type InfoId = 'privacy' | 'accessibility' | 'licenses'
 export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
 export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
+/** The tools in the header's tab row. Home isn't one: the logo leads there. */
 export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
+/** Every page a #hash can open. */
+export const ROUTES: TabId[] = ['home', ...TABS]
 export const TAB_LABELS: Record<TabId, string> = {
-  harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
+  home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
@@ -186,7 +189,7 @@ export function cleanPersisted(raw: unknown): Persisted {
 }
 
 export const useStore = create<State>()(persist((set, get) => ({
-  tab: 'harmony',
+  tab: 'home',
   info: null,
   base: '#2F6FB0',
   model: 'ryb',

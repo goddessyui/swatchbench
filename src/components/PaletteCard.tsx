@@ -2,6 +2,7 @@
    optional emotion bars, and actions (Export and Tints & shades under More). The card is controlled: it renders `pal`
    and reports changes through onChange, recording an undo step for each. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Term } from './Term'
 import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
@@ -91,6 +92,7 @@ export function PadBars({ colors }: { colors: Hex[] }) {
   return (
     <div className="pad" title="Estimated from brightness and saturation (Valdez & Mehrabian, 1994)">
       {row('Pleasure', p.pleasure)}{row('Arousal', p.arousal)}{row('Dominance', p.dominance)}
+      <span className="pad-what"><Term id="pad">What do these mean?</Term></span>
     </div>
   )
 }
@@ -99,7 +101,7 @@ export interface PaletteCardProps {
   title: ReactNode
   /** Plain-text name used for saving, exporting and undo labels. */
   name: string
-  blurb?: string
+  blurb?: ReactNode
   pal: Pal
   /** Return false to refuse a change; nothing is recorded for undo then. */
   onChange: (pal: Pal) => void | boolean
@@ -170,7 +172,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
         <div className="card-head">
           {typeof title === 'string' ? <h2 className="card-title">{title}</h2> : title}
           <span className="score" title="Ou & Luo (2006) pair harmony, lowered for colors more saturated than the palette calls for. Labels are calibrated on 10,743 palettes rated by people (O’Donovan et al., 2011).">
-            {Theory.harmonyLabel(ch)}
+            <Term id="harmony">{Theory.harmonyLabel(ch)}</Term>
           </span>
           <div className="actions">
             <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
@@ -195,7 +197,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
           </div>
         </div>
         {meta}
-        {blurb && <p className="card-blurb">{pal.edited ? blurb + ' (edited)' : blurb}</p>}
+        {blurb && <p className="card-blurb">{blurb}{pal.edited && ' (edited)'}</p>}
       </div>
       {showPad && <PadBars colors={pal.colors} />}
     </article>

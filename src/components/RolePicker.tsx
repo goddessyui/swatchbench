@@ -7,6 +7,7 @@ import * as Color from '../lib/color'
 import type { Hex } from '../lib/color'
 import type { Roles } from '../lib/theory'
 import { neutralName } from '../lib/neutrals'
+import { GLOSSARY } from '../lib/glossary'
 import { roleCheck, roleGrade, typedHex } from '../state/helpers'
 import type { RoleKey } from '../state/store'
 import { ColorInput } from './ColorInput'
@@ -113,6 +114,7 @@ export function RolePicker({ role, label, roles, auto, palette, neutrals, open, 
             </span>
             <div className="rp-now-text">
               <b>{label}</b>
+              <span className="rp-what">{GLOSSARY[role].plain}</span>
               <span className="rp-now-name">{neutralName(value) ? neutralName(value) + ', ' : ''}{Color.describe(value)}</span>
               <span className="rp-now-check">{roleGrade(now)} {now.ratio.toFixed(2)}:1 against {now.against}</span>
               <div className="rp-hexrow">

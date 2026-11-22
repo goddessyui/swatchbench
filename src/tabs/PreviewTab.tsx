@@ -9,6 +9,7 @@ import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
 import { neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
 import { RolePicker } from '../components/RolePicker'
+import { Term } from '../components/Term'
 
 const ROLES: [RoleKey, string][] = [
   ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
@@ -104,22 +105,22 @@ export function PreviewTab() {
               onClick={() => { if (p.theme !== t) edit('theme switch', { ...p, theme: t, overrides: {} }) }}>{t === 'light' ? 'Light' : 'Dark'}</button>
           ))}
         </div>
-        <label className="field inline">
-          <span>Neutrals</span>
+        <div className="field inline">
+          <Term id="neutral">Neutrals</Term>
           {/* A new set replaces any one-off background, surface, or text pick, which would otherwise hide it. */}
-          <select id="pvNeutrals" value={p.neutrals} onChange={e => {
+          <select id="pvNeutrals" aria-label="Neutrals" value={p.neutrals} onChange={e => {
             const { bg: _b, surface: _s, text: _t, muted: _m, ...overrides } = p.overrides
             edit('neutrals change', { ...p, neutrals: e.target.value as NeutralsId, overrides })
           }}>
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
-        </label>
-        <label className="field inline">
-          <span>Color vision</span>
-          <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
+        </div>
+        <div className="field inline">
+          <Term id="cvd">Color vision</Term>
+          <select aria-label="Color vision" value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-        </label>
+        </div>
         <div className="pv-actions">
           <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview')}>Save palette</button>
           <MoreMenu items={[
@@ -157,7 +158,7 @@ export function PreviewTab() {
             <h2 className="label">Contrast check</h2>
             {anyFail && <button className="btn tiny attention" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
-          <p className="hint report-sub">WCAG ratio and APCA Lc for each pairing</p>
+          <p className="hint report-sub"><Term id="wcag">WCAG ratio</Term> and <Term id="lc">APCA Lc</Term> for each pairing</p>
           <table className="contrast mono" id="contrastTable">
             <tbody>
               {checks.map(ck => {

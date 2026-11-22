@@ -1,5 +1,6 @@
 import { LIBRARY, SHORT, SOURCES, type Evidence } from '../lib/library'
 import { TheoryFigure } from '../components/TheoryFigure'
+import { GLOSSARY } from '../lib/glossary'
 
 const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as const
 export type TheoryCat = typeof CATS[number]
@@ -55,6 +56,15 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
           </article>
         ))}
       </div>
+      <section className="glossary" id="glossary" aria-labelledby="glossaryTitle">
+        <h2 className="display small" id="glossaryTitle">Glossary</h2>
+        <p className="lede">The words this app uses, in plain language.</p>
+        <dl>
+          {Object.values(GLOSSARY).sort((a, b) => a.term.localeCompare(b.term)).map(g => (
+            <div key={g.term}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+          ))}
+        </dl>
+      </section>
     </section>
   )
 }

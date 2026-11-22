@@ -762,6 +762,23 @@ select option { background: var(--panel); color: var(--ink); }
 }
 
 /* ========== Theory ========== */
+/* Plain-language terms (Term.tsx): a dotted underline that opens a short definition. */
+.term { position: relative; display: inline; }
+.term-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-align: inherit; text-decoration: underline dotted; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+.term-btn[aria-expanded="true"] { text-decoration-style: solid; }
+/* Outside running text a term is a control of its own, so it gets a full 24px target (WCAG 2.5.8). */
+.readout .term-btn, .field.inline .term-btn, .check .term-btn { display: inline-flex; align-items: center; min-height: 24px; }
+.term-note { position: absolute; z-index: 40; left: 0; top: calc(100% + var(--s-1)); width: max-content; max-width: min(300px, 80vw); padding: var(--s-2) var(--s-3); background: var(--panel); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow); font-family: var(--body); font-size: var(--text-ui); font-weight: 400; font-style: normal; letter-spacing: normal; line-height: 1.45; text-transform: none; white-space: normal; text-align: left; animation: pop-in var(--dur-fast) var(--ease); }
+.term-note b { font-weight: 600; }
+.rp-what { color: var(--ink-2); }
+.pad-what { grid-column: 1 / -1; font-size: var(--text-mono); }
+.glossary { margin-top: var(--space-cards); padding-top: var(--s-5); border-top: 1px solid var(--rule); }
+.glossary .lede { margin: 0 0 var(--s-5); }
+.glossary dl { columns: 2 420px; column-gap: var(--s-7); margin: 0; }
+.glossary dl > div { break-inside: avoid; margin-bottom: var(--s-4); font-size: var(--text-ui); }
+.glossary dt { font-weight: 600; color: var(--ink); }
+.glossary dd { margin: var(--space-hairline) 0 0; color: var(--ink-2); }
+
 /* Entry layout: "In short", a picture, the full text behind Read more, and sources. */
 .entry .short { font-size: var(--text-body); line-height: 1.45; color: var(--ink); margin: 0 0 var(--s-3); }
 .entry .short b { font-weight: 600; }

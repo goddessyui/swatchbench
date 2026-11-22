@@ -4,6 +4,7 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import type { Roles } from '../lib/theory'
+import { applyNeutrals } from '../lib/neutrals'
 import { useStore, type PreviewState, type RoleKey } from './store'
 
 /** Copies text and shows a toast. Resolves true only if the clipboard accepted it. */
@@ -138,7 +139,8 @@ export function currentRoles(p: PreviewState): Roles {
   // Mood and image palettes often contain their own very light/dark anchors; keep those
   // out of the chromatic roles so the brand colors lead.
   const chromatic = p.colors.filter(c => { const { L, C } = Color.hexToOklch(c); return C > 0.03 && L > 0.2 && L < 0.94 })
-  const roles = Theory.uiPalette(chromatic.length ? chromatic : p.colors, { dark: p.theme === 'dark' })
+  const dark = p.theme === 'dark'
+  const roles = applyNeutrals(Theory.uiPalette(chromatic.length ? chromatic : p.colors, { dark }), p.neutrals, dark)
   return { ...roles, ...p.overrides }
 }
 

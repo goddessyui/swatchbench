@@ -7,6 +7,7 @@ import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixChe
 import { ColorInput } from '../components/ColorInput'
 import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
+import { applyNeutrals, neutralName, neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
 
 const ROLES: [RoleKey, string][] = [
   ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
@@ -53,7 +54,8 @@ export function PreviewTab() {
   const siteStyle = Object.fromEntries(Object.entries(vars).map(([k, v]) => ['--s-' + k, sim(v)])) as React.CSSProperties
   const checks = contrastChecks(roles)
   const anyFail = checks.some(checkFails)
-  const auto = Theory.uiPalette(p.colors, { dark: p.theme === 'dark' })
+  const dark = p.theme === 'dark'
+  const auto = applyNeutrals(Theory.uiPalette(p.colors, { dark }), p.neutrals, dark)
   const parts: [Hex, number][] = [[roles.bg, 60], [roles.surface, 18], [roles.secondary, 12], [roles.primary, 7], [roles.accent, 3]]
   const prop = Theory.proportions(p.colors)
 
@@ -95,6 +97,16 @@ export function PreviewTab() {
           ))}
         </div>
         <label className="field inline">
+          <span>Neutrals</span>
+          {/* A new set replaces any one-off background, surface, or text pick, which would otherwise hide it. */}
+          <select id="pvNeutrals" value={p.neutrals} onChange={e => {
+            const { bg: _b, surface: _s, text: _t, muted: _m, ...overrides } = p.overrides
+            edit('neutrals change', { ...p, neutrals: e.target.value as NeutralsId, overrides })
+          }}>
+            {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
+          </select>
+        </label>
+        <label className="field inline">
           <span>Simulate</span>
           <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -116,13 +128,13 @@ export function PreviewTab() {
 
       <div className="roles">
         {ROLES.map(([key, label]) => {
-          const options = [...new Set([...p.colors, auto[key], roles[key]])]
+          const options = [...new Set([...p.colors, auto[key], roles[key], ...neutralOptions(key, dark)])]
           return (
             <label className="role" key={key}>
               <i style={{ background: roles[key] }} />{label}<span className="mono role-hex">{roles[key]}</span>
               <select className="role-select" aria-label={label + ' color'} value={roles[key]}
                 onChange={e => edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: e.target.value } })}>
-                {options.map(h => <option key={h} value={h}>{h}</option>)}
+                {options.map(h => <option key={h} value={h}>{neutralName(h) ? `${h} ${neutralName(h)}` : h}</option>)}
               </select>
             </label>
           )

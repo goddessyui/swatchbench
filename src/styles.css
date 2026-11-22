@@ -1273,6 +1273,16 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   #wheel { width: 80px; height: 80px; }
 }
 
+/* Back to top / jump to bottom (ScrollButtons.tsx): fade and slide in, lift on hover. */
+.scroll-btns { position: fixed; right: var(--space-gutter); bottom: var(--s-5); z-index: 40; display: grid; gap: var(--s-2); pointer-events: none; }
+.scroll-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--rule-strong); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; opacity: 0; transform: translateY(8px) scale(.92); pointer-events: none; transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease), border-color var(--dur-fast) var(--ease); }
+.scroll-btn[data-show="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.scroll-btn[data-show="true"]:hover { transform: translateY(-2px); border-color: var(--ink); }
+.scroll-btn[data-show="true"]:active { transform: translateY(0); }
+.scroll-btn svg { width: 20px; height: 20px; }
+.scroll-btn:focus-visible { box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--focus) 18%, transparent); }
+@media print { .scroll-btns { display: none; } }
+
 /* ========== Motion ==========
    Brigada kit rules: one curve (--ease), three speeds (--dur-fast/base/slow), the pop curve
    only for a finished action, and motion only where something changes. The reduced-motion rule

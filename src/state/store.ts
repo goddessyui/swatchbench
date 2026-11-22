@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import { bestText, normalizeHex, type Hex } from '../lib/color'
-import { MODELS, rotate, type ModelId, type SchemeId } from '../lib/theory'
+import { MODELS, rotate, type ModelId, type Roles, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
 import type { NeutralsId } from '../lib/neutrals'
 import { cleanPalette, MAX_PALETTES } from './backup'
@@ -97,7 +97,9 @@ interface State {
   saved: SavedPalette[]
   toast: Toast | null
   undoStack: UndoStep[]
-  exportDialog: { colors: Hex[]; name: string } | null
+  /** `roles` comes from the Mockups tab: the roles as tuned there, for each theme. Without it,
+      the export works the roles out from the colors. */
+  exportDialog: { colors: Hex[]; name: string; roles?: { light: Roles; dark: Roles } } | null
   scalesDialog: { colors: Hex[]; names: string[] } | null
   sheetOpen: boolean
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
+import { ScrollButtons } from './components/ScrollButtons'
 import { BrandMark } from './components/BrandMark'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -117,6 +118,7 @@ export default function App() {
     <>
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Header onShowEntry={showEntry} />
+      <ScrollButtons />
       <main id="main" tabIndex={-1}>
         {(Object.entries({
           home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,

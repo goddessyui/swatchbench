@@ -39,7 +39,7 @@ const VIEW_NOTES: Record<Exclude<View, 'color' | 'temp'>, string> = {
 }
 
 export function ImageTab() {
-  const { set, showToast, openPreview } = useStore.getState()
+  const { set, showToast, openPreview, offerPreview } = useStore.getState()
   const dropRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const loupeRef = useRef<HTMLCanvasElement>(null)
@@ -127,6 +127,7 @@ export function ImageTab() {
       const data = region ? ImageTools.cropData(image, region) : image
       const { dominant, harmonious } = ImageTools.extract(data, 10, mood)
       setExtraction({ key: extractKey, pal: newPal(harmonious.map(c => c.hex)), dominant })
+      useStore.getState().offerPreview(harmonious.map(c => c.hex))
     }, 20)
     return () => clearTimeout(t)
   }, [extractKey, image, region, mood])
@@ -198,7 +199,10 @@ export function ImageTab() {
     }
     const { x, y } = pixelAt(e)
     const hex = sampleHex(x, y)
-    setPicked(list => (list.includes(hex) ? list : [hex, ...list].slice(0, 12)))
+    const next = picked.includes(hex) ? picked : [hex, ...picked].slice(0, 12)
+    setPicked(next)
+    // Preview gets the picked colors in the order they were picked, as "Preview picked colors" does.
+    offerPreview(next.slice(0, 6).reverse())
     showToast('Picked ' + hex, hex)
   }
 

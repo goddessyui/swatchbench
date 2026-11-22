@@ -75,6 +75,9 @@ interface State {
   /** Changes whenever the Mood palettes are replaced (new mood, anchor or shuffle), not on edits. */
   moodGen: number
   preview: PreviewState
+  /** The palette last worked on in another tab (a base color, an edit, a pick). Opening the
+      Preview tab shows it, once; the Preview tab's own edits stay until there's a newer one. */
+  previewNext: Hex[] | null
   saved: SavedPalette[]
   toast: Toast | null
   undoStack: UndoStep[]
@@ -94,6 +97,8 @@ interface State {
   importSaved: (items: SavedPalette[]) => { added: number; skipped: number }
   deleteSaved: (id: number) => void
   openPreview: (colors: Hex[]) => void
+  /** Offer a palette to the Preview tab: it shows these colors the next time it opens. */
+  offerPreview: (colors: Hex[]) => void
 }
 
 /** The localStorage key for preferences and saved palettes. */
@@ -129,6 +134,18 @@ const safeStorage: StateStorage = {
     }
   },
   removeItem: k => { try { localStorage.removeItem(k) } catch { memory.delete(k) } },
+}
+
+/** The colors Preview shows for a palette: repeats dropped, at most six, and a single color
+    gets its complement, as Preview's add-color button does (or black or white for a gray, whose
+    complement is itself). Empty when there are no colors. */
+function previewColors(colors: Hex[]): Hex[] {
+  const unique = [...new Set(colors)].slice(0, 6)
+  if (unique.length === 1) {
+    const c = unique[0], complement = rotate(c, 180, 'ryb')
+    unique.push(complement !== c ? complement : bestText(c))
+  }
+  return unique
 }
 
 /** A saved-palette ID after every existing one. Date.now() alone can repeat an imported ID,
@@ -181,6 +198,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   moodPals: null,
   moodGen: 0,
   preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', cvd: 'none', overrides: {}, layout: 'website' },
+  previewNext: null,
   saved: [],
   toast: null,
   undoStack: [],
@@ -189,7 +207,18 @@ export const useStore = create<State>()(persist((set, get) => ({
   sheetOpen: false,
 
   // Choosing a tab always leaves a footer page.
-  set: patch => set('tab' in patch && !('info' in patch) ? { ...patch, info: null } : patch),
+  set: patch => {
+    const next = 'tab' in patch && !('info' in patch) ? { ...patch, info: null } : patch
+    const s = get()
+    // Opening Preview shows the palette last worked on elsewhere, and the replacement can be undone.
+    if (next.tab === 'preview' && s.previewNext) {
+      const colors = s.previewNext, before = s.preview
+      if (colors.join() !== before.colors.join()) get().pushUndo('switch to the new palette', () => set({ preview: before }))
+      set({ ...next, previewNext: null, preview: { ...before, colors, overrides: {} } })
+      return
+    }
+    set(next)
+  },
   setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
   showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
   pushUndo: (label, restore, valid) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore, valid }] })),
@@ -233,15 +262,14 @@ export const useStore = create<State>()(persist((set, get) => ({
     get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
   },
   openPreview: colors => {
-    const unique = [...new Set(colors)].slice(0, 6)
+    const unique = previewColors(colors)
     if (!unique.length) { get().showToast('There are no colors to preview'); return }
-    // Preview works with two colors or more. A single one gets its complement, as Preview's
-    // add-color button does (or black or white for a gray, whose complement is itself).
-    if (unique.length === 1) {
-      const c = unique[0], complement = rotate(c, 180, 'ryb')
-      unique.push(complement !== c ? complement : bestText(c))
-    }
-    set(s => ({ tab: 'preview', preview: { ...s.preview, colors: unique, overrides: {} } }))
+    // These colors win over any palette waiting for the Preview tab.
+    set(s => ({ tab: 'preview', previewNext: null, preview: { ...s.preview, colors: unique, overrides: {} } }))
+  },
+  offerPreview: colors => {
+    const unique = previewColors(colors)
+    if (unique.length) set({ previewNext: unique })
   },
 }), {
   name: STORAGE_KEY,

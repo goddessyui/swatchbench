@@ -109,8 +109,15 @@ export function HarmonyTab() {
   const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
 
   const [hexInvalid, setHexInvalid] = useState(false)
+  // A new base color goes to Preview as the scheme the wheel shows.
+  const changeBase = (hex: Hex) => {
+    // Leaving the hex field re-sends the color it shows; that isn't a new pick.
+    if (hex === useStore.getState().base) return
+    set({ base: hex })
+    useStore.getState().offerPreview(Theory.buildScheme(hex, focused.s.id, model, { vary }))
+  }
   // Anything but the hex field (wheel, picker, Random) replaces whatever was typed there.
-  const setBase = (hex: Hex | null) => { if (hex) { set({ base: hex }); setHexDraft(null); setHexInvalid(false) } }
+  const setBase = (hex: Hex | null) => { if (hex) { changeBase(hex); setHexDraft(null); setHexInvalid(false) } }
   // Enter or leaving the field: accept a 3- or 6-digit code, or keep the text and say what's wrong.
   const finishHex = () => {
     if (hexDraft === null) return
@@ -153,7 +160,7 @@ export function HarmonyTab() {
             <span className="sr-only">Hex</span>
             <input className="mono" value={hexDraft ?? base} spellCheck={false} autoComplete="off"
               aria-invalid={hexInvalid || undefined} aria-describedby={hexInvalid ? 'hexHint' : undefined}
-              onChange={e => { setHexDraft(e.target.value); setHexInvalid(false); const h = typedHex(e.target.value, false); if (h) set({ base: h }) }}
+              onChange={e => { setHexDraft(e.target.value); setHexInvalid(false); const h = typedHex(e.target.value, false); if (h) changeBase(h) }}
               onKeyDown={e => { if (e.key === 'Enter') finishHex() }}
               onBlur={finishHex} />
           </label>

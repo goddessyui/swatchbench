@@ -1119,7 +1119,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .footer-map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); }
   .footer-about, .footer-made { grid-column: 1 / -1; }
   .footer-sign { margin-top: var(--s-5); }
-  /* Made by becomes one line: "Made by Tzarina Paula, illustrator and IT graduate." */
+  /* Made by becomes one line: "Made by Tzarina Paula, Freelance Nerd." */
   .footer-made h2, .footer-made > p { display: inline; }
   .footer-made h2 { margin-right: var(--s-1); }
   .footer-made > p { margin: 0; line-height: inherit; }

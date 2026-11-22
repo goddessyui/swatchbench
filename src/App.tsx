@@ -151,8 +151,8 @@ export default function App() {
             <h2>Made by</h2>
             <p>
               <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>
-              <span className="footer-role">Illustrator and IT graduate</span>
-              <span className="footer-role-phone">, illustrator and IT graduate.</span>
+              <span className="footer-role">Freelance Nerd</span>
+              <span className="footer-role-phone">, Freelance Nerd.</span>
             </p>
           </div>
         </div>

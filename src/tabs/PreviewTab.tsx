@@ -13,7 +13,9 @@ const ROLES: [RoleKey, string][] = [
   ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
   ['primary', 'Primary'], ['secondary', 'Secondary'], ['accent', 'Accent'],
 ]
-const LAYOUTS: [LayoutId, string][] = [['website', 'Website'], ['shop', 'Shop'], ['portfolio', 'Portfolio'], ['app', 'Phone app'], ['social', 'Social post']]
+const LAYOUTS: [LayoutId, string][] = [
+  ['website', 'Website'], ['shop', 'Shop'], ['app', 'Phone app'], ['social', 'Social post'], ['packaging', 'Packaging'], ['poster', 'Poster'],
+]
 const CVDS: [CvdId, string][] = [
   ['none', 'Typical vision'], ['protanopia', 'Protanopia (no red cones)'], ['deuteranopia', 'Deuteranopia (no green cones)'],
   ['tritanopia', 'Tritanopia (no blue cones)'], ['achromatopsia', 'Achromatopsia (no color)'],
@@ -69,7 +71,7 @@ export function PreviewTab() {
   return (
     <section className="panel" id="tab-preview">
       <header className="page-head">
-        <h1 className="display">See it on a layout</h1>
+        <h1 className="display">See it on a mockup</h1>
       </header>
       <div className="preview-controls">
         <div className="pv-palette">

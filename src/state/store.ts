@@ -21,11 +21,11 @@ export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
 export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
 export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
-  harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
+  harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
-export type LayoutId = 'website' | 'shop' | 'portfolio' | 'app' | 'social'
+export type LayoutId = 'website' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
 export type RoleKey = 'bg' | 'surface' | 'text' | 'muted' | 'primary' | 'secondary' | 'accent'
 

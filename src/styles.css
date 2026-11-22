@@ -1274,3 +1274,42 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .base-strip { gap: var(--s-2) var(--s-3); }
   #wheel { width: 80px; height: 80px; }
 }
+
+/* ========== Motion ==========
+   Brigada kit rules: one curve (--ease), three speeds (--dur-fast/base/slow), the pop curve
+   only for a finished action, and motion only where something changes. The reduced-motion rule
+   at the top turns all of it off. */
+
+/* Buttons: a soft halo for keyboard focus (on top of the outline), and text buttons' underline
+   draws in from the left on hover. */
+.btn:focus-visible, .search-btn:focus-visible, .role-pill:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 18%, transparent); }
+.btn { transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.btn.ghost:not([aria-label]) { text-decoration: none; background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--rule-strong), var(--rule-strong)); background-size: 0 2px, 100% 1px; background-position: 0 100%, 0 100%; background-repeat: no-repeat; transition: background-size var(--dur-base) var(--ease), opacity var(--dur-fast) var(--ease); padding-bottom: var(--space-hairline); }
+.btn.ghost:not([aria-label]):hover { background-size: 100% 2px, 100% 1px; }
+/* Card actions stay bare until hovered (gallery redesign spec). */
+.actions .btn.ghost:not([aria-label]) { background-size: 0 2px, 0 1px; }
+.actions .btn.ghost:not([aria-label]):hover { background-size: 100% 2px, 0 1px; }
+@media (forced-colors: active) { .btn.ghost:not([aria-label]) { text-decoration: underline; background-image: none; } }
+
+/* Header tabs: the current tab's underline grows out from the middle. */
+@media not (forced-colors: active) {
+  .tabs button { position: relative; }
+  .tabs button[aria-selected="true"] { border-bottom-color: transparent; }
+  .tabs button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform var(--dur-base) var(--ease); }
+  .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
+}
+
+/* Things you can click that stand on their own lift a little on hover and settle when pressed. */
+.start-card, .recent, .role-pill, .alt-mocks, .rp-sw, .search-opt, .pv-swatch { transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.start-card:hover, .recent:hover, .role-pill:hover, .rp-sw:hover { transform: translateY(-2px); }
+.start-card:active, .recent:active, .role-pill:active, .rp-sw:active { transform: translateY(0); }
+.alt:hover .alt-mocks { transform: translateY(-2px); }
+
+/* A new palette (Generate, Shuffle, Fix all, the role picker) cross-fades instead of snapping,
+   so it's clear what changed. */
+.site, .site *, .pv-swatch, .role-pill i, .hero-strip i, .home-art .hero-site, .alt-poster > i {
+  transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+
+/* A finished action pops: "Copied" on a swatch. */
+.chip.copied .chip-hex { animation: swap-in var(--dur-base) var(--ease-pop); }

@@ -10,7 +10,7 @@ import { PaletteCard } from '../components/PaletteCard'
 import { ColorInput } from '../components/ColorInput'
 
 const MODEL_HINTS: Record<ModelId, string> = {
-  ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements, which most people find most natural.",
+  ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements: the pairs artists have been taught for centuries.",
   oklch: 'Rotates hue at constant perceived lightness, so every color carries the same visual weight.',
   hsl: "The wheel most screen tools use. Fast, but blue↔yellow complements and lightness steps aren't perceptually even.",
 }
@@ -27,14 +27,15 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       const h = model === 'ryb' ? Theory.rybToHue(angle) : angle
       return Color.hslToHex({ h, s: 0.85, l: 0.55 })
     }
-    const W = wheel.width, c = W / 2, rOut = W / 2 - 8, rIn = rOut - 30
+    // Measures are designed for a 256px canvas and scale with the real one.
+    const W = wheel.width, k = W / 256, c = W / 2, rOut = W / 2 - 8 * k, rIn = rOut - 30 * k
     ctx.clearRect(0, 0, W, W)
     for (let a = 0; a < 360; a++) {
       const a0 = (a - 90 - 0.6) * Math.PI / 180, a1 = (a - 90 + 1.6) * Math.PI / 180
       ctx.beginPath(); ctx.arc(c, c, rOut, a0, a1); ctx.arc(c, c, rIn, a1, a0, true); ctx.closePath()
       ctx.fillStyle = ringColor(a); ctx.fill()
     }
-    ctx.beginPath(); ctx.arc(c, c, rIn - 12, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
+    ctx.beginPath(); ctx.arc(c, c, rIn - 12 * k, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
     const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
     const rMid = (rOut + rIn) / 2
     const pts = colors.map(hex => {
@@ -45,13 +46,13 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       ctx.beginPath()
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
       if (pts.length > 2) ctx.closePath()
-      ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([])
+      ctx.strokeStyle = ink; ctx.lineWidth = 2 * k; ctx.setLineDash([4 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([])
     }
     for (const p of pts) {
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.isBase ? 11 : 8, 0, Math.PI * 2)
+      ctx.beginPath(); ctx.arc(p.x, p.y, (p.isBase ? 11 : 8) * k, 0, Math.PI * 2)
       ctx.fillStyle = p.hex; ctx.fill()
-      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke()
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+      ctx.lineWidth = 3 * k; ctx.strokeStyle = '#fff'; ctx.stroke()
+      ctx.lineWidth = 1 * k; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
     }
   }, [colors, base, model, ground])
 
@@ -63,7 +64,7 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
   }
   return (
     <div className="wheel-wrap">
-      <canvas id="wheel" ref={ref} width={256} height={256} tabIndex={0} role="slider" aria-describedby="wheelHint" title="Drag the ring, or use the arrow keys, to change hue"
+      <canvas id="wheel" ref={ref} width={480} height={480} tabIndex={0} role="slider" aria-describedby="wheelHint" title="Drag the ring, or use the arrow keys, to change hue"
         aria-label="Hue of the base color" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(Theory.wheelAngle(base, model)) % 360}
         aria-valuetext={`${Color.describe(base)}, ${Math.round(Theory.wheelAngle(base, model)) % 360} degrees`}
         // Keyboard: arrow keys turn the wheel 5 degrees, 15 with Shift (guide §16: everything works by keyboard).
@@ -151,6 +152,7 @@ export function HarmonyTab() {
           </label>
         </div>
       </header>
+      <div className="base-area">
       <div className="base-strip">
         <label className="base-chip" style={{ background: base }}>
           <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />
@@ -176,7 +178,6 @@ export function HarmonyTab() {
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
           {moreValues ? 'Fewer values' : 'More values'}
         </button>
-        <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
       <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
       <div className="base-opts">
@@ -192,6 +193,8 @@ export function HarmonyTab() {
           <span className="sr-only" id="varyHint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</span>
         </label>
         <p className="hint">{MODEL_HINTS[model]}</p>
+      </div>
+      <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
       <div className="cards two" id="schemeCards">
         {schemes.map(({ s, colors }) => (

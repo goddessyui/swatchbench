@@ -177,6 +177,29 @@ test('the Preview tab shows the palette last worked on, once', async ({ page, er
   void errors
 })
 
+test('clicking a palette card picks it for Preview', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
+  // The base color change queued the first scheme; clicking another card replaces it.
+  const triadic = page.locator('#schemeCards .card').filter({ has: page.getByRole('heading', { name: 'Triadic' }) })
+  await triadic.locator('.card-title').click()
+  const colors = await triadic.locator('.chip-hex').allTextContents()
+  await tab(page, 'Preview')
+  await expect.poll(() => previewHexes(page)).toEqual(colors)
+  // The card's own Preview button still opens exactly that card, and nothing is left queued.
+  await tab(page, 'Harmony')
+  const square = page.locator('#schemeCards .card').filter({ has: page.getByRole('heading', { name: 'Square' }) })
+  const squareColors = await square.locator('.chip-hex').allTextContents()
+  await square.getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect.poll(() => previewHexes(page)).toEqual(squareColors)
+  await page.getByRole('button', { name: 'Add a color' }).click()
+  const edited = await previewHexes(page)
+  await tab(page, 'Harmony')
+  await tab(page, 'Preview')
+  await expect.poll(() => previewHexes(page)).toEqual(edited)
+  void errors
+})
+
 test('a shared link wins over a palette waiting for Preview', async ({ page, errors }) => {
   await page.goto('/')
   await page.getByLabel('Hex', { exact: true }).fill('#C2272D')

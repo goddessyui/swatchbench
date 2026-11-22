@@ -157,7 +157,9 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
   const shares = showProps ? Theory.proportions(pal.colors) : undefined
 
   return (
-    <article className="card" onMouseEnter={onActivate} onFocus={onActivate}>
+    // A click anywhere on the card picks it for Preview. Capture runs before the card's own
+    // buttons, so the Preview button's openPreview still has the last word.
+    <article className="card" onMouseEnter={onActivate} onFocus={onActivate} onClickCapture={() => offerPreview(pal.colors)}>
       <div className="strip">
         {pal.colors.map((hex, i) => (
           <Chip key={i} hex={hex} share={shares?.[i]} locked={!!pal.locked[i]} lockable={lockable} onEdit={h => edit(i, h)} onToggleLock={() => toggleLock(i)} />

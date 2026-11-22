@@ -19,10 +19,8 @@ export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' 
 export type InfoId = 'privacy' | 'accessibility' | 'licenses'
 export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
 export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
-/** The tools in the header's tab row. Home isn't one: the logo leads there. */
-export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
-/** Every page a #hash can open. */
-export const ROUTES: TabId[] = ['home', ...TABS]
+/** The header's tab row, which is also every page a #hash can open. The logo leads Home too. */
+export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
   home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
 }

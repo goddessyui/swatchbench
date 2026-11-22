@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useStore, ROUTES, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
+import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, isDarkGround, paletteHash, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { InfoPage } from './components/InfoPages'
@@ -30,7 +30,7 @@ function useHashRoute() {
       if (shared) { useStore.getState().openPreview(shared); return }
       const name = hash.split('/')[0]
       if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
-      if (ROUTES.includes(name as TabId)) {
+      if (TABS.includes(name as TabId)) {
         useStore.getState().set({ tab: name as TabId })
         // A link (the footer's Tools and Theory) arrives by hashchange: open the tab at its top with focus
         // on the content, as the skip link does. Tab clicks use replaceState and never get here.
@@ -118,8 +118,7 @@ export default function App() {
           home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
           preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
-          // Home has no tab, so it's a labeled region instead of a tab panel.
-          <div key={t} id={'panel-' + t} {...(t === 'home' ? { role: 'region', 'aria-label': 'Home' } : { role: 'tabpanel', 'aria-labelledby': 'tabbtn-' + t })} hidden={!!info || tab !== t}>
+          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
             {visited.has(t) || t === 'image' ? view : null}
           </div>

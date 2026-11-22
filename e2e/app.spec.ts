@@ -76,15 +76,19 @@ test('Home: the site opens on it, the logo returns to it, and its cards start ea
   await expect(page.getByRole('heading', { level: 1, name: 'Find colors that work together.' })).toBeVisible()
   await expect(page).toHaveURL(/#home$/)
   await expect(page).toHaveTitle(/^Home · Swatchbench/)
-  // No tab is current on Home, but the tab row still has a Tab stop.
-  await expect(page.getByRole('tab', { selected: true })).toHaveCount(0)
-  await expect(page.getByRole('tab', { name: 'Color wheel' })).toHaveAttribute('tabindex', '0')
+  // Home is the first tab.
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Home')
+  await expect(page.getByRole('tab').first()).toHaveText('Home')
   for (const [card, panel] of [['Start from a color', 'Color wheel'], ['Start from a feeling', 'Mood'], ['Start from a picture', 'Image']]) {
     await page.getByRole('button', { name: card }).click()
     await expect(page.getByRole('tabpanel', { name: panel })).toBeVisible()
     await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
-    await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
+    await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
   }
+  // The Home tab leads there as well.
+  await tab(page, 'Mood')
+  await tab(page, 'Home')
+  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
   // Saved palettes show up on Home and open in Mockups.
   await expect(page.locator('.home-recent')).toHaveCount(0)
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
@@ -690,6 +694,8 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   await page.keyboard.press('End')
   await expect(page.getByRole('tab', { name: 'Theory' })).toBeFocused()
   await page.keyboard.press('Home')
+  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tabpanel', { name: 'Color wheel' })).toBeVisible()
 
   const wheel = page.getByRole('slider', { name: 'Hue of the base color' })

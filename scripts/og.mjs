@@ -25,10 +25,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 body { width: 1200px; height: 630px; background: #FAFAF9; color: #141414; font-family: Plex, sans-serif;
   display: grid; grid-template-columns: 500px 1fr; gap: 64px; padding: 72px; }
 .left { display: flex; flex-direction: column; }
-.mark { position: relative; display: grid; width: max-content; grid-template-columns: repeat(3, 12px); gap: 5px; margin: 12px 0 32px; }
-.mark::before { content: ''; position: absolute; left: -7px; right: -7px; top: -12px; height: 12px; border-radius: 2px; background: #141414; }
-.mark i { height: 34px; border-radius: 2px; background: #141414; }
-.mark i:nth-child(2) { opacity: .55; } .mark i:nth-child(3) { opacity: .25; }
+.mark { display: block; width: 72px; height: 66px; margin-bottom: 32px; }
 h1 { font-size: 76px; font-weight: 500; letter-spacing: -.025em; line-height: 1; }
 p { font-size: 30px; line-height: 1.35; color: #3E3E41; margin-top: 24px; }
 .url { margin-top: auto; font: 400 22px PlexMono, monospace; color: #5B5B5E; }
@@ -42,7 +39,7 @@ p { font-size: 30px; line-height: 1.35; color: #3E3E41; margin-top: 24px; }
 .strip::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 </style>
 <div class="left">
-  <div class="mark"><i></i><i></i><i></i></div>
+  <svg class="mark" viewBox="0 0 24 22"><rect x="3" y="0" width="5" height="9" rx="1" fill="#C2272D"/><rect x="9.5" y="0" width="5" height="9" rx="1" fill="#E8B32E"/><rect x="16" y="0" width="5" height="9" rx="1" fill="#2F6FB0"/><g fill="#141414"><rect x="0" y="10" width="24" height="4" rx="1"/><rect x="3" y="14" width="3" height="8" rx="1"/><rect x="18" y="14" width="3" height="8" rx="1"/></g></svg>
   <h1>Swatchbench</h1>
   <p>Colors that work together,<br>for artists and designers.</p>
   <div class="url">swatchbench.vercel.app</div>

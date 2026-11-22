@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#E4E4E2"/>
-  <!-- The seat: one stick's width lying across the top, reaching past both sides: a bench. -->
-  <rect x="112" y="103" width="288" height="66" rx="8" fill="#18181A"/>
-  <rect x="136" y="169" width="66" height="240" rx="8" fill="#18181A"/>
-  <rect x="223" y="169" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".55"/>
-  <rect x="310" y="169" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".25"/>
+  <!-- A bench: a backrest of three swatches in the painter's primaries, then the seat and legs. -->
+  <g transform="translate(106 118) scale(12.5)">
+    <rect x="3" y="0" width="5" height="9" rx="1" fill="#C2272D"/>
+    <rect x="9.5" y="0" width="5" height="9" rx="1" fill="#E8B32E"/>
+    <rect x="16" y="0" width="5" height="9" rx="1" fill="#2F6FB0"/>
+    <g fill="#18181A">
+      <rect x="0" y="10" width="24" height="4" rx="1"/>
+      <rect x="3" y="14" width="3" height="8" rx="1"/>
+      <rect x="18" y="14" width="3" height="8" rx="1"/>
+    </g>
+  </g>
 </svg>

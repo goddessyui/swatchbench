@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, TABS, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type GroundId, type TabId } from '../state/store'
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
+import { BrandMark } from './BrandMark'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -74,7 +75,7 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   return (
     <header className="bar" ref={barRef}>
       <button className="brand" onClick={() => set({ tab: 'home' })} aria-label="Swatchbench, go to Home">
-        <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+        <BrandMark />
         <span className="brand-name">Swatchbench</span>
       </button>
       <nav className="tabs" role="tablist" aria-label="Sections">

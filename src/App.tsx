@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
+import { BrandMark } from './components/BrandMark'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
@@ -133,7 +134,7 @@ export default function App() {
         <div className="footer-map">
           <div className="footer-about">
             <div className="brand">
-              <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+              <BrandMark />
               <span className="brand-name">Swatchbench</span>
             </div>
             <p>Colors that work together, for artists and designers. It runs in your browser: images and palettes never leave your device.</p>

@@ -12,6 +12,7 @@ import { ImageTab } from './tabs/ImageTab'
 import { PreviewTab } from './tabs/PreviewTab'
 import { SavedTab } from './tabs/SavedTab'
 import { TheoryTab, type TheoryCat } from './tabs/TheoryTab'
+import { AlternativesTab } from './components/AlternativesPage'
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -28,7 +29,8 @@ function useHashRoute() {
       const hash = readHash(location.hash.slice(1))
       const shared = parsePaletteHash(hash)
       if (shared) { useStore.getState().openPreview(shared, parseMockupQuery(hash)); return }
-      const name = hash.split('/')[0]
+      // The page these tabs replaced: old #alternatives links open Off-whites.
+      const name = hash.split('/')[0] === 'alternatives' ? 'whites' : hash.split('/')[0]
       if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
       if (TABS.includes(name as TabId)) {
         useStore.getState().set({ tab: name as TabId })
@@ -117,7 +119,8 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         {(Object.entries({
           home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
-          preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
+          preview: <PreviewTab />, saved: <SavedTab />, whites: <AlternativesTab kind="white" />, blacks: <AlternativesTab kind="black" />,
+          theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
@@ -143,7 +146,8 @@ export default function App() {
             <h2 id="footer-learn">Learn</h2>
             <ul>
               <li><a href="#theory" onClick={onTabLink('theory')}>Theory</a></li>
-              <li><a href="#alternatives">White and black alternatives</a></li>
+              <li><a href="#whites" onClick={onTabLink('whites')}>Off-whites</a></li>
+              <li><a href="#blacks" onClick={onTabLink('blacks')}>Off-blacks</a></li>
               <li><a href="#privacy">Privacy and terms</a></li>
               <li><a href="#accessibility">Accessibility</a></li>
               <li><a href="#licenses">Credits and licenses</a></li>

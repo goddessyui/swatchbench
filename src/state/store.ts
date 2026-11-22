@@ -14,15 +14,15 @@ import { cleanPalette, MAX_PALETTES } from './backup'
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
 
-export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
+export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'whites' | 'blacks' | 'theory'
 /** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
-export type InfoId = 'privacy' | 'accessibility' | 'licenses' | 'alternatives'
-export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses', 'alternatives']
-export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses', alternatives: 'White and black alternatives' }
+export type InfoId = 'privacy' | 'accessibility' | 'licenses'
+export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
+export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
 /** The header's tab row, which is also every page a #hash can open. The logo leads Home too. */
-export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'theory']
+export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'whites', 'blacks', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
-  home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
+  home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', whites: 'Off-whites', blacks: 'Off-blacks', theory: 'Theory',
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']

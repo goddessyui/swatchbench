@@ -1,4 +1,5 @@
-import { LIBRARY, type Evidence } from '../lib/library'
+import { LIBRARY, SHORT, SOURCES, type Evidence } from '../lib/library'
+import { TheoryFigure } from '../components/TheoryFigure'
 
 const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as const
 export type TheoryCat = typeof CATS[number]
@@ -44,8 +45,13 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
             </div>
             <h2>{e.title}</h2>
             <p className="who">{e.who}</p>
-            <p>{e.body}</p>
+            {SHORT[e.id] && <p className="short"><b>In short: </b>{SHORT[e.id]}</p>}
+            <TheoryFigure id={e.id} />
+            <details className="more"><summary>Read more</summary><p>{e.body}</p></details>
             <p className="use"><span className="sr-only">In this app: </span>{e.use}</p>
+            {SOURCES[e.id] && (
+              <p className="sources">Source: {SOURCES[e.id].map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}</p>
+            )}
           </article>
         ))}
       </div>

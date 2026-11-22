@@ -578,6 +578,7 @@ select option { background: var(--panel); color: var(--ink); }
 .site .layout { display: none; }
 .site[data-layout="website"] .layout[data-for="website"],
 .site[data-layout="shop"] .layout[data-for="shop"],
+.site[data-layout="branding"] .layout[data-for="branding"],
 .site[data-layout="app"] .layout[data-for="app"],
 .site[data-layout="social"] .layout[data-for="social"],
 .site[data-layout="packaging"] .layout[data-for="packaging"],
@@ -593,7 +594,13 @@ select option { background: var(--panel); color: var(--ink); }
 
 .site-nav { display: flex; align-items: center; gap: var(--s-5); padding: var(--s-4) var(--s-6); border-bottom: 1px solid color-mix(in srgb, var(--s-text) 10%, transparent); }
 .site-logo { font-family: var(--site-sans); font-weight: 600; font-size: 1.3rem; color: var(--s-primary); letter-spacing: -.03em; }
-.site-logo em { font-family: var(--site-serif); font-weight: 400; font-size: 1.12em; letter-spacing: 0; }
+/* Puspin Creatives' logo (PuspinMark.tsx): the cat mark and the words, colored by the palette. */
+.pm-logo { display: inline-flex; align-items: center; gap: .4em; color: var(--s-primary); }
+.pm-logo.stacked { flex-direction: column; gap: .3em; text-align: center; }
+.pm-mark { width: 1.6em; height: 1.6em; flex: none; }
+.pm-mark.big { width: 64px; height: 64px; }
+.pm-word { font-family: var(--site-sans); font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
+.pm-word em { font-family: var(--site-serif); font-weight: 400; font-style: italic; letter-spacing: 0; }
 .site-navlink { background: none; color: var(--s-muted); padding: var(--s-1) 0; border-bottom: 2px solid transparent !important; }
 .site-navlink:hover { color: var(--s-text); }
 .site-navlink[aria-pressed="true"] { color: var(--s-text); font-weight: 600; border-bottom-color: var(--s-primary) !important; }
@@ -613,7 +620,7 @@ select option { background: var(--panel); color: var(--ink); }
 .site-link { color: var(--s-primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .site-textlink { background: none; align-self: center; color: var(--s-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; padding: var(--s-3) var(--s-1); }
 
-/* Website: goddessyui */
+/* Website: Puspin Creatives */
 .hero-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-6); align-items: end; padding: var(--s-8) var(--s-6) var(--s-7); }
 .hero-copy h2 { font-size: clamp(2.25rem, 1.4rem + 2.8vw, 3.5rem); line-height: 1.04; margin: 0 0 var(--s-4); max-width: 14ch; }
 .hero-copy .site-lede { font-size: 1.2rem; line-height: 1.6; max-width: 44ch; }
@@ -666,6 +673,37 @@ select option { background: var(--panel); color: var(--ink); }
 .site-input { flex: 1; min-width: 0; border-radius: 6px; padding: var(--s-3); font-size: 0.875rem; color: var(--s-muted); background: var(--s-bg); box-shadow: inset 0 0 0 1.5px var(--s-muted); }
 .site-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); padding: var(--s-5) var(--s-6); background: var(--s-surface); color: var(--s-muted); font-size: 0.8333rem; border-top: 1px solid color-mix(in srgb, var(--s-text) 10%, transparent); }
 .site-foot .site-logo { margin-right: auto; font-size: 1.2rem; }
+
+/* Branding: a brand board for Puspin Creatives */
+.bb { display: grid; gap: var(--s-5); padding: var(--s-6); }
+.bb-head { display: flex; justify-content: space-between; gap: var(--s-3); font-family: var(--site-mono); font-size: 0.75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); }
+.bb-hero { display: grid; place-items: center; padding: var(--s-8) var(--s-4); border: 1px solid color-mix(in srgb, var(--s-text) 12%, transparent); border-radius: 6px; font-size: 2.6rem; }
+.bb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.bb-tile { display: grid; place-items: center; align-content: center; text-align: center; gap: var(--s-3); padding: var(--s-5) var(--s-3); border-radius: 6px; min-height: 150px; font-size: 1.05rem; }
+.bb-tile > span:last-child { font-family: var(--site-mono); font-size: 0.6875rem; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.bb-tile.on-primary { background: var(--s-primary); color: var(--s-on-primary); }
+.bb-tile.on-primary .pm-logo { color: var(--s-on-primary); }
+.bb-tile.on-secondary { background: var(--s-secondary); color: var(--s-on-secondary); }
+.bb-tile.on-secondary .pm-mark { color: var(--s-on-secondary); }
+.bb-tile.on-surface { background: var(--s-surface); color: var(--s-text); }
+.bb-tile.on-accent { background: var(--s-accent); color: var(--s-on-accent); }
+.bb-avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--s-bg); color: var(--s-primary); }
+.bb-avatar .pm-mark { width: 40px; height: 40px; }
+.bb-colors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-2); font-size: 0.75rem; color: var(--s-muted); }
+.bb-colors > div { display: grid; gap: var(--s-1); }
+.bb-colors i { display: block; height: 56px; border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-text) 12%, transparent); }
+.bb-type { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.bb-type > div { display: flex; align-items: baseline; gap: var(--s-3); color: var(--s-muted); font-size: 0.8125rem; }
+.bb-type b { color: var(--s-text); font-size: 3rem; line-height: 1; }
+.bb-sans { font-family: var(--site-sans); font-weight: 600; letter-spacing: -.03em; }
+.bb-serif { font-family: var(--site-serif); font-weight: 400; font-style: italic; }
+.bb-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.bb-card { aspect-ratio: 1.75; border-radius: 6px; display: grid; place-items: center; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
+.bb-card.front { background: var(--s-primary); color: var(--s-on-primary); }
+.bb-card.front .pm-mark { color: var(--s-on-primary); }
+.bb-card.back { background: var(--s-bg); color: var(--s-text); align-content: center; gap: var(--s-1); font-size: 0.8125rem; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35), inset 0 0 0 1px color-mix(in srgb, var(--s-text) 10%, transparent); }
+.bb-card.back .pm-logo { font-size: 1.2rem; margin-bottom: var(--s-2); }
+.bb-card.back > span:last-child { color: var(--s-muted); font-family: var(--site-mono); font-size: 0.6875rem; }
 
 /* Shop */
 .shop-banner { background: var(--s-surface); padding: var(--s-3) var(--s-6); font-size: 0.8333rem; display: flex; gap: var(--s-3); align-items: center; }
@@ -1115,6 +1153,11 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .shop-grid { grid-template-columns: 1fr 1fr; padding: var(--s-5); gap: var(--s-3); }
   .post { padding: var(--s-5); }
   .post h2 { font-size: 1.728rem; }
+  .bb { padding: var(--s-4); }
+  .bb-grid { grid-template-columns: 1fr 1fr; }
+  .bb-colors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bb-type, .bb-cards { grid-template-columns: minmax(0, 1fr); }
+  .bb-hero { font-size: 1.8rem; padding: var(--s-6) var(--s-3); }
 }
 /* No hover: keep chip tools and remove buttons visible, and stop chips resizing on tap. */
 @media (hover: none) {

@@ -345,14 +345,14 @@ test('a shared link wins over a palette waiting for Preview', async ({ page, err
 
 test('every preview layout renders', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
-  for (const layout of ['shop', 'app', 'social', 'packaging', 'poster', 'website']) {
+  for (const layout of ['branding', 'shop', 'app', 'social', 'packaging', 'poster', 'website']) {
     await page.locator(`[data-layout="${layout}"]`).click()
     await expect(page.locator(`#site .layout[data-for="${layout}"]`)).toBeVisible()
   }
   // The sample website's own nav switches between its four pages.
   const site = page.locator('#site')
   await expect(site.getByRole('heading', { name: 'Interfaces that feel like they were made for you.' })).toBeVisible()
-  for (const [pg, heading] of [['work', 'Selected work'], ['services', 'What I do'], ['contact', "Let's make something."], ['home', 'Interfaces that feel like they were made for you.']]) {
+  for (const [pg, heading] of [['work', 'Selected work'], ['services', 'What we do'], ['contact', "Let's make something."], ['home', 'Interfaces that feel like they were made for you.']]) {
     await site.locator(`[data-page="${pg}"]`).click()
     await expect(site.locator(`[data-page="${pg}"]`)).toHaveAttribute('aria-pressed', 'true')
     await expect(site.getByRole('heading', { name: heading })).toBeVisible()

@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { PuspinLogo, PuspinMark } from './PuspinMark'
 
 /* The sample designs on the Mockups tab. They are colored only through the --s-* variables set
-   on .site, so any palette applies to all of them. The website is goddessyui, a pretend UI, web,
+   on .site, so any palette applies to all of them. The brand is Puspin Creatives, a pretend UI, web,
    and brand design portfolio. Its nav switches between four short pages, so each page fits about
    one screen and every color role still shows somewhere: the asymmetric hero and the oversized
    quote (Home), accent tags (Work), the numbered list on the surface band (Services), and an
@@ -9,7 +10,7 @@ import { useState } from 'react'
 type SitePage = 'home' | 'work' | 'services' | 'contact'
 const PAGES: [SitePage, string][] = [['home', 'Home'], ['work', 'Work'], ['services', 'Services'], ['contact', 'Contact']]
 
-const Logo = () => <span className="site-logo">goddess<em>yui</em></span>
+const Logo = () => <span className="site-logo"><PuspinLogo /></span>
 
 function Website() {
   const [page, setPage] = useState<SitePage>('home')
@@ -30,10 +31,10 @@ function Website() {
           <div className="hero-copy">
             <p className="site-eyebrow">UI, web &amp; brand design</p>
             <h2>Interfaces that feel like they were <em className="site-serif">made for you</em>.</h2>
-            <p className="site-lede">I design apps, websites, and brand identities for small teams who care how things look and work. Lately: <span className="site-link">a banking app, a bakery brand, and a color tool</span>.</p>
+            <p className="site-lede">We design apps, websites, and brand identities for small teams who care how things look and work. Lately: <span className="site-link">a banking app, a bakery brand, and a color tool</span>.</p>
             <div className="site-ctas">
               <button type="button" className="site-btn" onClick={() => setPage('work')}>See selected work</button>
-              <button type="button" className="site-textlink" onClick={() => setPage('services')}>How I work →</button>
+              <button type="button" className="site-textlink" onClick={() => setPage('services')}>How we work →</button>
             </div>
           </div>
           <div className="hero-art" aria-hidden="true"><i className="ha-arch" /><i className="ha-sun" /><i className="ha-tile" /><i className="ha-line" /></div>
@@ -55,7 +56,7 @@ function Website() {
 
       {page === 'services' && <>
         <div className="svc">
-          <h2 className="svc-title">What I do</h2>
+          <h2 className="svc-title">What we do</h2>
           <ol className="svc-list">
             <li><em>01</em><b>UI design</b><span>Apps and dashboards, from flows to the last pixel.</span></li>
             <li><em>02</em><b>Websites</b><span>Fast, accessible pages built around one clear next step.</span></li>
@@ -74,7 +75,7 @@ function Website() {
         <div className="contact">
           <div>
             <h2 className="site-h">Let's make <em className="site-serif">something</em>.</h2>
-            <p className="site-lede">Tell me about your product or brand. I reply within two working days.</p>
+            <p className="site-lede">Tell us about your product or brand. We reply within two working days.</p>
             <span className="site-btn">Book a 20-minute call</span>
           </div>
           <div className="news">
@@ -85,7 +86,7 @@ function Website() {
         </div>
       )}
 
-      <div className="site-foot"><Logo /><span>Work</span><span>Services</span><span>Contact</span><span>@goddessyui</span><span>© 2026 goddessyui</span></div>
+      <div className="site-foot"><Logo /><span>Work</span><span>Services</span><span>Contact</span><span>@puspincreatives</span><span>© 2026 Puspin Creatives</span></div>
     </div>
   )
 }
@@ -94,6 +95,33 @@ export function PreviewLayouts() {
   return (
     <>
       <Website />
+
+      {/* Branding: a brand board for Puspin Creatives */}
+      <div className="layout" data-for="branding">
+        <div className="bb">
+          <div className="bb-head"><span>Brand identity</span><span>Puspin Creatives · 2026</span></div>
+          <div className="bb-hero"><PuspinLogo /></div>
+          <div className="bb-grid">
+            <div className="bb-tile on-primary"><PuspinLogo eye="var(--s-primary)" /><span>On primary</span></div>
+            <div className="bb-tile on-secondary"><PuspinMark className="pm-mark big" eye="var(--s-secondary)" /><span>Mark</span></div>
+            <div className="bb-tile on-surface"><PuspinLogo stacked eye="var(--s-surface)" /><span>Stacked</span></div>
+            <div className="bb-tile on-accent"><span className="bb-avatar"><PuspinMark /></span><span>Profile picture</span></div>
+          </div>
+          <div className="bb-colors" aria-hidden="true">
+            {(['bg', 'surface', 'text', 'primary', 'secondary', 'accent'] as const).map(r => (
+              <div key={r}><i style={{ background: `var(--s-${r})` }} /><span>{({ bg: 'Background', surface: 'Surface', text: 'Text', primary: 'Primary', secondary: 'Secondary', accent: 'Accent' })[r]}</span></div>
+            ))}
+          </div>
+          <div className="bb-type">
+            <div><b className="bb-sans">Aa</b><span>Inter Tight · headings and text</span></div>
+            <div><b className="bb-serif">Aa</b><span>Instrument Serif italic · accents</span></div>
+          </div>
+          <div className="bb-cards">
+            <div className="bb-card front"><PuspinMark className="pm-mark big" eye="var(--s-primary)" /></div>
+            <div className="bb-card back"><PuspinLogo /><span>Brand, web &amp; UI design</span><span>@puspincreatives</span></div>
+          </div>
+        </div>
+      </div>
 
       {/* Online shop */}
       <div className="layout" data-for="shop">
@@ -132,11 +160,11 @@ export function PreviewLayouts() {
           <div className="post-art"><i className="ring" /><i className="sun" /></div>
           <p className="post-kicker">Commissions open · January 2027</p>
           <h2>Now booking <em className="site-serif">brand and UI</em> projects.</h2>
-          <div className="post-foot"><span className="site-tag accent">2 spots</span><span>@goddessyui</span></div>
+          <div className="post-foot"><span className="site-tag accent">2 spots</span><span>@puspincreatives</span></div>
         </div>
       </div>
 
-      {/* Packaging: a boxed print set from the goddessyui shop */}
+      {/* Packaging: a boxed print set from the Puspin Creatives shop */}
       <div className="layout" data-for="packaging">
         <div className="pack-stage">
           <div className="pack-box">
@@ -164,7 +192,7 @@ export function PreviewLayouts() {
         <div className="poster-stage">
           <div className="poster">
             <div className="poster-art" aria-hidden="true"><i className="pa-1" /><i className="pa-2" /><i className="pa-3" /></div>
-            <div className="poster-top"><span>goddessyui</span><span>Talk · 2027</span></div>
+            <div className="poster-top"><span>Puspin Creatives</span><span>Talk · 2027</span></div>
             <h2>Color is a <em className="site-serif">system</em>.</h2>
             <div className="poster-info">
               <p><b>Sat, January 23</b>4:00 PM</p>

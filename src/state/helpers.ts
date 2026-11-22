@@ -7,7 +7,8 @@ import type { Roles } from '../lib/theory'
 import { rolesFor } from '../lib/roles'
 import { contrastChecks, checkFails, type ContrastCheck } from '../lib/contrast'
 export { contrastChecks, checkFails, roleCheck, roleGrade, type ContrastCheck, type RoleCheck } from '../lib/contrast'
-import { useStore, type PreviewState, type RoleKey } from './store'
+import { useStore, type MockupSettings, type PreviewState, type RoleKey } from './store'
+import { cleanMockup } from './backup'
 
 /** Copies text and shows a toast. Resolves true only if the clipboard accepted it. */
 export async function copy(text: string, hex?: Hex): Promise<boolean> {
@@ -26,7 +27,29 @@ export const slug = (s: string, fallback = 'palette') =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
 
 // ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
-export const paletteHash = (colors: Hex[]) => 'preview/' + colors.map(c => c.slice(1)).join('-')
+/** A Mockups link: the colors, then any settings that differ from the defaults, e.g.
+    preview/2F6FB0-CC7A22?theme=dark&neutrals=warm&layout=branding&bg=F0EEE9 */
+export function paletteHash(colors: Hex[], mockup?: MockupSettings): string {
+  const base = 'preview/' + colors.map(c => c.slice(1)).join('-')
+  if (!mockup) return base
+  const q: string[] = []
+  if (mockup.theme !== 'light') q.push('theme=' + mockup.theme)
+  if (mockup.neutrals !== 'tinted') q.push('neutrals=' + mockup.neutrals)
+  if (mockup.layout !== 'website') q.push('layout=' + mockup.layout)
+  for (const [role, hex] of Object.entries(mockup.overrides)) if (hex) q.push(role + '=' + hex.slice(1))
+  return q.length ? base + '?' + q.join('&') : base
+}
+/** The settings part of a Mockups link, checked like a backup file. */
+export function parseMockupQuery(hash: string): MockupSettings | undefined {
+  const i = hash.indexOf('?')
+  if (!hash.startsWith('preview/') || i < 0) return undefined
+  const q = new URLSearchParams(hash.slice(i + 1))
+  const overrides: Record<string, string> = {}
+  for (const role of ['bg', 'surface', 'text', 'muted', 'primary', 'secondary', 'accent']) { const v = q.get(role); if (v) overrides[role] = '#' + v }
+  return cleanMockup({ theme: q.get('theme') ?? 'light', neutrals: q.get('neutrals') ?? 'tinted', layout: q.get('layout') ?? 'website', overrides }) ?? undefined
+}
+/** The Mockups settings of a preview state. */
+export const mockupOf = (p: PreviewState): MockupSettings => ({ theme: p.theme, neutrals: p.neutrals, layout: p.layout, overrides: { ...p.overrides } })
 /** Keyboard shortcuts for "screenshot, then paste it into the Image tab", by platform
     (navigator.platform). On a Mac, ⌘⌃⇧4 copies the screenshot to the clipboard; ⌘⇧4 would
     save a file instead. Elsewhere the screenshot key varies, so only the paste key is named. */
@@ -51,17 +74,17 @@ export function readHash(raw: string): string {
   try { return decodeURIComponent(raw) } catch { return '' }
 }
 export function parsePaletteHash(hash: string): Hex[] | null {
-  const m = /^preview\/([0-9a-f-]+)$/i.exec(hash)
+  const m = /^preview\/([0-9a-f-]+)(?:\?.*)?$/i.exec(hash)
   if (!m) return null
   // Repeats are dropped as openPreview drops them; a single color is fine, since openPreview
   // adds its complement, the same palette a one-color Preview shows and links to.
   const cols = [...new Set(m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h))].slice(0, 6)
   return cols.length ? cols : null
 }
-export const shareLink = (colors: Hex[]) => location.href.split('#')[0] + '#' + paletteHash(colors)
-export function copyShareLink(colors: Hex[]) {
+export const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.href.split('#')[0] + '#' + paletteHash(colors, mockup)
+export function copyShareLink(colors: Hex[], mockup?: MockupSettings) {
   const { showToast } = useStore.getState()
-  navigator.clipboard.writeText(shareLink(colors)).then(
+  navigator.clipboard.writeText(shareLink(colors, mockup)).then(
     () => showToast(location.protocol === 'file:' ? 'Link copied. It works on this computer now and for anyone once the app is online.' : 'Link copied'),
     () => showToast('Copy blocked by the browser. The link is in the address bar.'))
 }

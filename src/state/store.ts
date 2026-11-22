@@ -16,9 +16,9 @@ export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
 
 export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
 /** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
-export type InfoId = 'privacy' | 'accessibility' | 'licenses'
-export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
-export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
+export type InfoId = 'privacy' | 'accessibility' | 'licenses' | 'alternatives'
+export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses', 'alternatives']
+export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses', alternatives: 'White and black alternatives' }
 /** The header's tab row, which is also every page a #hash can open. The logo leads Home too. */
 export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
@@ -40,12 +40,22 @@ export interface Pal {
 export const newPal = (colors: Hex[], scheme?: string): Pal => ({ colors: [...colors], locked: colors.map(() => false), edited: false, scheme })
 export const clonePal = (p: Pal): Pal => ({ ...p, colors: [...p.colors], locked: [...p.locked] })
 
+/** What the Mockups tab adds to a palette: theme, neutrals, layout, and manual role picks. */
+export interface MockupSettings {
+  theme: 'light' | 'dark'
+  neutrals: NeutralsId
+  layout: LayoutId
+  overrides: Partial<Record<RoleKey, Hex>>
+}
+
 export interface SavedPalette {
   id: number
   name: string
   tags: string[]
   colors: Hex[]
   at: string
+  /** Saved from Mockups: the settings to restore when it opens there again. */
+  mockup?: MockupSettings
 }
 
 export interface PreviewState {
@@ -98,13 +108,13 @@ interface State {
   showToast: (msg: string, hex?: Hex, action?: ToastAction) => void
   pushUndo: (label: string, restore: () => void, valid?: () => boolean) => void
   undo: () => void
-  savePalette: (colors: Hex[], name: string) => void
+  savePalette: (colors: Hex[], name: string, mockup?: MockupSettings) => void
   updateSaved: (id: number, patch: Partial<SavedPalette>) => void
   /** Merge palettes from a backup file; skips ones already saved. Returns how many were added,
       and how many new ones were left out because Saved reached MAX_PALETTES. */
   importSaved: (items: SavedPalette[]) => { added: number; skipped: number }
   deleteSaved: (id: number) => void
-  openPreview: (colors: Hex[]) => void
+  openPreview: (colors: Hex[], mockup?: MockupSettings) => void
   /** Offer a palette to the Preview tab: it shows these colors the next time it opens. */
   offerPreview: (colors: Hex[]) => void
 }
@@ -206,7 +216,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   anchor: true,
   moodPals: null,
   moodGen: 0,
-  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
+    // Passes every contrast check on the light theme, so the first thing a visitor sees isn't a failure.
+  preview: { colors: ['#2F6FB0', '#CC7A22', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
   gen: { brand: null, feel: 'any', seed: 0 },
   saved: [],
@@ -243,11 +254,19 @@ export const useStore = create<State>()(persist((set, get) => ({
     step.restore()
     get().showToast('Undid ' + step.label)
   },
-  savePalette: (colors, name) => {
+  savePalette: (colors, name, mockup) => {
     if (!colors.length) { get().showToast('There are no colors to save'); return }
     const key = colors.join(',')
-    if (get().saved.some(s => s.colors.join(',') === key)) { get().showToast('Already saved'); return }
-    set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString() }, ...s.saved] }))
+    const existing = get().saved.find(s => s.colors.join(',') === key)
+    if (existing) {
+      // The same colors saved again from Mockups keep the newer settings.
+      if (mockup && JSON.stringify(mockup) !== JSON.stringify(existing.mockup)) {
+        get().updateSaved(existing.id, { mockup })
+        get().showToast('Updated the saved palette with these Mockups settings', colors[0])
+      } else get().showToast('Already saved')
+      return
+    }
+    set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString(), ...(mockup ? { mockup } : {}) }, ...s.saved] }))
     get().showToast('Saved to Saved palettes', colors[0])
   },
   updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
@@ -272,11 +291,11 @@ export const useStore = create<State>()(persist((set, get) => ({
     }))
     get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
   },
-  openPreview: colors => {
+  openPreview: (colors, mockup) => {
     const unique = previewColors(colors)
     if (!unique.length) { get().showToast('There are no colors to preview'); return }
-    // These colors win over any palette waiting for the Preview tab.
-    set(s => ({ tab: 'preview', previewNext: null, preview: { ...s.preview, colors: unique, overrides: {} } }))
+    // These colors win over any palette waiting for the Preview tab. Saved settings come back with them.
+    set(s => ({ tab: 'preview', previewNext: null, preview: { ...s.preview, colors: unique, overrides: {}, ...(mockup ? { ...mockup, overrides: { ...mockup.overrides } } : {}) } }))
   },
   offerPreview: colors => {
     const unique = previewColors(colors)

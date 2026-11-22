@@ -6,7 +6,7 @@ import { Term } from './Term'
 import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
-import { useStore, clonePal, undoAction, type Pal } from '../state/store'
+import { useStore, clonePal, undoAction, type Pal, type MockupSettings } from '../state/store'
 import { copy } from '../state/helpers'
 import { CopyIcon, EditIcon, LockIcon, UnlockIcon } from './icons'
 import { ColorInput } from './ColorInput'
@@ -99,6 +99,8 @@ export function PadBars({ colors }: { colors: Hex[] }) {
 
 export interface PaletteCardProps {
   title: ReactNode
+  /** Mockups settings to restore when Preview opens this palette (saved palettes). */
+  mockup?: MockupSettings
   /** Plain-text name used for saving, exporting and undo labels. */
   name: string
   blurb?: ReactNode
@@ -123,7 +125,7 @@ export interface PaletteCardProps {
   allowChroma?: number
 }
 
-export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, moreItems, onActivate, allowChroma, undoKey }: PaletteCardProps) {
+export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, moreItems, onActivate, allowChroma, undoKey, mockup }: PaletteCardProps) {
   const { pushUndo, showToast, savePalette, openPreview, offerPreview, set } = useStore.getState()
   const ch = Theory.paletteScore(pal.colors, { allowChroma })
   const nLocked = pal.locked.filter(Boolean).length
@@ -176,7 +178,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
           </span>
           <div className="actions">
             <button className="btn tiny ghost" onClick={() => savePalette(pal.colors, name)}>Save</button>
-            <button className="btn tiny ghost" onClick={() => openPreview(pal.colors)}>Preview</button>
+            <button className="btn tiny ghost" onClick={() => openPreview(pal.colors, mockup)}>Preview</button>
             {lockable && (
               <button className="btn tiny ghost" onClick={nLocked === pal.colors.length ? () => showToast('All colors are locked. Unlock one to reroll it.') : reroll}
                 title={nLocked ? `Keeps the ${nLocked} locked color${nLocked > 1 ? 's' : ''}` : 'Lock colors you like first to keep them'}>

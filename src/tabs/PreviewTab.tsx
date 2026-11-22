@@ -3,7 +3,7 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
-import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, typedHex } from '../state/helpers'
+import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, mockupOf, typedHex } from '../state/helpers'
 import { generateSite, brandNote } from '../lib/sitegen'
 import { MOODS, type MoodId } from '../lib/moods'
 import { ColorInput } from '../components/ColorInput'
@@ -178,6 +178,7 @@ export function PreviewTab() {
           }}>
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
+          <a className="link sf-use-base" href="#alternatives">Samples</a>
         </div>
         <div className="field inline">
           <Term id="cvd">Color vision</Term>
@@ -186,7 +187,7 @@ export function PreviewTab() {
           </select>
         </div>
         <div className="pv-actions">
-          <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview')}>Save palette</button>
+          <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview', mockupOf(p))}>Save palette</button>
           <MoreMenu items={[
             { label: 'Tints & shades', id: 'pvScales', onSelect: () => {
               const brand = ([['primary', roles.primary], ['secondary', roles.secondary], ['accent', roles.accent]] as const)
@@ -194,7 +195,7 @@ export function PreviewTab() {
               set({ scalesDialog: { colors: brand.map(b => b[1]), names: brand.map(b => b[0]) } })
             } },
             { label: 'Brand sheet', id: 'pvSheet', onSelect: () => set({ sheetOpen: true }) },
-            { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors) },
+            { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors, mockupOf(p)) },
           ]} />
         </div>
       </div>

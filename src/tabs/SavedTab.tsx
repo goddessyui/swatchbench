@@ -47,6 +47,7 @@ function SavedCard({ s }: { s: SavedPalette }) {
       }}
       // An edit can't be undone once its palette is deleted (it can again if the delete is undone).
       undoKey={() => useStore.getState().saved.some(o => o.id === s.id)}
+      mockup={s.mockup}
       actions={<button className="btn tiny ghost" onClick={() => deleteSaved(s.id)}>Delete</button>} />
   )
 }

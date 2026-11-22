@@ -55,7 +55,7 @@ export function HomeTab() {
           <h2 className="label" id="recentTitle">Your recent palettes</h2>
           <div className="recent-list">
             {recent.map(p => (
-              <button type="button" key={p.id} className="recent" onClick={() => openPreview(p.colors)} aria-label={`Open ${p.name} in Mockups`}>
+              <button type="button" key={p.id} className="recent" onClick={() => openPreview(p.colors, p.mockup)} aria-label={`Open ${p.name} in Mockups`}>
                 <span className="recent-strip" aria-hidden="true">{p.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
                 <span className="recent-name">{p.name}</span>
               </button>

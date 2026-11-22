@@ -205,7 +205,7 @@ test('the Preview tab shows the palette last worked on, once', async ({ page, er
   await expect.poll(() => previewHexes(page)).toEqual(scheme)
   // Replacing Preview's palette can be undone.
   await undo(page)
-  await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#E59A3A', '#7FA7D6'])
+  await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#CC7A22', '#7FA7D6'])
   // Preview's own edits stay when nothing new was picked elsewhere.
   await page.getByRole('button', { name: 'Add a color' }).click()
   await tab(page, 'Color wheel')
@@ -240,6 +240,56 @@ test('clicking a palette card picks it for Preview', async ({ page, errors }) =>
   await tab(page, 'Color wheel')
   await tab(page, 'Mockups')
   await expect.poll(() => previewHexes(page)).toEqual(edited)
+  void errors
+})
+
+test('the default Mockups palette passes every contrast check', async ({ page, errors }) => {
+  await page.goto('/#preview')
+  await expect(page.locator('#contrastTable')).toBeVisible()
+  await expect(page.locator('#fixAll')).toHaveCount(0)
+  void errors
+})
+
+test('Save and links keep the Mockups settings', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-CC7A22-7FA7D6')
+  await page.locator('[data-theme="dark"]').click()
+  await page.locator('#pvNeutrals').selectOption('warm')
+  await page.locator('button[data-layout="branding"]').click()
+  // The address bar carries the settings, so it can be shared as is.
+  await expect(page).toHaveURL(/#preview\/2F6FB0-CC7A22-7FA7D6\?theme=dark&neutrals=warm&layout=branding/)
+  await page.locator('#pvSave').click()
+  // A fresh visit to a plain link, then the saved palette brings the settings back.
+  await page.goto('/#preview/111111-EEEEEE')
+  await tab(page, 'Saved')
+  await page.locator('#savedCards .card').first().getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect(page.locator('[data-theme="dark"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#pvNeutrals')).toHaveValue('warm')
+  await expect(page.locator('button[data-layout="branding"]')).toHaveAttribute('aria-pressed', 'true')
+  // A link with settings opens with them.
+  await page.goto('/#preview/2F6FB0-CC7A22?layout=poster&bg=F0EEE9')
+  await expect(page.locator('button[data-layout="poster"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.role[data-role="bg"] .role-pill')).toHaveAttribute('data-hex', '#F0EEE9')
+  void errors
+})
+
+test('exports include dark-mode tokens', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
+  const code = page.getByLabel('Exported code')
+  await expect(code).toHaveValue(/@media \(prefers-color-scheme: dark\)/)
+  await expect(code).toHaveValue(/\.dark \{/)
+  void errors
+})
+
+test('the white and black alternatives page shows samples and tries one in Mockups', async ({ page, errors }) => {
+  await page.goto('/#alternatives')
+  await expect(page.getByRole('heading', { level: 1, name: 'White and black alternatives' })).toBeVisible()
+  await expect(page.locator('.alt')).toHaveCount(17)
+  await page.locator('.alt').filter({ hasText: 'Cloud Dancer' }).getByRole('button', { name: 'Try in Mockups' }).click()
+  await expect(page.locator('.role[data-role="bg"] .role-pill')).toHaveAttribute('data-hex', '#F0EEE9')
+  await undo(page)
+  await expect(page.locator('.role[data-role="bg"] .role-pill')).not.toHaveAttribute('data-hex', '#F0EEE9')
   void errors
 })
 
@@ -741,7 +791,7 @@ test('the Preview More menu opens beside its button at 360px @phone', async ({ p
 test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
   for (const width of [320, page.viewportSize()!.width, 640]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
+    for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'alternatives']) {
       await page.goto('/#' + t)
       await page.waitForTimeout(150)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -852,7 +902,7 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
   // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
-  for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses']) {
+  for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses', 'alternatives']) {
     test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)
       await page.waitForTimeout(200)

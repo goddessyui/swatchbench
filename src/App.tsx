@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
-import { customGroundVars, GROUND_VARS, isDarkGround, paletteHash, parsePaletteHash, readHash } from './state/helpers'
+import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -22,12 +22,12 @@ const onTabLink = (t: TabId) => () => { if (location.hash.slice(1).split('/')[0]
 function useHashRoute() {
   const tab = useStore(s => s.tab)
   const info = useStore(s => s.info)
-  const colors = useStore(s => s.preview.colors)
+  const preview = useStore(s => s.preview)
   useEffect(() => {
     const route = (fromLink = false) => {
       const hash = readHash(location.hash.slice(1))
       const shared = parsePaletteHash(hash)
-      if (shared) { useStore.getState().openPreview(shared); return }
+      if (shared) { useStore.getState().openPreview(shared, parseMockupQuery(hash)); return }
       const name = hash.split('/')[0]
       if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
       if (TABS.includes(name as TabId)) {
@@ -43,9 +43,10 @@ function useHashRoute() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
-    const hash = info ?? (tab === 'preview' ? paletteHash(colors) : tab)
-    if (location.hash.slice(1) !== hash) history.replaceState(null, '', '#' + hash)
-  }, [tab, info, colors])
+    // The address bar carries the Mockups settings too, so copying it shares exactly this view.
+    const hash = info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab)
+    if (readHash(location.hash.slice(1)) !== hash) history.replaceState(null, '', '#' + hash)
+  }, [tab, info, preview])
 }
 
 /** The viewing ground lives on <html> so the whole interface (and dialogs) follow it. */
@@ -142,6 +143,7 @@ export default function App() {
             <h2 id="footer-learn">Learn</h2>
             <ul>
               <li><a href="#theory" onClick={onTabLink('theory')}>Theory</a></li>
+              <li><a href="#alternatives">White and black alternatives</a></li>
               <li><a href="#privacy">Privacy and terms</a></li>
               <li><a href="#accessibility">Accessibility</a></li>
               <li><a href="#licenses">Credits and licenses</a></li>

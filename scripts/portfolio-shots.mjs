@@ -5,7 +5,7 @@
 //   BASE_URL=http://localhost:4174 node scripts/portfolio-shots.mjs ...   (a local build instead)
 //
 // Files: swatchbench-image.webp, swatchbench-values.webp, swatchbench-preview.webp,
-// swatchbench-export.webp, each 1508 x 1136 (1131 x 852 at 4/3 scale, the size the portfolio expects).
+// swatchbench-export.webp, swatchbench-generator.webp, swatchbench-offwhites.webp, each 1508 x 1136 (1131 x 852 at 4/3 scale, the size the portfolio expects).
 import { chromium } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -67,6 +67,22 @@ await page.locator('#schemeCards .card').first().getByRole('button', { name: 'Mo
 await page.getByRole('menuitem', { name: 'Export' }).click()
 await page.getByRole('dialog').waitFor()
 await settle(); await save('export')
+
+await page.keyboard.press('Escape')
+
+// 5. The website generator: a brand color, Generate, and the role picker open on Text.
+await page.goto(base + '/#preview/2F6FB0-C2711B-7FA7D6')
+await page.getByLabel('Brand color hex').fill('#2F6FB0')
+await page.locator('#pvGenerate').click()
+await page.locator('.toast').waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {})
+await page.locator('.role[data-role="text"] .role-pill').click()
+await scrollTo('.start-from'); await settle(); await save('generator')
+await page.keyboard.press('Escape')
+
+// 6. Off-whites: posters in the picked colors on each white.
+await page.goto(base + '/#whites')
+await page.locator('#tab-whites .alt').first().waitFor()
+await scrollTo('#tab-whites .alt-grid'); await settle(); await save('offwhites')
 
 await browser.close()
 if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1) }

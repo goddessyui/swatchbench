@@ -241,6 +241,34 @@ test('clicking a palette card picks it for Preview', async ({ page, errors }) =>
   void errors
 })
 
+test('the website generator builds around a brand color, steps, undoes, and keeps the brand in dark mode', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.getByLabel('Brand color hex').fill('#2F6FB0')
+  await page.locator('#pvGenerate').click()
+  await expect.poll(() => previewHexes(page).then(h => h[0])).toBe('#2F6FB0')
+  await expect(page.locator('#fixAll')).toHaveCount(0)
+  const first = await previewHexes(page)
+  await page.locator('#pvGenerate').click()
+  await expect.poll(() => previewHexes(page)).not.toEqual(first)
+  await page.locator('body').click({ position: { x: 5, y: 5 } })
+  await undo(page)
+  await expect.poll(() => previewHexes(page)).toEqual(first)
+  await page.locator('[data-theme="dark"]').click()
+  await expect(page.locator('.role[data-role="primary"] .role-pill')).toHaveAttribute('data-hex', '#2F6FB0')
+  void errors
+})
+
+test('a brand color that is too light gets a note, and Use my base color fills the field', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.getByLabel('Brand color hex').fill('#F2C14E')
+  await expect(page.locator('.sf-notes')).toContainText('#F2C14E is hard to read as links')
+  await page.locator('#pvGenerate').click()
+  await expect(page.locator('.role[data-role="primary"] .role-flag')).toHaveText('Fails')
+  await page.getByRole('button', { name: /^Use my base color/ }).click()
+  await expect(page.getByLabel('Brand color hex')).toHaveValue('#2F6FB0')
+  void errors
+})
+
 test('Neutrals swap the background, surface, and text, and can be undone', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   const pill = (role: string) => page.locator(`.role[data-role="${role}"] .role-pill`)
@@ -776,7 +804,7 @@ test('plain-language terms open a definition, close with Esc, and are listed in 
   await expect(page.getByRole('dialog', { name: 'Surface color' })).toContainText('cards, panels, and boxes')
   await page.keyboard.press('Escape')
   await page.goto('/#theory')
-  await expect(page.locator('#glossary dt')).toHaveCount(32)
+  await expect(page.locator('#glossary dt')).toHaveCount(34)
   void errors
 })
 

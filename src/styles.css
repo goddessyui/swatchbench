@@ -489,6 +489,24 @@ select option { background: var(--panel); color: var(--ink); }
 .role-hex { font-size: var(--text-mono); color: var(--ink-3); }
 .role-flag { font-size: var(--text-mono); font-weight: 600; color: var(--ink); text-decoration: underline wavy; text-underline-offset: 3px; }
 
+/* Website generator: the Start from row at the top of Mockups. */
+.start-from { padding-bottom: var(--s-5); margin-bottom: var(--s-5); border-bottom: 1px solid var(--rule); }
+.start-from .label { margin-bottom: var(--s-3); }
+.sf-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-6); }
+.sf-brand { display: flex; align-items: center; gap: var(--s-3); }
+.sf-chip { width: 48px; height: 48px; }
+.sf-chip.empty { background: transparent; box-shadow: none; border: 1.5px dashed var(--rule-strong); display: grid; place-items: center; text-align: center; font-size: var(--text-mono); line-height: 1.1; color: var(--ink-3); }
+.sf-brand-text { display: grid; gap: var(--s-1); font-size: var(--text-ui); }
+.sf-hexrow { display: flex; align-items: center; gap: var(--s-2); }
+.sf-hexrow input { width: 7.5rem; font-size: var(--text-mono); padding: var(--s-1) var(--s-2); border: 1px solid var(--rule-strong); border-radius: var(--chip-r); background: transparent; }
+.sf-hexrow input[aria-invalid="true"] { border-style: dashed; border-color: var(--ink); }
+.sf-use-base { justify-self: start; font-size: var(--text-mono); color: var(--ink-2); }
+.sf-notes { margin: var(--s-3) 0 0; padding-left: var(--s-5); font-size: var(--text-ui); color: var(--ink-2); }
+@media (max-width: 640px) {
+  .sf-row .field.inline { flex: 1 1 100%; }
+  .sf-row .field.inline select { flex: 1; }
+}
+
 /* Role picker panel: a floating layer under its pill (a sheet from the bottom on phones). */
 .rp { position: absolute; z-index: 30; top: calc(100% + var(--s-2)); left: 0; width: 360px; display: grid; gap: var(--s-4); padding: var(--s-4); background: var(--panel); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
 .rp[data-align="right"] { left: auto; right: 0; }

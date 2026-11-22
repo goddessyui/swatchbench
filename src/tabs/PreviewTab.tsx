@@ -3,7 +3,9 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
-import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck } from '../state/helpers'
+import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, typedHex } from '../state/helpers'
+import { generateSite, brandNote } from '../lib/sitegen'
+import { MOODS, type MoodId } from '../lib/moods'
 import { ColorInput } from '../components/ColorInput'
 import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
@@ -27,6 +29,15 @@ export function PreviewTab() {
   const p = useStore(s => s.preview)
   const { set, setPreview, pushUndo, showToast, savePalette } = useStore.getState()
   const roles = currentRoles(p)
+  // The website generator: its inputs, and what the brand color fails on its own.
+  const gen = useStore(s => s.gen)
+  const base = useStore(s => s.base)
+  const { setGen } = useStore.getState()
+  const [brandDraft, setBrandDraft] = useState<string | null>(null)
+  const brandNotes = gen.brand
+    ? contrastChecks(currentRoles({ ...p, overrides: { ...p.overrides, primary: gen.brand } }))
+      .filter(ck => ck.role === 'primary' && checkFails(ck)).map(ck => brandNote(gen.brand!, ck))
+    : []
   // The role picker: which panel is open, and the color being previewed on the mockup (not kept yet).
   const [openRole, setOpenRole] = useState<RoleKey | null>(null)
   const [trial, setTrial] = useState<{ role: RoleKey; hex: Hex } | null>(null)
@@ -68,6 +79,15 @@ export function PreviewTab() {
   const parts: [Hex, number][] = [[roles.bg, 60], [roles.surface, 18], [roles.secondary, 12], [roles.primary, 7], [roles.accent, 3]]
   const prop = Theory.proportions(p.colors)
 
+  const runGenerate = () => {
+    const g = useStore.getState().gen
+    const r = generateSite({ brand: g.brand, feel: g.feel, dark: p.theme === 'dark', neutrals: p.neutrals, seed: g.seed })
+    edit('generated palette', { ...p, colors: r.colors, overrides: g.brand ? { primary: g.brand } : {} })
+    setGen({ seed: g.seed + 1 })
+    showToast(!r.passed ? 'No palette passed every check. This is the closest; the contrast table shows what still fails.'
+      : r.restarted ? "That's every palette for this brand color. Starting over." : 'Generated: ' + r.scheme, r.colors[0], undoAction())
+  }
+
   const runFixAll = () => {
     const next = fixAll(p)
     edit('contrast fixes', next)
@@ -80,6 +100,44 @@ export function PreviewTab() {
       <header className="page-head">
         <h1 className="display">See it on a mockup</h1>
       </header>
+      <section className="start-from" aria-labelledby="startFromTitle">
+        <h2 className="label" id="startFromTitle">Start from</h2>
+        <div className="sf-row">
+          <div className="sf-brand">
+            <span className={'base-chip sf-chip' + (gen.brand ? '' : ' empty')} style={gen.brand ? { background: gen.brand } : undefined}>
+              <ColorInput value={gen.brand ?? base} label="Pick a brand color" onCommit={h => { setGen({ brand: h }); setBrandDraft(null) }} />
+              {!gen.brand && <span aria-hidden="true">None</span>}
+            </span>
+            <div className="sf-brand-text">
+              <Term id="brand">Brand color</Term>
+              <div className="sf-hexrow">
+                <input className="mono" aria-label="Brand color hex" placeholder="#2F6FB0" spellCheck={false} autoComplete="off"
+                  value={brandDraft ?? gen.brand ?? ''}
+                  aria-invalid={brandDraft !== null && brandDraft !== '' && !typedHex(brandDraft, true) ? true : undefined}
+                  onChange={e => { setBrandDraft(e.target.value); const h = typedHex(e.target.value, false); if (h) setGen({ brand: h }) }}
+                  onBlur={() => {
+                    if (brandDraft === null) return
+                    const h = typedHex(brandDraft, true)
+                    if (h) setGen({ brand: h })
+                    if (h || brandDraft === '') setBrandDraft(null)
+                  }} />
+                {gen.brand && <button type="button" className="btn ghost" aria-label="Clear the brand color" onClick={() => { setGen({ brand: null }); setBrandDraft(null) }}>×</button>}
+              </div>
+              {gen.brand !== base && <button type="button" className="link sf-use-base" onClick={() => { setGen({ brand: base }); setBrandDraft(null) }}>Use my base color ({base})</button>}
+            </div>
+          </div>
+          <div className="field inline">
+            <Term id="feel">Feel</Term>
+            <select aria-label="Feel" value={gen.feel} onChange={e => setGen({ feel: e.target.value as MoodId | 'any' })}>
+              <option value="any">Any</option>
+              {MOODS.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </div>
+          <button type="button" className="btn ghost" id="pvGenerate" onClick={runGenerate}>Generate</button>
+        </div>
+        {brandNotes.length > 0 && <ul className="sf-notes">{brandNotes.map(n => <li key={n}>{n}</li>)}</ul>}
+      </section>
+
       <div className="preview-controls">
         <div className="pv-palette">
           {p.colors.map((hex, i) => (
@@ -102,7 +160,12 @@ export function PreviewTab() {
         <div className="seg" role="group" aria-label="Theme">
           {(['light', 'dark'] as const).map(t => (
             <button key={t} data-theme={t} aria-pressed={p.theme === t}
-              onClick={() => { if (p.theme !== t) edit('theme switch', { ...p, theme: t, overrides: {} }) }}>{t === 'light' ? 'Light' : 'Dark'}</button>
+              onClick={() => {
+                if (p.theme === t) return
+                // A brand color from the generator stays the primary.
+                edit('theme switch', { ...p, theme: t, overrides: gen.brand && p.overrides.primary === gen.brand ? { primary: gen.brand } : {} })
+                setGen({ seed: 0 })
+              }}>{t === 'light' ? 'Light' : 'Dark'}</button>
           ))}
         </div>
         <div className="field inline">
@@ -111,6 +174,7 @@ export function PreviewTab() {
           <select id="pvNeutrals" aria-label="Neutrals" value={p.neutrals} onChange={e => {
             const { bg: _b, surface: _s, text: _t, muted: _m, ...overrides } = p.overrides
             edit('neutrals change', { ...p, neutrals: e.target.value as NeutralsId, overrides })
+            setGen({ seed: 0 })
           }}>
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>

@@ -51,7 +51,9 @@ test('the hex field waits for a full code and explains a wrong one', async ({ pa
 
 test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.clock.install()
+  // Paused, so the "still confirmed" check below can't be pushed past by real time on a busy machine.
+  await page.clock.install({ time: new Date('2026-11-22T09:00:00') })
+  await page.clock.pauseAt(new Date('2026-11-22T09:01:00'))
   await page.goto('/#harmony')
   const chip = page.locator('#schemeCards .card').first().locator('.chip').first()
   const label = chip.locator('.chip-hex')
@@ -378,7 +380,11 @@ test('tints & shades and the brand sheet', async ({ page, errors }) => {
 })
 
 test('the brand sheet offers no download until the sheet for the current colors is ready', async ({ page, errors }) => {
-  await page.clock.install()
+  // The sheet redraws 250ms after its colors change. A plain install() keeps fake time running,
+  // so on a busy machine the redraw could finish before the check below: pause the clock before
+  // the page loads, and time moves only when the test calls runFor.
+  await page.clock.install({ time: new Date('2026-11-22T09:00:00') })
+  await page.clock.pauseAt(new Date('2026-11-22T09:01:00'))
   await page.goto('/#preview/F2C14E-F5E6A8-A8D5E2')
   const openSheet = async () => {
     await page.getByRole('button', { name: 'More' }).click()

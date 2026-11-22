@@ -6,6 +6,8 @@ import type { Hex } from '../lib/color'
 import type { MoodId } from '../lib/moods'
 import { useStore, newPal, clonePal, undoAction, type Pal } from '../state/store'
 import { PaletteCard } from '../components/PaletteCard'
+import { Term } from '../components/Term'
+import { SCHEME_TERM } from '../lib/glossary'
 
 const generatePals = (mood: MoodId, seed: number, anchor: Hex | null): Pal[] =>
   Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(r.colors, r.scheme))
@@ -111,7 +113,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
       </div>
       <div className="cards three" id="moodCards">
         {(moodPals ?? []).map((pal, i) => (
-          <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={`Structure: ${schemeName(pal.scheme)}.`}
+          <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={<>Structure: {pal.scheme && SCHEME_TERM[pal.scheme] ? <Term id={SCHEME_TERM[pal.scheme]}>{schemeName(pal.scheme)}</Term> : schemeName(pal.scheme)}.</>}
             pal={pal} showPad onChange={p => updatePal(i, p)} undoKey={moodGenNow}
             onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
             moreItems={[{ label: 'Use first color as base', onSelect: () => set({ base: pal.colors[0], tab: 'harmony' }) }]} />

@@ -14,7 +14,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 **For brands and websites**
 - **Harmony:** eight classic schemes on the painter's wheel (RYB), a perceptual wheel (OKLCH) or the screen wheel (HSL). Every scheme gets a light and a dark color so it's usable for text.
 - **Mood:** 16 moods, each with the research behind it. Lock the colors you like and reroll the rest.
-- **Preview:** see a palette on a website, shop, portfolio, phone app or social post. Every text/background pair is checked against WCAG contrast, and **Fix** nudges a color's lightness just enough to pass.
+- **Mockups:** see a palette on a website (a pretend designer portfolio with four pages), shop, phone app, social post, packaging, or poster, with tinted, warm, neutral, cool, or pure white and black neutrals. Every text/background pair is checked against WCAG contrast, and **Fix** nudges a color's lightness just enough to pass.
 - **Tints & shades:** 50–950 scales for any color, as CSS or Tailwind.
 - **Brand sheet:** a one-page color guide as a PNG or PDF.
 

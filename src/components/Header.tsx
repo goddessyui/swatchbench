@@ -72,7 +72,7 @@ export function Header() {
 
   return (
     <header className="bar" ref={barRef}>
-      <button className="brand" onClick={() => set({ tab: 'harmony' })} aria-label="Swatchbench, go to Harmony">
+      <button className="brand" onClick={() => set({ tab: 'home' })} aria-label="Swatchbench, go to Home">
         <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
         <span className="brand-name">Swatchbench</span>
       </button>

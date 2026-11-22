@@ -32,3 +32,8 @@ src/generated/
 
 # Local tool output (brainstorming sessions)
 .superpowers/
+
+# Environment files (none are used today; keep any future ones out of git)
+.env
+.env.*
+!.env.example

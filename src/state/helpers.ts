@@ -4,6 +4,7 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import type { Roles } from '../lib/theory'
+import { applyNeutrals } from '../lib/neutrals'
 import { useStore, type PreviewState, type RoleKey } from './store'
 
 /** Copies text and shows a toast. Resolves true only if the clipboard accepted it. */
@@ -138,7 +139,8 @@ export function currentRoles(p: PreviewState): Roles {
   // Mood and image palettes often contain their own very light/dark anchors; keep those
   // out of the chromatic roles so the brand colors lead.
   const chromatic = p.colors.filter(c => { const { L, C } = Color.hexToOklch(c); return C > 0.03 && L > 0.2 && L < 0.94 })
-  const roles = Theory.uiPalette(chromatic.length ? chromatic : p.colors, { dark: p.theme === 'dark' })
+  const dark = p.theme === 'dark'
+  const roles = applyNeutrals(Theory.uiPalette(chromatic.length ? chromatic : p.colors, { dark }), p.neutrals, dark)
   return { ...roles, ...p.overrides }
 }
 
@@ -199,3 +201,20 @@ export function fixAll(p: PreviewState): PreviewState {
   }
   return next
 }
+
+// ---------- Role picker checks ----------
+export interface RoleCheck { ratio: number; need: number; against: string }
+/** How a candidate color for one role reads against its partner, and the WCAG 2 level it needs. */
+export function roleCheck(role: RoleKey, hex: Hex, roles: Roles): RoleCheck {
+  switch (role) {
+    case 'bg': return { ratio: Color.contrast(roles.text, hex), need: 4.5, against: 'your text, for body text' }
+    case 'surface': return { ratio: Color.contrast(roles.text, hex), need: 4.5, against: 'your text, on cards' }
+    case 'text': return { ratio: Color.contrast(hex, roles.bg), need: 4.5, against: 'your background, for body text' }
+    case 'muted': return { ratio: Color.contrast(hex, roles.bg), need: 4.5, against: 'your background, for secondary text' }
+    case 'primary': return { ratio: Color.contrast(hex, roles.bg), need: 4.5, against: 'your background, for links' }
+    case 'secondary': return { ratio: Color.contrast(hex, roles.bg), need: 3, against: 'your background, for outline borders' }
+    case 'accent': return { ratio: Color.contrast(hex, Theory.onColor(hex, roles)), need: 4.5, against: 'its label text, for tags' }
+  }
+}
+/** "AAA", "AA", "AA large" (3:1 checks), or "Fails". */
+export const roleGrade = ({ ratio, need }: RoleCheck) => (ratio >= 7 ? 'AAA' : ratio >= need ? (need === 3 ? 'AA large' : 'AA') : 'Fails')

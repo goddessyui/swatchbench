@@ -5,6 +5,7 @@ import { Header } from './components/Header'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
+import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
 import { ImageTab } from './tabs/ImageTab'
@@ -114,7 +115,7 @@ export default function App() {
       <Header />
       <main id="main" tabIndex={-1}>
         {(Object.entries({
-          harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
+          home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
           preview: <PreviewTab />, saved: <SavedTab />, theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>

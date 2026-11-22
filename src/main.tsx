@@ -7,6 +7,11 @@ import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource-variable/ibm-plex-sans'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
+// The mockups use the type of the author's IT portfolio: Inter Tight, Instrument Serif
+// italic accents, Geist Mono labels, and Gochi Hand for one handwritten touch.
+import '@fontsource-variable/inter-tight'
+import '@fontsource-variable/geist-mono'
+import '@fontsource/gochi-hand/latin-400.css'
 import './styles.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'

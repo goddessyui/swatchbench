@@ -50,6 +50,7 @@
   --header-h: 65px;                   /* replaced at runtime with the header's real height (Header.tsx) */
 
   /* Type: five sizes; weights 400 (text), 500 (titles, buttons, current tab), 600 (scheme names, headings). */
+  --text-hero: clamp(2.5rem, 1.6rem + 3.4vw, 4rem); /* the Home hero headline only */
   --text-title: clamp(1.875rem, 1.25rem + 1.8vw, 2.5rem); /* 30–40px: the page title, one per page */
   --text-heading: 1.25rem;            /* 20px: Theory entries, dialog titles, info-page subheads */
   --text-body: 1rem;                  /* 16px: reading text, scheme names, the brand */
@@ -191,6 +192,23 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .mini-chip { width: 18px; height: 18px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
 
 /* ========== Header ========== */
+/* Header search (Search.tsx): a button that opens a field with grouped results. */
+.search { position: relative; align-self: center; }
+.search-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 32px; padding: var(--s-1) var(--s-3); background: transparent; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-2); font-size: var(--text-ui); cursor: pointer; }
+.search-btn:hover, .search-btn[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); }
+.search-btn svg { width: 16px; height: 16px; }
+.search-pop { position: absolute; z-index: 60; right: 0; top: calc(100% + var(--s-2)); width: min(420px, 92vw); padding: var(--s-2); background: var(--panel); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
+.search-input { width: 100%; padding: var(--s-2) var(--s-3); font-size: var(--text-body); border: 1px solid var(--rule-strong); border-radius: var(--chip-r); background: var(--ground); color: var(--ink); }
+.search-empty { margin: var(--s-3) var(--s-2) var(--s-1); font-size: var(--text-ui); color: var(--ink-3); }
+.search-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; max-height: min(60vh, 440px); overflow-y: auto; }
+.search-group { display: block; padding: var(--s-2) var(--s-2) var(--s-1); font-size: var(--text-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.search-opt { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-2); border-radius: var(--chip-r); cursor: pointer; }
+.search-opt[aria-selected="true"] { background: var(--panel-2); }
+.search-opt i { width: 24px; height: 24px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); }
+.search-opt i.none { box-shadow: none; }
+.search-opt b { display: block; font-weight: 500; font-size: var(--text-ui); }
+.search-opt small { display: block; font-size: var(--text-mono); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) { .search-btn-label { display: none; } .search-btn { padding: var(--s-1) var(--s-2); } }
 .skip-link { position: absolute; left: var(--s-4); top: -100px; z-index: 100; background: var(--ink); color: var(--ground); padding: var(--s-3) var(--s-4); border-radius: var(--r); font-weight: 600; text-decoration: none; }
 .skip-link:focus { top: var(--s-3); }
 .bar {
@@ -787,7 +805,31 @@ select option { background: var(--panel); color: var(--ink); }
 /* ========== Home ==========
    Three start cards (color, feeling, picture) as the page's actions, a quiet row of the other
    sections, and up to three recent saved palettes. */
-.home-head .lede { font-size: var(--text-body); }
+/* Hero: words on the left, a live palette and a small website using it on the right. */
+.hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--s-7); align-items: center; padding: var(--s-6) 0 var(--s-8); margin-bottom: var(--s-6); border-bottom: 1px solid var(--rule); }
+.hero-eyebrow { margin: 0 0 var(--s-3); font-family: var(--mono); font-size: var(--text-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.hero-title { margin: 0; font-size: var(--text-hero); font-weight: 600; line-height: 1.02; letter-spacing: -.035em; max-width: 13ch; }
+.hero-lede { margin: var(--s-4) 0 0; font-size: var(--text-heading); line-height: 1.45; color: var(--ink-2); max-width: 34ch; }
+.hero-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: var(--s-6); }
+.hero-ctas .btn:not(.ghost) { padding: var(--s-3) var(--s-5); font-size: var(--text-body); }
+.hero-proof { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-6) 0 0; padding: 0; font-size: var(--text-ui); color: var(--ink-3); }
+.hero-proof b { color: var(--ink); font-weight: 600; }
+.home-art { position: relative; padding-bottom: var(--s-8); }
+.hero-strip { display: flex; height: 240px; border-radius: var(--r); overflow: hidden; box-shadow: var(--swatch-edge); }
+.hero-strip i { flex: 1; display: flex; align-items: flex-start; padding: var(--s-3); }
+.hero-strip span { font-family: var(--mono); font-size: var(--text-mono); }
+.hero-site { position: absolute; left: -12%; bottom: 0; width: 72%; display: grid; gap: var(--s-1); padding: var(--s-4) var(--s-5) var(--s-5); border-radius: var(--r); box-shadow: var(--shadow); font-size: var(--text-ui); }
+.hero-site-nav { font-weight: 600; font-size: var(--text-mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: var(--s-2); }
+.hero-site b { font-size: var(--text-heading); line-height: 1.15; letter-spacing: -.01em; }
+.hero-site-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-3); }
+.hero-site-row i { font-style: normal; font-weight: 600; font-size: var(--text-mono); padding: var(--s-2) var(--s-3); border-radius: var(--chip-r); }
+.hero-site-row em { font-style: normal; font-size: var(--text-mono); }
+.home-start-title { margin-bottom: var(--s-4); }
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-top: var(--s-2); }
+  .hero-site { left: var(--s-4); width: calc(100% - var(--s-8)); }
+  .hero-strip { height: 180px; }
+}
 .start-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
 .start-card {
   display: grid; align-content: start; gap: var(--s-2); text-align: left; cursor: pointer;

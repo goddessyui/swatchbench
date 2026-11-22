@@ -60,8 +60,8 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
         <h2 className="display small" id="glossaryTitle">Glossary</h2>
         <p className="lede">The words this app uses, in plain language.</p>
         <dl>
-          {Object.values(GLOSSARY).sort((a, b) => a.term.localeCompare(b.term)).map(g => (
-            <div key={g.term}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+          {Object.entries(GLOSSARY).sort(([, a], [, b]) => a.term.localeCompare(b.term)).map(([id, g]) => (
+            <div key={id} id={'glossary-' + id}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
           ))}
         </dl>
       </section>

@@ -75,14 +75,14 @@ test('a copied swatch says so on the swatch itself', async ({ page, context, err
 
 test('Home: the site opens on it, the logo returns to it, and its cards start each tool', async ({ page, errors }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Find colors that work together.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Pick colors with reasons, not guesses.' })).toBeVisible()
   await expect(page).toHaveURL(/#home$/)
   await expect(page).toHaveTitle(/^Home · Swatchbench/)
   // Home is the first tab.
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Home')
   await expect(page.getByRole('tab').first()).toHaveText('Home')
   for (const [card, panel] of [['Start from a color', 'Color wheel'], ['Start from a feeling', 'Mood'], ['Start from a picture', 'Image']]) {
-    await page.getByRole('button', { name: card }).click()
+    await page.locator('.start-card').filter({ hasText: card }).click()
     await expect(page.getByRole('tabpanel', { name: panel })).toBeVisible()
     await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
     await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
@@ -98,6 +98,38 @@ test('Home: the site opens on it, the logo returns to it, and its cards start ea
   await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
   await page.getByRole('button', { name: 'Open From preview in Mockups' }).click()
   await expect(page.getByRole('tabpanel', { name: 'Mockups' })).toBeVisible()
+  void errors
+})
+
+test('search finds colors, tools, and theory, by keyboard', async ({ page, errors }) => {
+  await page.goto('/#home')
+  const box = page.getByRole('combobox', { name: 'Search colors, tools, and theory' })
+  // Ctrl+K opens it; a color word sets the base color.
+  await page.keyboard.press('Control+k')
+  await box.fill('teal')
+  await expect(page.getByRole('option', { name: /Start from teal/ })).toBeVisible()
+  await box.press('Enter')
+  await expect(page.getByRole('tabpanel', { name: 'Color wheel' })).toBeVisible()
+  await expect(page.getByLabel('Hex', { exact: true })).toHaveValue('#007674')
+  // A hex code works too.
+  await page.getByRole('button', { name: 'Search (Ctrl+K)' }).click()
+  await box.fill('#c2272d')
+  await box.press('Enter')
+  await expect(page.getByLabel('Hex', { exact: true })).toHaveValue('#C2272D')
+  // Tools open the right place.
+  await page.keyboard.press('Control+k')
+  await box.fill('poster')
+  await box.press('Enter')
+  await expect(page.locator('button[data-layout="poster"]')).toHaveAttribute('aria-pressed', 'true')
+  // Theory entries scroll into view; Esc closes and returns focus.
+  await page.keyboard.press('Control+k')
+  await box.fill('itten')
+  await page.getByRole('option', { name: /seven contrasts/i }).click()
+  await expect(page.locator('#entry-itten')).toBeInViewport()
+  await page.keyboard.press('Control+k')
+  await box.press('Escape')
+  await expect(box).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Search (Ctrl+K)' })).toBeFocused()
   void errors
 })
 

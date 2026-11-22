@@ -115,7 +115,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
-      <Header />
+      <Header onShowEntry={showEntry} />
       <main id="main" tabIndex={-1}>
         {(Object.entries({
           home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,

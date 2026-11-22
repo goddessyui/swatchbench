@@ -243,25 +243,63 @@ test('clicking a palette card picks it for Preview', async ({ page, errors }) =>
 
 test('Neutrals swap the background, surface, and text, and can be undone', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
-  const bg = page.getByLabel('Background color', { exact: true }), text = page.getByLabel('Text color', { exact: true })
-  const tintedBg = await bg.inputValue()
+  const pill = (role: string) => page.locator(`.role[data-role="${role}"] .role-pill`)
+  const tintedBg = await pill('bg').getAttribute('data-hex')
   await page.locator('#pvNeutrals').selectOption('warm')
-  await expect(bg).toHaveValue('#F0EEE9')
-  await expect(text).toHaveValue('#292524')
-  // Role menus say what each color looks like, plus the name of a preset neutral.
-  await expect(bg.locator('option[value="#F0EEE9"]')).toHaveText('#F0EEE9 · Cloud Dancer, pale gray')
-  await expect(page.getByLabel('Primary color').locator('option[value="#2F6FB0"]')).toHaveText('#2F6FB0 · blue')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#F0EEE9')
+  await expect(pill('text')).toHaveAttribute('data-hex', '#292524')
   await expect(page.getByLabel('Color vision')).toHaveValue('none')
   // The dark theme uses the dark set of the same neutrals.
   await page.locator('[data-theme="dark"]').click()
-  await expect(bg).toHaveValue('#0C0A09')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#0C0A09')
   await page.locator('[data-theme="light"]').click()
   await page.locator('#pvNeutrals').selectOption('pure')
-  await expect(bg).toHaveValue('#FFFFFF')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#FFFFFF')
   await undo(page)
-  await expect(bg).toHaveValue('#F0EEE9')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#F0EEE9')
   await page.locator('#pvNeutrals').selectOption('tinted')
-  await expect(bg).toHaveValue(tintedBg)
+  await expect(pill('bg')).toHaveAttribute('data-hex', tintedBg!)
+  void errors
+})
+
+test('the role picker previews, keeps, cancels, takes any hex, and goes back to auto', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  const pill = page.locator('.role[data-role="text"] .role-pill')
+  const site = page.locator('#site')
+  const siteText = () => site.evaluate(el => getComputedStyle(el).getPropertyValue('--s-text').trim().toUpperCase())
+  const auto = await pill.getAttribute('data-hex')
+  await pill.click()
+  const panel = page.getByRole('dialog', { name: 'Text color' })
+  await expect(panel).toBeVisible()
+  // Each swatch names its color and says how it reads against the partner color.
+  await expect(panel.getByRole('radio', { name: /^#000000, Black\. AAA, [\d.]+ to 1 against your background, for body text$/ })).toBeVisible()
+  await expect(panel.getByText("Auto is your primary's hue at a set lightness.", { exact: false })).toBeVisible()
+  // The grades are explained in plain words, with their source.
+  await panel.getByText('What do AAA, AA, and Fails mean?').click()
+  await expect(panel.getByText('Readable for most people. The usual minimum for websites.')).toBeVisible()
+  await expect(panel.getByText(/come from WCAG 2\.2/)).toBeVisible()
+  // Hover previews on the mockup without keeping it; Esc cancels.
+  await panel.getByRole('radio', { name: /^#000000,/ }).hover()
+  await expect.poll(siteText).toBe('#000000')
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect.poll(siteText).toBe(auto)
+  await expect(pill).toBeFocused()
+  // A click keeps it, as one undo step.
+  await pill.click()
+  await panel.getByRole('radio', { name: /^#000000,/ }).click()
+  await expect(pill).toHaveAttribute('data-hex', '#000000')
+  await undo(page)
+  await expect(pill).toHaveAttribute('data-hex', auto!)
+  // Any hex can be typed.
+  await pill.click()
+  await panel.getByLabel('Hex for Text').fill('#3A1F5C')
+  await panel.getByLabel('Hex for Text').press('Enter')
+  await expect(pill).toHaveAttribute('data-hex', '#3A1F5C')
+  // Back to auto drops the manual pick.
+  await pill.click()
+  await panel.getByRole('button', { name: 'Back to auto' }).click()
+  await expect(pill).toHaveAttribute('data-hex', auto!)
   void errors
 })
 

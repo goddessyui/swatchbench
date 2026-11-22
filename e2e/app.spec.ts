@@ -220,8 +220,10 @@ test('Neutrals swap the background, surface, and text, and can be undone', async
   await page.locator('#pvNeutrals').selectOption('warm')
   await expect(bg).toHaveValue('#F0EEE9')
   await expect(text).toHaveValue('#292524')
-  // Named presets show their names in the role menus.
-  await expect(bg.locator('option[value="#F0EEE9"]')).toHaveText('#F0EEE9 Cloud Dancer')
+  // Role menus say what each color looks like, plus the name of a preset neutral.
+  await expect(bg.locator('option[value="#F0EEE9"]')).toHaveText('#F0EEE9 · Cloud Dancer, pale gray')
+  await expect(page.getByLabel('Primary color').locator('option[value="#2F6FB0"]')).toHaveText('#2F6FB0 · blue')
+  await expect(page.getByLabel('Color vision')).toHaveValue('none')
   // The dark theme uses the dark set of the same neutrals.
   await page.locator('[data-theme="dark"]').click()
   await expect(bg).toHaveValue('#0C0A09')

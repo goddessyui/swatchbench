@@ -17,9 +17,14 @@ const LAYOUTS: [LayoutId, string][] = [
   ['website', 'Website'], ['shop', 'Shop'], ['app', 'Phone app'], ['social', 'Social post'], ['packaging', 'Packaging'], ['poster', 'Poster'],
 ]
 const CVDS: [CvdId, string][] = [
-  ['none', 'Typical vision'], ['protanopia', 'Protanopia (no red cones)'], ['deuteranopia', 'Deuteranopia (no green cones)'],
-  ['tritanopia', 'Tritanopia (no blue cones)'], ['achromatopsia', 'Achromatopsia (no color)'],
+  ['none', 'Typical color vision'], ['protanopia', 'Red-blind (protanopia)'], ['deuteranopia', 'Green-blind (deuteranopia)'],
+  ['tritanopia', 'Blue-blind (tritanopia)'], ['achromatopsia', 'No color at all (achromatopsia)'],
 ]
+/** A role menu entry: the hex, then what the color looks like, and its name when it's a preset neutral. */
+const optionLabel = (h: Hex) => {
+  const name = neutralName(h)
+  return `${h} · ${name ? name + ', ' : ''}${Color.describe(h)}`
+}
 
 export function PreviewTab() {
   const p = useStore(s => s.preview)
@@ -109,7 +114,7 @@ export function PreviewTab() {
           </select>
         </label>
         <label className="field inline">
-          <span>Simulate</span>
+          <span>Color vision</span>
           <select value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
@@ -136,7 +141,7 @@ export function PreviewTab() {
               <i style={{ background: roles[key] }} />{label}<span className="mono role-hex">{roles[key]}</span>
               <select className="role-select" aria-label={label + ' color'} value={roles[key]}
                 onChange={e => edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: e.target.value } })}>
-                {options.map(h => <option key={h} value={h}>{neutralName(h) ? `${h} ${neutralName(h)}` : h}</option>)}
+                {options.map(h => <option key={h} value={h}>{optionLabel(h)}</option>)}
               </select>
             </label>
           )

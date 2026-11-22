@@ -817,6 +817,29 @@ select option { background: var(--panel); color: var(--ink); }
   .start-art { height: 96px; }
 }
 
+/* White and black alternatives (AlternativesPage.tsx): sample website cards. */
+.alt-page { padding-bottom: var(--s-7); }
+.alt-page .lede { max-width: 68ch; }
+.alt-group { margin-top: var(--space-cards); }
+.alt-group > .hint { max-width: 68ch; margin: 0 0 var(--s-4); }
+.alt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-6) var(--s-5); }
+.alt-grid.wide { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+@media (max-width: 640px) { .alt-grid.wide { grid-template-columns: minmax(0, 1fr); } }
+.alt { display: grid; gap: var(--s-3); align-content: start; }
+.alt-mocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); }
+.alt-mock { display: grid; gap: var(--s-1); justify-items: start; align-content: start; padding: var(--s-4); border-radius: var(--r); box-shadow: var(--swatch-edge); font-size: var(--text-ui); }
+.alt-mock b { font-size: var(--text-body); font-weight: 600; line-height: 1.25; }
+.alt-mock i { font-style: normal; font-weight: 600; font-size: var(--text-mono); margin-top: var(--s-2); padding: var(--s-1) var(--s-3); border-radius: var(--chip-r); }
+.alt-meta { display: grid; gap: var(--s-1); justify-items: start; font-size: var(--text-ui); color: var(--ink-2); }
+.alt-meta h3 { margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--ink); }
+.alt-meta p { margin: 0; }
+.alt-meta .mono { font-size: var(--text-mono); color: var(--ink-3); }
+.alt-src { font-size: var(--text-mono); color: var(--ink-3); }
+.alt-src a { color: var(--ink-2); }
+.alt-try { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); }
+.alt-note { margin-top: var(--s-5); }
+.alt-foot { margin-top: var(--space-cards); max-width: 68ch; }
+
 /* ========== Theory ========== */
 /* Plain-language terms (Term.tsx): a dotted underline that opens a short definition. */
 .term { position: relative; display: inline; }

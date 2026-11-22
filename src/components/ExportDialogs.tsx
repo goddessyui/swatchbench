@@ -12,18 +12,25 @@ import { Dialog } from './Dialog'
 
 const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
 
-const FORMATS: Record<string, { ext: string; build: (c: Hex[], roles: Roles) => string }> = {
-  CSS: { ext: 'css', build: (c, roles) => ':root {\n' + c.map((h, i) => `  --color-${i + 1}: ${h};`).join('\n') + '\n\n' +
-    Object.entries(roles).map(([k, v]) => `  --${k}: ${v};`).join('\n') + '\n}\n' },
-  SCSS: { ext: 'scss', build: (c, roles) => c.map((h, i) => `$color-${i + 1}: ${h};`).join('\n') + '\n\n' +
-    Object.entries(roles).map(([k, v]) => `$${k}: ${v};`).join('\n') + '\n' },
-  Tailwind: { ext: 'js', build: (_c, roles) => {
+// Every format carries both themes: the light roles, and the dark ones for dark mode.
+const vars = (roles: Roles, indent: string) => Object.entries(roles).map(([k, v]) => `${indent}--${k}: ${v};`).join('\n')
+const FORMATS: Record<string, { ext: string; build: (c: Hex[], roles: Roles, dark: Roles) => string }> = {
+  CSS: { ext: 'css', build: (c, roles, dark) => ':root {\n' + c.map((h, i) => `  --color-${i + 1}: ${h};`).join('\n') + '\n\n' +
+    vars(roles, '  ') + '\n}\n\n' +
+    '/* Dark mode. Keep the media query to follow the visitor\'s system setting, or the .dark class to switch by hand; delete the one you don\'t use. */\n' +
+    '@media (prefers-color-scheme: dark) {\n  :root {\n' + vars(dark, '    ') + '\n  }\n}\n\n.dark {\n' + vars(dark, '  ') + '\n}\n' },
+  SCSS: { ext: 'scss', build: (c, roles, dark) => c.map((h, i) => `$color-${i + 1}: ${h};`).join('\n') + '\n\n' +
+    Object.entries(roles).map(([k, v]) => `$${k}: ${v};`).join('\n') + '\n\n// Dark mode\n' +
+    Object.entries(dark).map(([k, v]) => `$${k}-dark: ${v};`).join('\n') + '\n' },
+  Tailwind: { ext: 'js', build: (_c, roles, dark) => {
     const block = (name: string, hex: Hex) => `  '${name}': {\n` + Object.entries(scaleObj(hex)).map(([k, v]) => `    ${k}: '${v}',`).join('\n') + `\n    DEFAULT: '${hex}',\n  },`
     return '// tailwind.config.js → theme.extend.colors\n// Full 50–950 scales for the brand roles; DEFAULT is your exact color.\ncolors: {\n' +
       [block('primary', roles.primary), block('secondary', roles.secondary), block('accent', roles.accent)].join('\n') + '\n' +
-      (['bg', 'surface', 'text', 'muted'] as const).map(k => `  '${k}': '${roles[k]}',`).join('\n') + '\n}\n'
+      (['bg', 'surface', 'text', 'muted'] as const).map(k => `  '${k}': '${roles[k]}',`).join('\n') + '\n' +
+      '  // Dark mode: use with dark:, e.g. dark:bg-bg-dark dark:text-text-dark\n' +
+      (Object.keys(dark) as (keyof Roles)[]).map(k => `  '${k}-dark': '${dark[k]}',`).join('\n') + '\n}\n'
   } },
-  JSON: { ext: 'json', build: (c, roles) => JSON.stringify({ palette: c, roles, scales: Object.fromEntries(c.map(h => [h, scaleObj(h)])) }, null, 2) + '\n' },
+  JSON: { ext: 'json', build: (c, roles, dark) => JSON.stringify({ palette: c, roles, rolesDark: dark, scales: Object.fromEntries(c.map(h => [h, scaleObj(h)])) }, null, 2) + '\n' },
   'Hex list': { ext: 'txt', build: c => c.join('\n') + '\n' },
 }
 
@@ -34,7 +41,7 @@ export function ExportDialog() {
   const [fmt, setFmt] = useState('CSS')
   const colors = useMemo(() => state?.colors ?? [], [state])
   const name = state?.name ?? 'palette'
-  const text = useMemo(() => (colors.length ? FORMATS[fmt].build(colors, Theory.uiPalette(colors)) : ''), [colors, fmt])
+  const text = useMemo(() => (colors.length ? FORMATS[fmt].build(colors, Theory.uiPalette(colors), Theory.uiPalette(colors, { dark: true })) : ''), [colors, fmt])
   const file = slug(name)
   const art = (kind: 'procreate' | 'ase' | 'gpl') => {
     const names = colors.map(c => `${Color.describe(c)} ${c}`)

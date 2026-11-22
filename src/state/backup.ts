@@ -1,7 +1,7 @@
 /* Saved-palette backups: a small versioned JSON file people can keep and load back in,
    since palettes otherwise live only in one browser's storage. */
 import { normalizeHex } from '../lib/color'
-import type { SavedPalette } from './store'
+import type { SavedPalette, MockupSettings } from './store'
 
 const FORMAT = 'swatchbench-palettes'
 // Browsers keep about 5 MB per site, and a palette is well under 1 KB. Without these limits one
@@ -58,5 +58,25 @@ export function cleanPalette(raw: unknown): SavedPalette | null {
     tags: Array.isArray(r.tags) ? cleanTags(r.tags.filter((t): t is string => typeof t === 'string')) : [],
     colors,
     at: typeof r.at === 'string' && !Number.isNaN(Date.parse(r.at)) ? r.at : new Date().toISOString(),
+    ...(cleanMockup(r.mockup) ? { mockup: cleanMockup(r.mockup)! } : {}),
   }
+}
+
+const THEMES = ['light', 'dark'] as const
+const NEUTRAL_IDS = ['tinted', 'warm', 'neutral', 'cool', 'pure'] as const
+const LAYOUT_IDS = ['website', 'branding', 'shop', 'app', 'social', 'packaging', 'poster'] as const
+const ROLE_IDS = ['bg', 'surface', 'text', 'muted', 'primary', 'secondary', 'accent'] as const
+/** Mockups settings stored with a palette, each field checked; anything unknown is dropped. */
+export function cleanMockup(raw: unknown): MockupSettings | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const theme = THEMES.find(t => t === r.theme), neutrals = NEUTRAL_IDS.find(n => n === r.neutrals), layout = LAYOUT_IDS.find(l => l === r.layout)
+  if (!theme || !neutrals || !layout) return null
+  const overrides: MockupSettings['overrides'] = {}
+  if (r.overrides && typeof r.overrides === 'object') for (const role of ROLE_IDS) {
+    const v = (r.overrides as Record<string, unknown>)[role]
+    const hex = typeof v === 'string' ? normalizeHex(v) : null
+    if (hex) overrides[role] = hex
+  }
+  return { theme, neutrals, layout, overrides }
 }

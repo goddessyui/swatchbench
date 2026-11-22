@@ -5,7 +5,7 @@ import { useStore } from '../state/store'
 
 /* Home: what Swatchbench does and three ways to start (a color, a feeling, a picture), then the
    other sections, and the newest saved palettes when there are any. The start cards are the
-   actions, so the page has no filled button. */
+   actions, so the page has no filled button. It's the first tab, and the logo leads here too. */
 const MOOD_SAMPLES: Moods.MoodId[] = ['calm', 'energetic', 'luxury', 'natural', 'playful']
 
 export function HomeTab() {

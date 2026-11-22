@@ -79,9 +79,7 @@ export function Header() {
       <nav className="tabs" role="tablist" aria-label="Sections">
         {TABS.map(t => (
           <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
-            aria-selected={!info && tab === t} aria-controls={'panel-' + t}
-            // On Home no tab is current; the first one then takes the Tab stop.
-            tabIndex={tab === t || (!TABS.includes(tab) && t === TABS[0]) ? 0 : -1}
+            aria-selected={!info && tab === t} aria-controls={'panel-' + t} tabIndex={tab === t ? 0 : -1}
             onClick={() => set({ tab: t })} onKeyDown={onTabKey}>
             <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
           </button>

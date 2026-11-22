@@ -10,6 +10,17 @@ export function rolesFor(colors: Hex[], theme: 'light' | 'dark', neutrals: Neutr
   // out of the chromatic roles so the brand colors lead.
   const chromatic = colors.filter(c => { const { L, C } = hexToOklch(c); return C > 0.03 && L > 0.2 && L < 0.94 })
   const dark = theme === 'dark'
-  const roles = applyNeutrals(uiPalette(chromatic.length ? chromatic : colors, { dark }), neutrals, dark)
-  return { ...roles, ...overrides }
+  const pool = chromatic.length ? chromatic : colors
+  const roles = applyNeutrals(uiPalette(pool, { dark }), neutrals, dark)
+  const out = { ...roles, ...overrides }
+  // A hand-picked primary (a brand color) can be one uiPalette had demoted to secondary, or the
+  // source of a darker primary it made up. Secondary and accent then come from the other colors,
+  // so two roles never end up as the same color.
+  const picked = overrides.primary
+  if (picked) {
+    const rest = pool.filter(c => c !== picked)
+    if (!overrides.secondary && rest.length && (out.secondary === picked || !pool.includes(out.secondary))) out.secondary = rest[0]
+    if (!overrides.accent && rest.length && (out.accent === picked || !pool.includes(out.accent))) out.accent = rest[rest.length - 1]
+  }
+  return out
 }

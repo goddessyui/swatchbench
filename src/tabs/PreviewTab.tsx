@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
@@ -7,7 +7,8 @@ import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixChe
 import { ColorInput } from '../components/ColorInput'
 import { MoreMenu } from '../components/MoreMenu'
 import { PreviewLayouts } from '../components/PreviewLayouts'
-import { applyNeutrals, neutralName, neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
+import { neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
+import { RolePicker } from '../components/RolePicker'
 
 const ROLES: [RoleKey, string][] = [
   ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
@@ -20,16 +21,15 @@ const CVDS: [CvdId, string][] = [
   ['none', 'Typical color vision'], ['protanopia', 'Red-blind (protanopia)'], ['deuteranopia', 'Green-blind (deuteranopia)'],
   ['tritanopia', 'Blue-blind (tritanopia)'], ['achromatopsia', 'No color at all (achromatopsia)'],
 ]
-/** A role menu entry: the hex, then what the color looks like, and its name when it's a preset neutral. */
-const optionLabel = (h: Hex) => {
-  const name = neutralName(h)
-  return `${h} · ${name ? name + ', ' : ''}${Color.describe(h)}`
-}
 
 export function PreviewTab() {
   const p = useStore(s => s.preview)
   const { set, setPreview, pushUndo, showToast, savePalette } = useStore.getState()
   const roles = currentRoles(p)
+  // The role picker: which panel is open, and the color being previewed on the mockup (not kept yet).
+  const [openRole, setOpenRole] = useState<RoleKey | null>(null)
+  const [trial, setTrial] = useState<{ role: RoleKey; hex: Hex } | null>(null)
+  const shown = trial ? { ...roles, [trial.role]: trial.hex } : roles
   const sim = (h: Hex) => Color.simulateCvd(h, p.cvd)
 
   // Every edit goes through here so it can be undone.
@@ -54,15 +54,16 @@ export function PreviewTab() {
   }
 
   const vars: Record<string, Hex> = {
-    bg: roles.bg, surface: roles.surface, text: roles.text, muted: roles.muted,
-    primary: roles.primary, secondary: roles.secondary, accent: roles.accent,
-    'on-primary': Theory.onColor(roles.primary, roles), 'on-secondary': Theory.onColor(roles.secondary, roles), 'on-accent': Theory.onColor(roles.accent, roles),
+    bg: shown.bg, surface: shown.surface, text: shown.text, muted: shown.muted,
+    primary: shown.primary, secondary: shown.secondary, accent: shown.accent,
+    'on-primary': Theory.onColor(shown.primary, shown), 'on-secondary': Theory.onColor(shown.secondary, shown), 'on-accent': Theory.onColor(shown.accent, shown),
   }
   const siteStyle = Object.fromEntries(Object.entries(vars).map(([k, v]) => ['--s-' + k, sim(v)])) as React.CSSProperties
   const checks = contrastChecks(roles)
   const anyFail = checks.some(checkFails)
   const dark = p.theme === 'dark'
-  const auto = applyNeutrals(Theory.uiPalette(p.colors, { dark }), p.neutrals, dark)
+  // What each role would be without a manual pick.
+  const auto = currentRoles({ ...p, overrides: {} })
   const parts: [Hex, number][] = [[roles.bg, 60], [roles.surface, 18], [roles.secondary, 12], [roles.primary, 7], [roles.accent, 3]]
   const prop = Theory.proportions(p.colors)
 
@@ -134,18 +135,17 @@ export function PreviewTab() {
       </div>
 
       <div className="roles">
-        {ROLES.map(([key, label]) => {
-          const options = [...new Set([...p.colors, auto[key], roles[key], ...neutralOptions(key, dark)])]
-          return (
-            <label className="role" key={key}>
-              <i style={{ background: roles[key] }} />{label}<span className="mono role-hex">{roles[key]}</span>
-              <select className="role-select" aria-label={label + ' color'} value={roles[key]}
-                onChange={e => edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: e.target.value } })}>
-                {options.map(h => <option key={h} value={h}>{optionLabel(h)}</option>)}
-              </select>
-            </label>
-          )
-        })}
+        {ROLES.map(([key, label]) => (
+          <RolePicker key={key} role={key} label={label} roles={roles} auto={auto[key]} palette={p.colors} neutrals={neutralOptions(key, dark)}
+            open={openRole === key} onOpenChange={o => setOpenRole(o ? key : null)}
+            onPreview={hex => setTrial(hex ? { role: key, hex } : null)}
+            onCommit={hex => { if (hex !== roles[key]) edit(label.toLowerCase() + ' change', { ...p, overrides: { ...p.overrides, [key]: hex } }) }}
+            onAuto={() => {
+              if (!(key in p.overrides)) return
+              const { [key]: _gone, ...overrides } = p.overrides
+              edit(label.toLowerCase() + ' back to auto', { ...p, overrides })
+            }} />
+        ))}
       </div>
 
       <div className="preview-grid">

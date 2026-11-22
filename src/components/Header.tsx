@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore, TABS, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type GroundId, type TabId } from '../state/store'
 import { ColorInput } from './ColorInput'
+import { Search } from './Search'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -10,7 +11,7 @@ const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[
 ]
 const groundTitle = (g: typeof GROUNDS[number]) => g.name + ' background' + (g.note ? ': ' + g.note : '')
 
-export function Header() {
+export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const tab = useStore(s => s.tab)
   const info = useStore(s => s.info)
   const ground = useStore(s => s.ground)
@@ -85,6 +86,7 @@ export function Header() {
           </button>
         ))}
       </nav>
+      <Search onShowEntry={onShowEntry} />
       <div className="ground-wrap" ref={groundRef}
         style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
         <button ref={toggleRef} className="ground-toggle" aria-expanded={groundOpen} aria-controls="groundOptions"

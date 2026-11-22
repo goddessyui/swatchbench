@@ -182,7 +182,7 @@ export function PreviewTab() {
         </div>
         <div className="field inline">
           <Term id="cvd">Color vision</Term>
-          <select aria-label="Color vision" value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
+          <select id="pvCvd" aria-label="Color vision" value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>

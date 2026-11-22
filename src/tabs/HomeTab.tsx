@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
 import * as Color from '../lib/color'
 import * as Moods from '../lib/moods'
+import * as Theory from '../lib/theory'
+import { rolesFor } from '../lib/roles'
+import { LIBRARY } from '../lib/library'
 import { useStore } from '../state/store'
 
-/* Home: what Swatchbench does and three ways to start (a color, a feeling, a picture), then the
-   other sections, and the newest saved palettes when there are any. The start cards are the
-   actions, so the page has no filled button. It's the first tab, and the logo leads here too. */
+/* Home: a hero that says what Swatchbench does and why to trust it, with a picture built live
+   from the base color (a palette, and a small website card using it with its real contrast);
+   then three ways to start, the other sections, and the newest saved palettes. The hero's
+   "Start from a color" is the page's one filled button. */
 const MOOD_SAMPLES: Moods.MoodId[] = ['calm', 'energetic', 'luxury', 'natural', 'playful']
 
 export function HomeTab() {
@@ -14,15 +18,46 @@ export function HomeTab() {
   const { set, openPreview } = useStore.getState()
   const moodDots = useMemo(() => MOOD_SAMPLES.map(id => Moods.generate(id, { seed: 3, count: 1 })[0].colors.slice(0, 3)), [])
   const recent = saved.slice(0, 3)
+  // The hero picture: a split-complementary palette from the base color, and the roles a
+  // website would give it.
+  const hero = useMemo(() => {
+    const colors = Theory.buildScheme(base, 'split', 'ryb', { vary: true })
+    const r = rolesFor(colors, 'light', 'tinted', {})
+    return { colors, r, ratio: Color.contrast(r.text, r.bg) }
+  }, [base])
 
   return (
     <section className="panel" id="tab-home">
-      <header className="page-head home-head">
-        <div className="page-title">
-          <h1 className="display">Find colors that work together.</h1>
-          <p className="lede">Start from a color, a feeling, or a picture. Then see it on real mockups and check that it's readable.</p>
+      <header className="hero">
+        <div className="hero-text">
+          <p className="hero-eyebrow">Free color palettes for artists and designers</p>
+          <h1 className="hero-title">Pick colors with reasons, not guesses.</h1>
+          <p className="hero-lede">Start from one color, a feeling, or a photo. Swatchbench builds palettes from color research, shows them on real mockups, and checks that every pair is easy to read.</p>
+          <div className="hero-ctas">
+            <button type="button" className="btn" onClick={() => set({ tab: 'harmony' })}>Start from a color</button>
+            <button type="button" className="btn ghost" onClick={() => { set({ tab: 'preview' }); requestAnimationFrame(() => document.getElementById('pvGenerate')?.focus()) }}>Make a website palette</button>
+          </div>
+          <ul className="hero-proof">
+            <li><b>{LIBRARY.length}</b> studies and theories, each with sources</li>
+            <li><b>10</b> readability checks on every palette</li>
+            <li><b>Free</b>, no sign-up, nothing leaves your browser</li>
+          </ul>
+        </div>
+        <div className="home-art" aria-hidden="true">
+          <div className="hero-strip">{hero.colors.map(c => <i key={c} style={{ background: c, color: Color.bestText(c) }}><span>{c}</span></i>)}</div>
+          <div className="hero-site" style={{ background: hero.r.bg, color: hero.r.text }}>
+            <span className="hero-site-nav" style={{ color: hero.r.primary }}>Your brand</span>
+            <b>Colors that belong together.</b>
+            <span style={{ color: hero.r.muted }}>Checked for contrast, ready for your site.</span>
+            <span className="hero-site-row">
+              <i style={{ background: hero.r.primary, color: Theory.onColor(hero.r.primary, hero.r) }}>Get started</i>
+              <em className="mono">{hero.ratio >= 7 ? 'AAA' : hero.ratio >= 4.5 ? 'AA' : 'Fails'} {hero.ratio.toFixed(1)}:1</em>
+            </span>
+          </div>
         </div>
       </header>
+
+      <h2 className="label home-start-title">Three ways to start</h2>
 
       <div className="start-cards">
         <button type="button" className="start-card" data-start="harmony" onClick={() => set({ tab: 'harmony' })}>

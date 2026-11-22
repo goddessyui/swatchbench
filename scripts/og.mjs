@@ -25,7 +25,8 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 body { width: 1200px; height: 630px; background: #FAFAF9; color: #141414; font-family: Plex, sans-serif;
   display: grid; grid-template-columns: 500px 1fr; gap: 64px; padding: 72px; }
 .left { display: flex; flex-direction: column; }
-.mark { display: grid; grid-template-columns: repeat(3, 12px); gap: 5px; margin-bottom: 32px; }
+.mark { position: relative; display: grid; width: max-content; grid-template-columns: repeat(3, 12px); gap: 5px; margin: 12px 0 32px; }
+.mark::before { content: ''; position: absolute; left: -7px; right: -7px; top: -12px; height: 12px; border-radius: 2px; background: #141414; }
 .mark i { height: 34px; border-radius: 2px; background: #141414; }
 .mark i:nth-child(2) { opacity: .55; } .mark i:nth-child(3) { opacity: .25; }
 h1 { font-size: 76px; font-weight: 500; letter-spacing: -.025em; line-height: 1; }

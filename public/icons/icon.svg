@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="96" fill="#E4E4E2"/>
-  <rect x="136" y="136" width="66" height="240" rx="8" fill="#18181A"/>
-  <rect x="223" y="136" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".55"/>
-  <rect x="310" y="136" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".25"/>
+  <!-- The seat: one stick's width lying across the top, reaching past both sides: a bench. -->
+  <rect x="112" y="103" width="288" height="66" rx="8" fill="#18181A"/>
+  <rect x="136" y="169" width="66" height="240" rx="8" fill="#18181A"/>
+  <rect x="223" y="169" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".55"/>
+  <rect x="310" y="169" width="66" height="240" rx="8" fill="#18181A" fill-opacity=".25"/>
 </svg>

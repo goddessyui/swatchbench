@@ -760,6 +760,26 @@ test('Theory: every entry has a plain summary and a picture; the full text and s
   void errors
 })
 
+test('plain-language terms open a definition, close with Esc, and are listed in the glossary', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const term = page.locator('#schemeCards .card').first().getByRole('button', { name: 'Complementary' })
+  await term.click()
+  await expect(page.getByRole('note')).toContainText('Colors opposite each other on the color wheel')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('note')).toHaveCount(0)
+  await expect(term).toBeFocused()
+  // The checkbox keeps its name while its words open the definition.
+  await expect(page.getByRole('checkbox', { name: 'Vary lightness' })).toBeVisible()
+  // Role panels say what each role is for.
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('.role[data-role="surface"] .role-pill').click()
+  await expect(page.getByRole('dialog', { name: 'Surface color' })).toContainText('cards, panels, and boxes')
+  await page.keyboard.press('Escape')
+  await page.goto('/#theory')
+  await expect(page.locator('#glossary dt')).toHaveCount(32)
+  void errors
+})
+
 test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) => {
   await page.goto('/#harmony')
   await page.getByRole('link', { name: 'Privacy and terms' }).click()

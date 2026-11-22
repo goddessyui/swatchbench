@@ -757,6 +757,73 @@ select option { background: var(--panel); color: var(--ink); }
 }
 
 /* ========== Theory ========== */
+/* Entry layout: "In short", a picture, the full text behind Read more, and sources. */
+.entry .short { font-size: var(--text-body); line-height: 1.45; color: var(--ink); margin: 0 0 var(--s-3); }
+.entry .short b { font-weight: 600; }
+.entry .more { margin: 0 0 var(--s-2); color: var(--ink-2); }
+.entry .more summary { cursor: pointer; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.entry .more p { margin: var(--s-2) 0 0; }
+.entry .sources { margin: var(--s-2) 0 0; color: var(--ink-3); }
+.entry .sources a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.entry .sources a + a::before { content: ' · '; color: var(--ink-3); }
+
+/* Theory pictures (TheoryFigure.tsx). Drawn from colors only; captions carry the meaning. */
+.tf { margin: 0 0 var(--s-3); padding: var(--s-4); background: var(--panel); border-radius: var(--r); }
+.tf-art { display: grid; gap: var(--s-2); }
+.tf figcaption, .tf > figcaption { margin-top: var(--s-3); font-size: var(--text-mono); color: var(--ink-3); line-height: 1.45; }
+.tf figcaption b { color: var(--ink); font-weight: 600; }
+.tf-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--s-3); align-items: center; font-size: var(--text-mono); color: var(--ink-3); }
+.tf-chips { display: flex; height: 36px; border-radius: var(--chip-r); overflow: hidden; box-shadow: var(--swatch-edge); }
+.tf-chips i { flex: 1; }
+.tf-chips.tall { height: 56px; }
+.tf-grad { height: 36px; border-radius: var(--chip-r); }
+.tf-wheel { width: 160px; aspect-ratio: 1; border-radius: 50%; justify-self: center; box-shadow: var(--swatch-edge); }
+.tf-wheel.small { width: 112px; }
+.tf-wheels { display: flex; justify-content: center; gap: var(--s-6); text-align: center; font-size: var(--text-mono); color: var(--ink-3); margin-bottom: var(--s-2); }
+.tf-wheels > div { display: grid; gap: var(--s-2); justify-items: center; }
+.tf-bars { display: flex; align-items: flex-end; gap: var(--s-2); height: 150px; }
+.tf-bars.low { height: 120px; }
+.tf-bars > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--s-1); text-align: center; font-size: var(--text-mono); color: var(--ink-3); line-height: 1.2; }
+.tf-bars i { display: block; border-radius: var(--chip-r) var(--chip-r) 0 0; }
+.tf-tree { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-hairline); }
+.tf-tree.five { grid-template-columns: repeat(5, 1fr); }
+.tf-tree i { height: 26px; border-radius: var(--space-hairline); }
+.tf-axis { display: flex; justify-content: space-between; gap: var(--s-2); font-size: var(--text-mono); color: var(--ink-3); }
+.tf-note { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--text-mono); color: var(--ink-2); }
+.tf-surround { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.tf-surround > div { height: 110px; border-radius: var(--chip-r); display: grid; place-items: center; box-shadow: var(--swatch-edge); }
+.tf-surround i { display: block; width: 44px; height: 44px; background: #808080; }
+.tf-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); font-size: var(--text-mono); color: var(--ink-3); text-align: center; }
+.tf-grid3 > div { display: grid; gap: var(--s-1); }
+.tf-duo { display: flex; height: 44px; border-radius: var(--chip-r); overflow: hidden; box-shadow: var(--swatch-edge); }
+.tf-duo i { flex: 1; }
+.tf-duo.ext i:first-child { flex: 3; }
+.tf-tags { display: grid; gap: var(--s-2); }
+.tf-tag { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--s-3); align-items: center; font-size: var(--text-ui); color: var(--ink); }
+.tf-tag i { height: 36px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); }
+.tf-map { position: relative; height: 210px; border-radius: var(--chip-r); background: linear-gradient(90deg, rgba(229,57,53,.08), rgba(30,136,229,.08)); box-shadow: var(--swatch-edge); }
+.tf-map > div { position: absolute; width: 38%; display: grid; gap: var(--s-1); font-size: var(--text-mono); color: var(--ink-2); }
+.tf-map .tf-chips { height: 28px; }
+.tf-map-x, .tf-map-y { position: absolute; font-size: var(--text-mono); color: var(--ink-3); }
+.tf-map-x { bottom: var(--s-1); left: 50%; transform: translateX(-50%); }
+.tf-map-y { top: var(--s-1); right: var(--s-2); }
+.tf-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.tf-cards > div { display: grid; gap: var(--s-1); justify-items: center; padding: var(--s-4); background: #FFFFFF; color: #333333; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); font-size: var(--text-mono); text-align: center; }
+.tf-cards b { font-size: var(--text-heading); }
+.tf-myth { display: grid; gap: var(--s-2); justify-items: start; }
+.tf-myth b { font-size: var(--text-title); line-height: 1; text-decoration: line-through; text-decoration-thickness: 3px; color: var(--ink); }
+.tf-myth span { font-size: var(--text-ui); color: var(--ink-2); }
+.tf-lines { display: grid; gap: var(--s-2); }
+.tf-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) var(--s-3); background: #FFFFFF; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); font-size: var(--text-body); }
+.tf-lines b { font-family: var(--mono); font-size: var(--text-mono); font-weight: 600; white-space: nowrap; }
+.tf-panels { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.tf-panels > div { display: grid; gap: var(--s-3); justify-items: start; padding: var(--s-4); border-radius: var(--chip-r); box-shadow: var(--swatch-edge); font-size: var(--text-ui); }
+.tf-panels b { padding: var(--s-1) var(--s-3); border-radius: var(--chip-r); font-size: var(--text-mono); }
+@media (max-width: 640px) {
+  .tf-row { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .tf-map > div { width: 44%; }
+}
+
 .legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); align-items: center; font-size: var(--text-ui); color: var(--ink-3); }
 .legend-item { display: inline-flex; align-items: center; gap: var(--s-2); }
 /* Evidence: a four-step meter and the word. */

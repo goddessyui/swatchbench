@@ -744,6 +744,22 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   void errors
 })
 
+test('Theory: every entry has a plain summary and a picture; the full text and sources are there too', async ({ page, errors }) => {
+  await page.goto('/#theory')
+  const entries = page.locator('.entry')
+  await expect(entries).toHaveCount(29)
+  await expect(page.locator('.entry .tf')).toHaveCount(29)
+  await expect(page.locator('.entry .short')).toHaveCount(29)
+  const chevreul = page.locator('#entry-chevreul')
+  await expect(chevreul.locator('figcaption')).toContainText('exactly the same gray')
+  await chevreul.getByText('Read more').click()
+  await expect(chevreul.getByText(/Gobelins tapestry works/)).toBeVisible()
+  await expect(page.locator('#entry-wcag .sources a').first()).toHaveAttribute('href', 'https://www.w3.org/TR/WCAG22/')
+  // Pictures marked "Your colors" follow the Mockups palette.
+  await expect(page.locator('#entry-cvd figcaption')).toContainText('Your colors.')
+  void errors
+})
+
 test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) => {
   await page.goto('/#harmony')
   await page.getByRole('link', { name: 'Privacy and terms' }).click()
@@ -791,6 +807,9 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
         // The Preview mock site's colors come from the user's palette; their contrast is what
         // the tool's own contrast checker reports on, so it is excluded here.
         .exclude('#site')
+        // The WCAG picture on the Theory page shows a failing contrast on purpose, as the example
+        // of what fails. It's hidden from screen readers and described in its caption.
+        .exclude('#entry-wcag .tf-lines')
         // The "Aa" samples beside each contrast result show the pair being checked, failing
         // pairs included; the ratio and AA/AAA label next to them carry the information.
         .exclude('#contrastTable .pair')

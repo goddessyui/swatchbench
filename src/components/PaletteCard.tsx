@@ -122,7 +122,7 @@ export interface PaletteCardProps {
 }
 
 export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta, showProps, showPad, actions, moreItems, onActivate, allowChroma, undoKey }: PaletteCardProps) {
-  const { pushUndo, showToast, savePalette, openPreview, set } = useStore.getState()
+  const { pushUndo, showToast, savePalette, openPreview, offerPreview, set } = useStore.getState()
   const ch = Theory.paletteScore(pal.colors, { allowChroma })
   const nLocked = pal.locked.filter(Boolean).length
   const lockable = !!onReroll
@@ -132,6 +132,7 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
     if (onChange(next) === false) return false
     const key = undoKey?.()
     pushUndo(label, () => onChange(before), undoKey && (() => undoKey() === key))
+    offerPreview(next.colors)
     return true
   }
   const edit = (i: number, hex: Hex) => {

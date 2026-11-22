@@ -23,7 +23,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   const anchorOn = useStore(s => s.anchor)
   const base = useStore(s => s.base)
   const moodPals = useStore(s => s.moodPals)
-  const { set, pushUndo, showToast } = useStore.getState()
+  const { set, pushUndo, showToast, offerPreview } = useStore.getState()
   const anchor = anchorOn ? base : null
   const rerolls = useRef(0)
 
@@ -47,18 +47,16 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
     // would show the old mood's palettes under the new mood's name.
     pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore, moodGen: genBefore }), () => useStore.getState().moodGen === gen)
     const nextSeed = seed + 1
-    const fresh = generatePals(mood, nextSeed, anchor)
-    set({
-      moodGen: gen,
-      seed: nextSeed,
-      moodPals: fresh.map((p, i) => {
-        const old = moodPals?.[i]
-        if (old && old.locked.some(Boolean)) {
-          return { ...clonePal(old), colors: Moods.reroll(mood, old.colors, old.locked, { seed: nextSeed * 31 + i, anchor }) }
-        }
-        return p
-      }),
+    const fresh = generatePals(mood, nextSeed, anchor).map((p, i) => {
+      const old = moodPals?.[i]
+      if (old && old.locked.some(Boolean)) {
+        return { ...clonePal(old), colors: Moods.reroll(mood, old.colors, old.locked, { seed: nextSeed * 31 + i, anchor }) }
+      }
+      return p
     })
+    set({ moodGen: gen, seed: nextSeed, moodPals: fresh })
+    // Preview gets the first palette, the one at the top of the list.
+    if (fresh.length) offerPreview(fresh[0].colors)
     showToast('Shuffled', undefined, undoAction())
   }
   // Space shuffles (as in Coolors), but only on this tab and only when nothing that uses Space
@@ -91,7 +89,11 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
         <h1 className="display">What should it feel like?</h1>
         <div className="mood-list" role="radiogroup" aria-label="Mood">
           {Moods.MOODS.map(m => (
-            <button key={m.id} className="pill" role="radio" aria-checked={m.id === mood} onClick={() => set({ mood: m.id, seed: 1 })}>
+            <button key={m.id} className="pill" role="radio" aria-checked={m.id === mood} onClick={() => {
+              set({ mood: m.id, seed: 1 })
+              // The same first palette the new mood's list will show.
+              if (m.id !== mood) offerPreview(generatePals(m.id, 1, anchor)[0].colors)
+            }}>
               <span className="mood-dots" aria-hidden="true">{dots[m.id].map((c, i) => <i key={i} style={{ background: c }} />)}</span>
               {m.name}
             </button>

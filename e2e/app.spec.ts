@@ -151,6 +151,44 @@ test('shared links open Preview, and Fix all repairs contrast', async ({ page, e
   void errors
 })
 
+const previewHexes = (page: Page) => page.locator('.pv-swatch').evaluateAll(els => els.map(e => e.getAttribute('title')!.slice(0, 7)))
+
+test('the Preview tab shows the palette last worked on, once', async ({ page, errors }) => {
+  await page.goto('/')
+  // A new base color in Harmony: Preview shows the scheme the wheel shows (the first card).
+  await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
+  const scheme = await cardHexes(page, '#schemeCards')
+  await tab(page, 'Preview')
+  await expect.poll(() => previewHexes(page)).toEqual(scheme)
+  // Replacing Preview's palette can be undone.
+  await undo(page)
+  await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#E59A3A', '#7FA7D6'])
+  // Preview's own edits stay when nothing new was picked elsewhere.
+  await page.getByRole('button', { name: 'Add a color' }).click()
+  await tab(page, 'Harmony')
+  await tab(page, 'Preview')
+  await expect(page.locator('.pv-swatch')).toHaveCount(4)
+  // A shuffle in Mood: Preview shows the first palette.
+  await tab(page, 'Mood')
+  await page.locator('#shuffleMood').click()
+  const mood = await cardHexes(page, '#moodCards')
+  await tab(page, 'Preview')
+  await expect.poll(() => previewHexes(page)).toEqual(mood)
+  void errors
+})
+
+test('a shared link wins over a palette waiting for Preview', async ({ page, errors }) => {
+  await page.goto('/')
+  await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
+  await page.evaluate(() => { location.hash = '#preview/F2C14E-F5E6A8-A8D5E2' })
+  await expect(page.locator('.pv-swatch')).toHaveCount(3)
+  await expect.poll(() => previewHexes(page)).toEqual(['#F2C14E', '#F5E6A8', '#A8D5E2'])
+  await tab(page, 'Harmony')
+  await tab(page, 'Preview')
+  await expect.poll(() => previewHexes(page)).toEqual(['#F2C14E', '#F5E6A8', '#A8D5E2'])
+  void errors
+})
+
 test('every preview layout renders', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   for (const layout of ['shop', 'portfolio', 'app', 'social', 'website']) {

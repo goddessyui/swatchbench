@@ -224,7 +224,10 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 .brand { align-self: center; margin-right: auto; display: flex; align-items: center; gap: var(--s-2); background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
 .brand-name { font-size: var(--text-body); font-weight: 600; letter-spacing: -.01em; line-height: 1; }
-.brand-mark { display: inline-grid; grid-template-columns: repeat(3, 5px); gap: var(--space-hairline); }
+.brand-mark { position: relative; display: inline-grid; grid-template-columns: repeat(3, 5px); gap: var(--space-hairline); }
+/* The seat: one stick's width (5px) lying across the top and reaching 3px past each side, so the
+   three sticks read as a bench. */
+.brand-mark::before { content: ''; position: absolute; left: -3px; right: -3px; top: -5px; height: 5px; border-radius: 1px; background: var(--ink); }
 .brand-mark i { height: 14px; border-radius: 1px; background: var(--ink); }
 .brand-mark i:nth-child(2) { opacity: .55; }
 .brand-mark i:nth-child(3) { opacity: .25; }
@@ -264,7 +267,7 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
   box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink);
 }
 @media (forced-colors: active) {
-  .brand-mark i { background: CanvasText; }
+  .brand-mark i, .brand-mark::before { background: CanvasText; }
   /* Backgrounds are dropped in forced colors: fill the current tab. */
   .tabs button:not([aria-selected="true"]) { border-bottom-color: Canvas; margin-bottom: 0; }
   .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }

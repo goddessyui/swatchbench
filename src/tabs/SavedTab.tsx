@@ -110,7 +110,7 @@ export function SavedTab() {
           <div className="ghost-row" aria-hidden="true">
             {[4, 3, 5].map((n, k) => <div className="ghost-strip" key={k}>{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>)}
           </div>
-          <p className="empty">Nothing saved yet. Press <b>Save</b> on any palette in Harmony, Mood, Image, or Preview.</p>
+          <p className="empty">Nothing saved yet. Press <b>Save</b> on any palette in Harmony, Mood, Image, or Mockups.</p>
         </div>
       )}
       <div className="cards three" id="savedCards">

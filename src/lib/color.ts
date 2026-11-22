@@ -147,7 +147,7 @@ export function wcagLevel(ratio: number, large = false): WcagLevel {
   return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Fail';
 }
 
-// ---------- APCA (WCAG 3 draft) ----------
+// ---------- APCA (proposed; taken out of the WCAG 3 draft in 2023) ----------
 // Accessible Perceptual Contrast Algorithm, APCA-W3 0.0.98G-4g constants (Andrew Somers).
 // Returns Lc, roughly -108..106: positive for dark text on a light background, negative for light
 // on dark. Unlike the WCAG 2 ratio it is polarity-aware and models how thin, small and dark-mode

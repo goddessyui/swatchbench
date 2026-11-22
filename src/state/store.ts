@@ -8,23 +8,25 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { bestText, normalizeHex, type Hex } from '../lib/color'
 import { MODELS, rotate, type ModelId, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
+import type { NeutralsId } from '../lib/neutrals'
 import { cleanPalette, MAX_PALETTES } from './backup'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
 
-export type TabId = 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
+export type TabId = 'home' | 'harmony' | 'mood' | 'image' | 'preview' | 'saved' | 'theory'
 /** Footer pages shown in place of the tabs: #privacy, #accessibility, #licenses. */
 export type InfoId = 'privacy' | 'accessibility' | 'licenses'
 export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
 export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
-export const TABS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved', 'theory']
+/** The header's tab row, which is also every page a #hash can open. The logo leads Home too. */
+export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
-  harmony: 'Harmony', mood: 'Mood', image: 'Image', preview: 'Preview', saved: 'Saved', theory: 'Theory',
+  home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', theory: 'Theory',
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
-export type LayoutId = 'website' | 'shop' | 'portfolio' | 'app' | 'social'
+export type LayoutId = 'website' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
 export type RoleKey = 'bg' | 'surface' | 'text' | 'muted' | 'primary' | 'secondary' | 'accent'
 
@@ -49,6 +51,8 @@ export interface SavedPalette {
 export interface PreviewState {
   colors: Hex[]
   theme: 'light' | 'dark'
+  /** Background, surface, and text: tinted with the primary, or a preset (lib/neutrals). */
+  neutrals: NeutralsId
   cvd: CvdId
   overrides: Partial<Record<RoleKey, Hex>>
   layout: LayoutId
@@ -183,7 +187,7 @@ export function cleanPersisted(raw: unknown): Persisted {
 }
 
 export const useStore = create<State>()(persist((set, get) => ({
-  tab: 'harmony',
+  tab: 'home',
   info: null,
   base: '#2F6FB0',
   model: 'ryb',
@@ -194,10 +198,11 @@ export const useStore = create<State>()(persist((set, get) => ({
   groundCustom: DEFAULT_GROUND_CUSTOM,
   mood: 'calm',
   seed: 1,
-  anchor: false,
+  // Mood builds around the base color unless someone unticks it; it isn't saved, so every visit starts this way.
+  anchor: true,
   moodPals: null,
   moodGen: 0,
-  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', cvd: 'none', overrides: {}, layout: 'website' },
+  preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
   saved: [],
   toast: null,

@@ -8,9 +8,11 @@ import { useStore, newPal, type Pal } from '../state/store'
 import { typedHex } from '../state/helpers'
 import { PaletteCard } from '../components/PaletteCard'
 import { ColorInput } from '../components/ColorInput'
+import { Term } from '../components/Term'
+import { SCHEME_TERM } from '../lib/glossary'
 
 const MODEL_HINTS: Record<ModelId, string> = {
-  ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements, which most people find most natural.",
+  ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements: the pairs artists have been taught for centuries.",
   oklch: 'Rotates hue at constant perceived lightness, so every color carries the same visual weight.',
   hsl: "The wheel most screen tools use. Fast, but blue↔yellow complements and lightness steps aren't perceptually even.",
 }
@@ -27,14 +29,15 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       const h = model === 'ryb' ? Theory.rybToHue(angle) : angle
       return Color.hslToHex({ h, s: 0.85, l: 0.55 })
     }
-    const W = wheel.width, c = W / 2, rOut = W / 2 - 8, rIn = rOut - 30
+    // Measures are designed for a 256px canvas and scale with the real one.
+    const W = wheel.width, k = W / 256, c = W / 2, rOut = W / 2 - 8 * k, rIn = rOut - 30 * k
     ctx.clearRect(0, 0, W, W)
     for (let a = 0; a < 360; a++) {
       const a0 = (a - 90 - 0.6) * Math.PI / 180, a1 = (a - 90 + 1.6) * Math.PI / 180
       ctx.beginPath(); ctx.arc(c, c, rOut, a0, a1); ctx.arc(c, c, rIn, a1, a0, true); ctx.closePath()
       ctx.fillStyle = ringColor(a); ctx.fill()
     }
-    ctx.beginPath(); ctx.arc(c, c, rIn - 12, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
+    ctx.beginPath(); ctx.arc(c, c, rIn - 12 * k, 0, Math.PI * 2); ctx.fillStyle = base; ctx.fill()
     const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()
     const rMid = (rOut + rIn) / 2
     const pts = colors.map(hex => {
@@ -45,13 +48,13 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       ctx.beginPath()
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
       if (pts.length > 2) ctx.closePath()
-      ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([])
+      ctx.strokeStyle = ink; ctx.lineWidth = 2 * k; ctx.setLineDash([4 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([])
     }
     for (const p of pts) {
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.isBase ? 11 : 8, 0, Math.PI * 2)
+      ctx.beginPath(); ctx.arc(p.x, p.y, (p.isBase ? 11 : 8) * k, 0, Math.PI * 2)
       ctx.fillStyle = p.hex; ctx.fill()
-      ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke()
-      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+      ctx.lineWidth = 3 * k; ctx.strokeStyle = '#fff'; ctx.stroke()
+      ctx.lineWidth = 1 * k; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
     }
   }, [colors, base, model, ground])
 
@@ -63,7 +66,7 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
   }
   return (
     <div className="wheel-wrap">
-      <canvas id="wheel" ref={ref} width={256} height={256} tabIndex={0} role="slider" aria-describedby="wheelHint" title="Drag the ring, or use the arrow keys, to change hue"
+      <canvas id="wheel" ref={ref} width={480} height={480} tabIndex={0} role="slider" aria-describedby="wheelHint" title="Drag the ring, or use the arrow keys, to change hue"
         aria-label="Hue of the base color" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(Theory.wheelAngle(base, model)) % 360}
         aria-valuetext={`${Color.describe(base)}, ${Math.round(Theory.wheelAngle(base, model)) % 360} degrees`}
         // Keyboard: arrow keys turn the wheel 5 degrees, 15 with Shift (guide §16: everything works by keyboard).
@@ -84,14 +87,15 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
 }
 
 /** A scheme card keeps its own editable copy, reset whenever the generated colors change. */
-function SchemeCard({ name, blurb, colors, base, onFocus }: { name: string; blurb: string; colors: Hex[]; base: Hex; onFocus: () => void }) {
+function SchemeCard({ id, name, blurb, colors, base, onFocus }: { id: string; name: string; blurb: string; colors: Hex[]; base: Hex; onFocus: () => void }) {
   const key = colors.join()
   const [state, setState] = useState<{ key: string; pal: Pal }>({ key, pal: newPal(colors) })
   const pal = state.key === key ? state.pal : newPal(colors)
   // Undo of an edit only applies while the card still shows the scheme that was edited.
   const keyRef = useRef(key)
   useEffect(() => { keyRef.current = key })
-  return <PaletteCard title={name} name={`${name} · ${base}`} blurb={blurb} pal={pal} showProps onChange={p => setState({ key, pal: p })}
+  const title = SCHEME_TERM[id] ? <h2 className="card-title"><Term id={SCHEME_TERM[id]}>{name}</Term></h2> : name
+  return <PaletteCard title={title} name={`${name} · ${base}`} blurb={blurb} pal={pal} showProps onChange={p => setState({ key, pal: p })}
     undoKey={() => keyRef.current} onActivate={onFocus} />
 }
 
@@ -151,6 +155,7 @@ export function HarmonyTab() {
           </label>
         </div>
       </header>
+      <div className="base-area">
       <div className="base-strip">
         <label className="base-chip" style={{ background: base }}>
           <ColorInput value={base} label="Pick a base color" onDraft={setBase} onCommit={setBase} />
@@ -167,35 +172,37 @@ export function HarmonyTab() {
           <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
         </div>
         <dl className="readout mono" id="baseValues" data-open={moreValues}>
-          <div className="extra"><dt>RGB</dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(' ')}</dd></div>
-          <div><dt>OKLCH</dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd></div>
-          <div><dt>On white</dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd></div>
-          <div className="extra"><dt>HSL</dt><dd>{Math.round(hsl.h)}° {pct(hsl.s)} {pct(hsl.l)}</dd></div>
-          <div className="extra"><dt>On black</dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd></div>
+          <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(' ')}</dd></div>
+          <div><dt><Term id="oklch">OKLCH</Term></dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd></div>
+          <div><dt><Term id="contrast">On white</Term></dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd></div>
+          <div className="extra"><dt><Term id="hsl">HSL</Term></dt><dd>{Math.round(hsl.h)}° {pct(hsl.s)} {pct(hsl.l)}</dd></div>
+          <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd></div>
         </dl>
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
           {moreValues ? 'Fewer values' : 'More values'}
         </button>
-        <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
       <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
       <div className="base-opts">
-        <label className="field inline">
-          <span>Wheel</span>
-          <select value={model} onChange={e => set({ model: e.target.value as ModelId })}>
+        <div className="field inline">
+          <Term id="wheel">Wheel</Term>
+          <select aria-label="Wheel" value={model} onChange={e => set({ model: e.target.value as ModelId })}>
             {Object.entries(Theory.MODELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-        </label>
-        <label className="check" title="Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.">
-          <input type="checkbox" checked={vary} aria-describedby="varyHint" onChange={e => set({ vary: e.target.checked })} />
-          <span>Vary lightness</span>
+        </div>
+        {/* The words open their definition, so the box carries its own name. */}
+        <span className="check">
+          <input type="checkbox" checked={vary} aria-label="Vary lightness" aria-describedby="varyHint" onChange={e => set({ vary: e.target.checked })} />
+          <Term id="vary">Vary lightness</Term>
           <span className="sr-only" id="varyHint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</span>
-        </label>
+        </span>
         <p className="hint">{MODEL_HINTS[model]}</p>
+      </div>
+      <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
       <div className="cards two" id="schemeCards">
         {schemes.map(({ s, colors }) => (
-          <SchemeCard key={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />
+          <SchemeCard key={s.id} id={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />
         ))}
       </div>
     </section>

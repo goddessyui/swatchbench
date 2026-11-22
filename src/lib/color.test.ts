@@ -48,7 +48,7 @@ describe('color', () => {
   });
 });
 
-describe('APCA (WCAG 3 draft)', () => {
+describe('APCA', () => {
   // Reference values published with APCA-W3 0.0.98G.
   it('matches the published black/white values', () => {
     expect(apca('#000000', '#FFFFFF')).toBeCloseTo(106.04, 1);

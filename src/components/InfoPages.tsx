@@ -75,7 +75,7 @@ function Accessibility() {
         <li>Every section works with a keyboard: Tab, arrow keys between tabs, arrow keys to turn the color wheel, Esc to close dialogs, and a “Skip to content” link.</li>
         <li>Text meets AA contrast on every background option, including the custom one.</li>
         <li>The layout works from 320px wide and at 200% zoom without scrolling sideways, and respects reduced-motion settings.</li>
-        <li>The Preview tab checks your own palettes against WCAG contrast and can simulate four kinds of color-vision deficiency.</li>
+        <li>The Mockups tab checks your own palettes against WCAG contrast and can simulate four kinds of color-vision deficiency.</li>
         <li>An automated accessibility audit of every section runs on every change, alongside keyboard and layout tests.</li>
       </ul>
 

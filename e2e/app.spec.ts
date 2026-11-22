@@ -18,7 +18,7 @@ const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).
 const undo = (page: Page) => page.keyboard.press('Control+z')
 
 test('harmony schemes follow the base color', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await expect(page.locator('#schemeCards .card')).toHaveCount(8)
   const hex = page.getByLabel('Hex', { exact: true })
   await hex.fill('#C2272D')
@@ -27,7 +27,7 @@ test('harmony schemes follow the base color', async ({ page, errors }) => {
 })
 
 test('the hex field waits for a full code and explains a wrong one', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const hex = page.getByLabel('Hex', { exact: true })
   const baseHex = page.locator('#schemeCards .card').first().locator('.chip-hex').first()
   await expect(baseHex).toHaveText('#2F6FB0')
@@ -52,7 +52,7 @@ test('the hex field waits for a full code and explains a wrong one', async ({ pa
 test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.clock.install()
-  await page.goto('/')
+  await page.goto('/#harmony')
   const chip = page.locator('#schemeCards .card').first().locator('.chip').first()
   const label = chip.locator('.chip-hex')
   await chip.click({ position: { x: 10, y: 40 } })
@@ -68,6 +68,47 @@ test('a copied swatch says so on the swatch itself', async ({ page, context, err
   await expect(label).toHaveText('Copied ✓')
   await page.clock.runFor(400)
   await expect(label).toHaveText('#2F6FB0')
+  void errors
+})
+
+test('Home: the site opens on it, the logo returns to it, and its cards start each tool', async ({ page, errors }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Find colors that work together.' })).toBeVisible()
+  await expect(page).toHaveURL(/#home$/)
+  await expect(page).toHaveTitle(/^Home · Swatchbench/)
+  // Home is the first tab.
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Home')
+  await expect(page.getByRole('tab').first()).toHaveText('Home')
+  for (const [card, panel] of [['Start from a color', 'Color wheel'], ['Start from a feeling', 'Mood'], ['Start from a picture', 'Image']]) {
+    await page.getByRole('button', { name: card }).click()
+    await expect(page.getByRole('tabpanel', { name: panel })).toBeVisible()
+    await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  }
+  // The Home tab leads there as well.
+  await tab(page, 'Mood')
+  await tab(page, 'Home')
+  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  // Saved palettes show up on Home and open in Mockups.
+  await expect(page.locator('.home-recent')).toHaveCount(0)
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
+  await page.getByRole('button', { name: 'Open From preview in Mockups' }).click()
+  await expect(page.getByRole('tabpanel', { name: 'Mockups' })).toBeVisible()
+  void errors
+})
+
+test('Mood builds around the base color by default', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const anchor = page.getByRole('checkbox', { name: 'Build around my color' })
+  await expect(anchor).toBeChecked()
+  // Every palette leads with the base color.
+  await expect(page.locator('#moodCards .card')).toHaveCount(6)
+  const leads = await page.locator('#moodCards .card').evaluateAll(cards => cards.map(c => c.querySelector('.chip-hex')?.textContent))
+  expect(leads).toEqual(Array(6).fill('#2F6FB0'))
+  await anchor.uncheck()
+  await expect.poll(() => cardHexes(page, '#moodCards').then(h => h[0])).not.toBe('#2F6FB0')
   void errors
 })
 
@@ -154,47 +195,143 @@ test('shared links open Preview, and Fix all repairs contrast', async ({ page, e
 const previewHexes = (page: Page) => page.locator('.pv-swatch').evaluateAll(els => els.map(e => e.getAttribute('title')!.slice(0, 7)))
 
 test('the Preview tab shows the palette last worked on, once', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   // A new base color in Harmony: Preview shows the scheme the wheel shows (the first card).
   await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
   const scheme = await cardHexes(page, '#schemeCards')
-  await tab(page, 'Preview')
+  await tab(page, 'Mockups')
   await expect.poll(() => previewHexes(page)).toEqual(scheme)
   // Replacing Preview's palette can be undone.
   await undo(page)
   await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#E59A3A', '#7FA7D6'])
   // Preview's own edits stay when nothing new was picked elsewhere.
   await page.getByRole('button', { name: 'Add a color' }).click()
-  await tab(page, 'Harmony')
-  await tab(page, 'Preview')
+  await tab(page, 'Color wheel')
+  await tab(page, 'Mockups')
   await expect(page.locator('.pv-swatch')).toHaveCount(4)
   // A shuffle in Mood: Preview shows the first palette.
   await tab(page, 'Mood')
   await page.locator('#shuffleMood').click()
   const mood = await cardHexes(page, '#moodCards')
-  await tab(page, 'Preview')
+  await tab(page, 'Mockups')
   await expect.poll(() => previewHexes(page)).toEqual(mood)
   void errors
 })
 
+test('clicking a palette card picks it for Preview', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
+  // The base color change queued the first scheme; clicking another card replaces it.
+  const triadic = page.locator('#schemeCards .card').filter({ has: page.getByRole('heading', { name: 'Triadic' }) })
+  await triadic.locator('.card-title').click()
+  const colors = await triadic.locator('.chip-hex').allTextContents()
+  await tab(page, 'Mockups')
+  await expect.poll(() => previewHexes(page)).toEqual(colors)
+  // The card's own Preview button still opens exactly that card, and nothing is left queued.
+  await tab(page, 'Color wheel')
+  const square = page.locator('#schemeCards .card').filter({ has: page.getByRole('heading', { name: 'Square' }) })
+  const squareColors = await square.locator('.chip-hex').allTextContents()
+  await square.getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect.poll(() => previewHexes(page)).toEqual(squareColors)
+  await page.getByRole('button', { name: 'Add a color' }).click()
+  const edited = await previewHexes(page)
+  await tab(page, 'Color wheel')
+  await tab(page, 'Mockups')
+  await expect.poll(() => previewHexes(page)).toEqual(edited)
+  void errors
+})
+
+test('Neutrals swap the background, surface, and text, and can be undone', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  const pill = (role: string) => page.locator(`.role[data-role="${role}"] .role-pill`)
+  const tintedBg = await pill('bg').getAttribute('data-hex')
+  await page.locator('#pvNeutrals').selectOption('warm')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#F0EEE9')
+  await expect(pill('text')).toHaveAttribute('data-hex', '#292524')
+  await expect(page.getByLabel('Color vision')).toHaveValue('none')
+  // The dark theme uses the dark set of the same neutrals.
+  await page.locator('[data-theme="dark"]').click()
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#0C0A09')
+  await page.locator('[data-theme="light"]').click()
+  await page.locator('#pvNeutrals').selectOption('pure')
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#FFFFFF')
+  await undo(page)
+  await expect(pill('bg')).toHaveAttribute('data-hex', '#F0EEE9')
+  await page.locator('#pvNeutrals').selectOption('tinted')
+  await expect(pill('bg')).toHaveAttribute('data-hex', tintedBg!)
+  void errors
+})
+
+test('the role picker previews, keeps, cancels, takes any hex, and goes back to auto', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  const pill = page.locator('.role[data-role="text"] .role-pill')
+  const site = page.locator('#site')
+  const siteText = () => site.evaluate(el => getComputedStyle(el).getPropertyValue('--s-text').trim().toUpperCase())
+  const auto = await pill.getAttribute('data-hex')
+  await pill.click()
+  const panel = page.getByRole('dialog', { name: 'Text color' })
+  await expect(panel).toBeVisible()
+  // Each swatch names its color and says how it reads against the partner color.
+  await expect(panel.getByRole('radio', { name: /^#000000, Black\. AAA, [\d.]+ to 1 against your background, for body text$/ })).toBeVisible()
+  await expect(panel.getByText("Auto is your primary's hue at a set lightness.", { exact: false })).toBeVisible()
+  // The grades are explained in plain words, with their source.
+  await panel.getByText('What do AAA, AA, and Fails mean?').click()
+  await expect(panel.getByText('Readable for most people. The usual minimum for websites.')).toBeVisible()
+  await expect(panel.getByText(/come from WCAG 2\.2/)).toBeVisible()
+  // Hover previews on the mockup without keeping it; Esc cancels.
+  await panel.getByRole('radio', { name: /^#000000,/ }).hover()
+  await expect.poll(siteText).toBe('#000000')
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect.poll(siteText).toBe(auto)
+  await expect(pill).toBeFocused()
+  // A click keeps it, as one undo step.
+  await pill.click()
+  await panel.getByRole('radio', { name: /^#000000,/ }).click()
+  await expect(pill).toHaveAttribute('data-hex', '#000000')
+  await undo(page)
+  await expect(pill).toHaveAttribute('data-hex', auto!)
+  // Any hex can be typed.
+  await pill.click()
+  await panel.getByLabel('Hex for Text').fill('#3A1F5C')
+  await panel.getByLabel('Hex for Text').press('Enter')
+  await expect(pill).toHaveAttribute('data-hex', '#3A1F5C')
+  // Back to auto drops the manual pick.
+  await pill.click()
+  await panel.getByRole('button', { name: 'Back to auto' }).click()
+  await expect(pill).toHaveAttribute('data-hex', auto!)
+  void errors
+})
+
 test('a shared link wins over a palette waiting for Preview', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.getByLabel('Hex', { exact: true }).fill('#C2272D')
   await page.evaluate(() => { location.hash = '#preview/F2C14E-F5E6A8-A8D5E2' })
   await expect(page.locator('.pv-swatch')).toHaveCount(3)
   await expect.poll(() => previewHexes(page)).toEqual(['#F2C14E', '#F5E6A8', '#A8D5E2'])
-  await tab(page, 'Harmony')
-  await tab(page, 'Preview')
+  await tab(page, 'Color wheel')
+  await tab(page, 'Mockups')
   await expect.poll(() => previewHexes(page)).toEqual(['#F2C14E', '#F5E6A8', '#A8D5E2'])
   void errors
 })
 
 test('every preview layout renders', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
-  for (const layout of ['shop', 'portfolio', 'app', 'social', 'website']) {
+  for (const layout of ['shop', 'app', 'social', 'packaging', 'poster', 'website']) {
     await page.locator(`[data-layout="${layout}"]`).click()
     await expect(page.locator(`#site .layout[data-for="${layout}"]`)).toBeVisible()
   }
+  // The sample website's own nav switches between its four pages.
+  const site = page.locator('#site')
+  await expect(site.getByRole('heading', { name: 'Interfaces that feel like they were made for you.' })).toBeVisible()
+  for (const [pg, heading] of [['work', 'Selected work'], ['services', 'What I do'], ['contact', "Let's make something."], ['home', 'Interfaces that feel like they were made for you.']]) {
+    await site.locator(`[data-page="${pg}"]`).click()
+    await expect(site.locator(`[data-page="${pg}"]`)).toHaveAttribute('aria-pressed', 'true')
+    await expect(site.getByRole('heading', { name: heading })).toBeVisible()
+  }
+  // The hero's buttons lead to the Work and Services pages.
+  await site.getByRole('button', { name: 'See selected work' }).click()
+  await expect(site.getByRole('heading', { name: 'Selected work' })).toBeVisible()
   void errors
 })
 
@@ -234,7 +371,7 @@ test('the brand sheet offers no download until the sheet for the current colors 
 })
 
 test('art-app swatch files download with valid contents', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const card = page.locator('#schemeCards .card').first()
   await card.getByRole('button', { name: 'More' }).click()
   await page.getByRole('menuitem', { name: 'Export' }).click()
@@ -252,7 +389,7 @@ test('art-app swatch files download with valid contents', async ({ page, errors 
 })
 
 test('the More menu works by keyboard', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const more = page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' })
   await more.focus()
   await page.keyboard.press('Enter')
@@ -298,7 +435,7 @@ test('saved palettes: tags, search, delete with undo, backup and restore', async
 })
 
 test('a palette saved in another tab survives activity in this one', async ({ page, context, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const other = await context.newPage()
   await other.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   await other.locator('#pvSave').click()
@@ -338,11 +475,11 @@ test('a rename in another tab shows here and is not written over', async ({ page
 })
 
 test("another tab's base color doesn't move this tab's", async ({ page, context, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const baseHex = page.locator('#schemeCards .card').first().locator('.chip-hex').first()
   await expect(baseHex).toHaveText('#2F6FB0')
   const other = await context.newPage()
-  await other.goto('/')
+  await other.goto('/#harmony')
   await other.getByLabel('Hex', { exact: true }).fill('#C2272D')
   await expect(other.locator('#schemeCards .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
   // Give this tab's storage event time to arrive, then check nothing moved.
@@ -354,7 +491,7 @@ test("another tab's base color doesn't move this tab's", async ({ page, context,
 
 test('offline: the service worker keeps one copy of the page and serves it for any URL', async ({ page, context, errors }) => {
   test.skip(!!process.env.BASE_URL, 'changes the network state of the live site test run')
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.evaluate(() => navigator.serviceWorker.ready)
   // A second load runs through the now-active worker.
   await page.goto('/?from=link')
@@ -417,7 +554,7 @@ test('bad stored settings are ignored, and stored palettes kept', async ({ page,
     state: { base: 'not a color', ground: 'custom', groundCustom: 7, model: 'nope', saved: [{ id: 1, name: 'Kept', tags: [], colors: ['#2F6FB0', '#E59A3A'], at: '2026-11-13T00:00:00.000Z' }, 'junk'] },
     version: 0,
   })))
-  await page.goto('/')
+  await page.goto('/#harmony')
   await expect(page.locator('#schemeCards .card')).toHaveCount(8)
   await tab(page, 'Saved')
   await expect(page.locator('#savedCards .card')).toHaveCount(1)
@@ -426,7 +563,7 @@ test('bad stored settings are ignored, and stored palettes kept', async ({ page,
 })
 
 test('a dialog stays open when a text selection ends on the backdrop, and closes on a backdrop click', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.locator('#schemeCards .card').first().getByRole('button', { name: 'More' }).click()
   await page.getByRole('menuitem', { name: 'Export' }).click()
   const dialog = page.locator('#exportDialog')
@@ -444,7 +581,7 @@ test('a dialog stays open when a text selection ends on the backdrop, and closes
 
 test('service worker: installs the app files up front and refreshes files without hashed names', async ({ page, errors }) => {
   test.skip(!!process.env.BASE_URL, 'changes the cache of the live site test run')
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.evaluate(() => navigator.serviceWorker.ready)
   const cached = async (path: string) => page.evaluate(async p => {
     const res = await caches.match(p)
@@ -570,7 +707,7 @@ test('the Preview More menu opens beside its button at 360px @phone', async ({ p
 test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
   for (const width of [320, page.viewportSize()!.width, 640]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
+    for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory']) {
       await page.goto('/#' + t)
       await page.waitForTimeout(150)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -581,13 +718,13 @@ test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async
 })
 
 test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
 
-  await page.getByRole('tab', { name: 'Harmony' }).focus()
+  await page.getByRole('tab', { name: 'Color wheel' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Mood' })).toBeFocused()
   await expect(page.getByRole('tab', { name: 'Mood' })).toHaveAttribute('aria-selected', 'true')
@@ -595,7 +732,9 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   await page.keyboard.press('End')
   await expect(page.getByRole('tab', { name: 'Theory' })).toBeFocused()
   await page.keyboard.press('Home')
-  await expect(page.getByRole('tabpanel', { name: 'Harmony' })).toBeVisible()
+  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('tabpanel', { name: 'Color wheel' })).toBeVisible()
 
   const wheel = page.getByRole('slider', { name: 'Hue of the base color' })
   const before = await wheel.getAttribute('aria-valuenow')
@@ -605,8 +744,44 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   void errors
 })
 
+test('Theory: every entry has a plain summary and a picture; the full text and sources are there too', async ({ page, errors }) => {
+  await page.goto('/#theory')
+  const entries = page.locator('.entry')
+  await expect(entries).toHaveCount(29)
+  await expect(page.locator('.entry .tf')).toHaveCount(29)
+  await expect(page.locator('.entry .short')).toHaveCount(29)
+  const chevreul = page.locator('#entry-chevreul')
+  await expect(chevreul.locator('figcaption')).toContainText('exactly the same gray')
+  await chevreul.getByText('Read more').click()
+  await expect(chevreul.getByText(/Gobelins tapestry works/)).toBeVisible()
+  await expect(page.locator('#entry-wcag .sources a').first()).toHaveAttribute('href', 'https://www.w3.org/TR/WCAG22/')
+  // Pictures marked "Your colors" follow the Mockups palette.
+  await expect(page.locator('#entry-cvd figcaption')).toContainText('Your colors.')
+  void errors
+})
+
+test('plain-language terms open a definition, close with Esc, and are listed in the glossary', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const term = page.locator('#schemeCards .card').first().getByRole('button', { name: 'Complementary' })
+  await term.click()
+  await expect(page.getByRole('note')).toContainText('Colors opposite each other on the color wheel')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('note')).toHaveCount(0)
+  await expect(term).toBeFocused()
+  // The checkbox keeps its name while its words open the definition.
+  await expect(page.getByRole('checkbox', { name: 'Vary lightness' })).toBeVisible()
+  // Role panels say what each role is for.
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('.role[data-role="surface"] .role-pill').click()
+  await expect(page.getByRole('dialog', { name: 'Surface color' })).toContainText('cards, panels, and boxes')
+  await page.keyboard.press('Escape')
+  await page.goto('/#theory')
+  await expect(page.locator('#glossary dt')).toHaveCount(32)
+  void errors
+})
+
 test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.getByRole('link', { name: 'Privacy and terms' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible()
   await expect(page).toHaveTitle(/^Privacy · Swatchbench/)
@@ -620,7 +795,7 @@ test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) 
 })
 
 test('a footer tool link opens its tab at the top, with focus on the content', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   await page.locator('.site-footer').scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await page.locator('.site-footer').getByRole('link', { name: 'Mood', exact: true }).click()
@@ -643,7 +818,7 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
   // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
-  for (const t of ['harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses']) {
+  for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses']) {
     test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)
       await page.waitForTimeout(200)
@@ -652,6 +827,9 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
         // The Preview mock site's colors come from the user's palette; their contrast is what
         // the tool's own contrast checker reports on, so it is excluded here.
         .exclude('#site')
+        // The WCAG picture on the Theory page shows a failing contrast on purpose, as the example
+        // of what fails. It's hidden from screen readers and described in its caption.
+        .exclude('#entry-wcag .tf-lines')
         // The "Aa" samples beside each contrast result show the pair being checked, failing
         // pairs included; the ratio and AA/AAA label next to them carry the information.
         .exclude('#contrastTable .pair')
@@ -664,7 +842,7 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
 })
 
 test('the first scheme shows on the first screen of a phone @phone', async ({ page, errors }) => {
-  await page.goto('/')
+  await page.goto('/#harmony')
   const box = await page.locator('#schemeCards .card .strip').first().boundingBox()
   expect(box!.y + 40, 'first strip starts on screen').toBeLessThan(page.viewportSize()!.height)
   void errors

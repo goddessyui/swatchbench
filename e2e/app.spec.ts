@@ -282,14 +282,23 @@ test('exports include dark-mode tokens', async ({ page, errors }) => {
   void errors
 })
 
-test('the white and black alternatives page shows samples and tries one in Mockups', async ({ page, errors }) => {
-  await page.goto('/#alternatives')
-  await expect(page.getByRole('heading', { level: 1, name: 'White and black alternatives' })).toBeVisible()
-  await expect(page.locator('.alt')).toHaveCount(17)
-  await page.locator('.alt').filter({ hasText: 'Cloud Dancer' }).getByRole('button', { name: 'Try in Mockups' }).click()
+test('the Off-whites and Off-blacks tabs show posters in the picked colors and try one in Mockups', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-C2711B-7FA7D6')
+  await tab(page, 'Off-whites')
+  await expect(page.getByRole('heading', { level: 1, name: 'Alternatives to white' })).toBeVisible()
+  const whites = page.locator('#tab-whites .alt')
+  await expect(whites).toHaveCount(10)
+  // The poster shapes use the picked colors.
+  await expect(whites.first().locator('.ap-1')).toHaveCSS('background-color', 'rgb(47, 111, 176)')
+  await whites.filter({ hasText: 'Cloud Dancer' }).getByRole('button', { name: 'Try in Mockups' }).click()
   await expect(page.locator('.role[data-role="bg"] .role-pill')).toHaveAttribute('data-hex', '#F0EEE9')
   await undo(page)
   await expect(page.locator('.role[data-role="bg"] .role-pill')).not.toHaveAttribute('data-hex', '#F0EEE9')
+  await tab(page, 'Off-blacks')
+  await expect(page.locator('#tab-blacks .alt')).toHaveCount(7)
+  // Old links to the page these tabs replaced still land somewhere sensible.
+  await page.goto('/#alternatives')
+  await expect(page.getByRole('heading', { level: 1, name: 'Alternatives to white' })).toBeVisible()
   void errors
 })
 
@@ -791,7 +800,7 @@ test('the Preview More menu opens beside its button at 360px @phone', async ({ p
 test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async ({ page, errors }) => {
   for (const width of [320, page.viewportSize()!.width, 640]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'alternatives']) {
+    for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'whites', 'blacks', 'theory']) {
       await page.goto('/#' + t)
       await page.waitForTimeout(150)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -902,7 +911,7 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
   // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
-  for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses', 'alternatives']) {
+  for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses', 'whites', 'blacks']) {
     test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)
       await page.waitForTimeout(200)

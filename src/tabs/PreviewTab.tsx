@@ -178,7 +178,7 @@ export function PreviewTab() {
           }}>
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
-          <a className="link sf-use-base" href="#alternatives">Samples</a>
+          <a className="link sf-use-base" href="#whites">Samples</a>
         </div>
         <div className="field inline">
           <Term id="cvd">Color vision</Term>

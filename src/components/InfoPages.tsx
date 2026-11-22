@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import { LICENSES } from '../generated/licenses'
 import type { InfoId } from '../state/store'
-import { AlternativesPage } from './AlternativesPage'
 
 const UPDATED = 'October 27, 2026'
 const PORTFOLIO = 'https://tzarinapaula-it.vercel.app'
@@ -114,5 +113,5 @@ function Licenses() {
 }
 
 export function InfoPage({ id }: { id: InfoId }) {
-  return id === 'privacy' ? <Privacy /> : id === 'accessibility' ? <Accessibility /> : id === 'alternatives' ? <AlternativesPage /> : <Licenses />
+  return id === 'privacy' ? <Privacy /> : id === 'accessibility' ? <Accessibility /> : <Licenses />
 }

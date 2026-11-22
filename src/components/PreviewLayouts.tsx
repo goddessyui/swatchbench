@@ -29,7 +29,7 @@ function Website() {
         <div className="hero-split">
           <div className="hero-copy">
             <p className="site-eyebrow">UI, web &amp; brand design</p>
-            <h2>Interfaces that feel like they were made for you.</h2>
+            <h2>Interfaces that feel like they were <em className="site-serif">made for you</em>.</h2>
             <p className="site-lede">I design apps, websites, and brand identities for small teams who care how things look and work. Lately: <span className="site-link">a banking app, a bakery brand, and a color tool</span>.</p>
             <div className="site-ctas">
               <button type="button" className="site-btn" onClick={() => setPage('work')}>See selected work</button>
@@ -43,7 +43,7 @@ function Website() {
 
       {page === 'work' && (
         <div className="work">
-          <h2 className="site-h">Selected work</h2>
+          <h2 className="site-h">Selected <em className="site-serif">work</em></h2>
           <div className="work-grid">
             <div className="work-tile w1"><div className="work-img app" /><p><span className="site-tag accent">UI</span><b>Pera, a banking app</b><span>Onboarding to first transfer in 90 seconds.</span></p></div>
             <div className="work-tile w2"><div className="work-img identity"><span>Aa</span></div><p><span className="site-tag accent">Brand</span><b>Salt &amp; Crumb</b><span>Identity for a neighborhood bakery.</span></p></div>
@@ -73,7 +73,7 @@ function Website() {
       {page === 'contact' && (
         <div className="contact">
           <div>
-            <h2 className="site-h">Let's make something.</h2>
+            <h2 className="site-h">Let's make <em className="site-serif">something</em>.</h2>
             <p className="site-lede">Tell me about your product or brand. I reply within two working days.</p>
             <span className="site-btn">Book a 20-minute call</span>
           </div>
@@ -131,7 +131,7 @@ export function PreviewLayouts() {
         <div className="post">
           <div className="post-art"><i className="ring" /><i className="sun" /></div>
           <p className="post-kicker">Commissions open · January 2027</p>
-          <h2>Now booking brand and UI projects.</h2>
+          <h2>Now booking <em className="site-serif">brand and UI</em> projects.</h2>
           <div className="post-foot"><span className="site-tag accent">2 spots</span><span>@goddessyui</span></div>
         </div>
       </div>
@@ -144,7 +144,7 @@ export function PreviewLayouts() {
               <i className="pack-lid" />
               <Logo />
               <span className="pack-sticker">Limited run of 200</span>
-              <h2>Color Study</h2>
+              <h2>Color <em className="site-serif">Study</em></h2>
               <p>Six risograph prints · A5 · Set no. 03</p>
               <div className="pack-band" aria-hidden="true"><i className="p" /><i className="s" /><i className="a" /><i className="t" /></div>
             </div>
@@ -165,7 +165,7 @@ export function PreviewLayouts() {
           <div className="poster">
             <div className="poster-art" aria-hidden="true"><i className="pa-1" /><i className="pa-2" /><i className="pa-3" /></div>
             <div className="poster-top"><span>goddessyui</span><span>Talk · 2027</span></div>
-            <h2>Color is a system.</h2>
+            <h2>Color is a <em className="site-serif">system</em>.</h2>
             <div className="poster-info">
               <p><b>Sat, January 23</b>4:00 PM</p>
               <p><b>Design Week</b>Main hall, free entry</p>

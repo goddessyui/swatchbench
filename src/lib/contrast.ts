@@ -29,6 +29,10 @@ export function contrastChecks(roles: Roles): ContrastCheck[] {
     // Links in body text are body text, so they need the full 4.5:1 (guide §7).
     { label: 'Links and logo (primary) on background', fg: roles.primary, bg: roles.bg, large: false, role: 'primary', passes: c => Color.contrast(c, roles.bg) >= 4.5 },
     { label: 'Outline-button border vs. background', fg: roles.secondary, bg: roles.bg, large: true, role: 'secondary', passes: c => Color.contrast(c, roles.bg) >= 3 },
+    // Borders and focus rings need 3:1 against what's behind them (WCAG 1.4.11). On the background
+    // the text and link checks above already guarantee it; on cards nothing else does.
+    { label: 'Outline-button border on surface cards', fg: roles.secondary, bg: roles.surface, large: true, role: 'secondary', passes: c => Color.contrast(c, roles.surface) >= 3 },
+    { label: 'Focus ring (primary) on surface cards', fg: roles.primary, bg: roles.surface, large: true, role: 'primary', passes: c => Color.contrast(c, roles.surface) >= 3 },
   ]
 }
 export const checkFails = (ck: ContrastCheck) => Color.contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5)

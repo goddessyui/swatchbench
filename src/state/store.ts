@@ -217,7 +217,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   moodPals: null,
   moodGen: 0,
     // Passes every contrast check on the light theme, so the first thing a visitor sees isn't a failure.
-  preview: { colors: ['#2F6FB0', '#CC7A22', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
+  preview: { colors: ['#2F6FB0', '#C2711B', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
   gen: { brand: null, feel: 'any', seed: 0 },
   saved: [],

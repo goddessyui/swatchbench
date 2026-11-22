@@ -185,7 +185,7 @@ test('shared links open Preview, and Fix all repairs contrast', async ({ page, e
   await expect(page.locator('.pv-swatch')).toHaveCount(3)
   await expect(page.locator('#contrastTable .fix').first()).toBeVisible()
   // APCA (WCAG 3 draft) shown beside every WCAG ratio as a second opinion.
-  await expect(page.locator('#contrastTable .lc')).toHaveCount(8)
+  await expect(page.locator('#contrastTable .lc')).toHaveCount(10)
   await expect(page.locator('#contrastTable .lc').first()).toHaveText(/^Lc \d+$/)
   await page.locator('#fixAll').click()
   await expect(page.locator('#contrastTable .fix')).toHaveCount(0)
@@ -205,7 +205,7 @@ test('the Preview tab shows the palette last worked on, once', async ({ page, er
   await expect.poll(() => previewHexes(page)).toEqual(scheme)
   // Replacing Preview's palette can be undone.
   await undo(page)
-  await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#CC7A22', '#7FA7D6'])
+  await expect.poll(() => previewHexes(page)).toEqual(['#2F6FB0', '#C2711B', '#7FA7D6'])
   // Preview's own edits stay when nothing new was picked elsewhere.
   await page.getByRole('button', { name: 'Add a color' }).click()
   await tab(page, 'Color wheel')

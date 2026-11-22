@@ -251,7 +251,7 @@ export function PreviewTab() {
               })}
             </tbody>
           </table>
-          <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1.</p>
+          <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1. Borders and focus rings need 3:1 against whatever is behind them, cards included (WCAG 1.4.11).</p>
           <p className="hint">Lc is APCA, a proposed contrast method that isn't part of any standard yet: about 75 for body text, 60 for large or bold text. It judges thin text and dark mode more realistically. Shown for comparison only; pass and fail follow WCAG 2.2.</p>
           <h2 className="label">Balance</h2>
           <div className="balance">{parts.map(([c, w], i) => <i key={i} style={{ background: sim(c), width: w + '%' }} title={`${c} · ${w}%`} />)}</div>

@@ -321,12 +321,17 @@ select option { background: var(--panel); color: var(--ink); }
 .readout dt { color: var(--ink-3); }
 .readout dd { margin: 0 var(--s-4) 0 0; white-space: nowrap; }
 .more-values { display: none; }
-.wheel-wrap { margin-left: auto; display: grid; }
-#wheel { width: 128px; height: 128px; cursor: grab; touch-action: none; }
+/* The base color, its values, and the wheel settings on the left; the wheel in its own column. */
+.base-area { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto auto 1fr; grid-template-areas: ". wheel" "strip wheel" "hint wheel" "opts wheel" ". wheel"; column-gap: var(--s-7); align-items: center; padding-bottom: var(--space-field); margin-bottom: var(--space-field); border-bottom: 1px solid var(--rule); }
+.base-area .base-strip { grid-area: strip; }
+.base-area #hexHint { grid-area: hint; }
+.base-area .base-opts { grid-area: opts; }
+.wheel-wrap { grid-area: wheel; display: grid; }
+#wheel { width: 220px; height: 220px; cursor: grab; touch-action: none; }
 #wheel:active { cursor: grabbing; }
 #wheel:focus-visible { outline-offset: 4px; border-radius: 50%; }
-@media (min-width: 641px) and (max-width: 1100px) { .readout { grid-template-columns: repeat(2, auto auto); } }
-.base-opts { display: flex; align-items: center; gap: var(--s-2) var(--s-6); flex-wrap: wrap; margin-top: var(--s-4); padding-bottom: var(--space-field); margin-bottom: var(--space-field); border-bottom: 1px solid var(--rule); }
+@media (min-width: 641px) and (max-width: 1100px) { .readout { grid-template-columns: repeat(2, auto auto); } #wheel { width: 180px; height: 180px; } }
+.base-opts { display: flex; align-items: center; gap: var(--s-2) var(--s-6); flex-wrap: wrap; margin-top: var(--s-4); }
 .base-opts .hint { margin: 0; flex: 1 1 320px; }
 
 /* ========== Palette cards ========== */
@@ -1017,6 +1022,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .base-chip { width: 48px; height: 48px; }
   .base-hex input { width: 7.5em; }
   #wheel { width: 96px; height: 96px; }
+  .base-area { grid-template-rows: none; grid-template-areas: "strip strip" "hint hint" "opts wheel"; column-gap: var(--s-3); align-items: start; }
   .readout { order: 5; flex-basis: 100%; grid-template-columns: repeat(2, auto auto); }
   .readout:not([data-open="true"]) .extra { display: none; }
   .more-values { display: inline-flex; order: 6; }

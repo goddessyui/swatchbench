@@ -18,7 +18,7 @@ const ROLES: [RoleKey, string][] = [
   ['primary', 'Primary'], ['secondary', 'Secondary'], ['accent', 'Accent'],
 ]
 const LAYOUTS: [LayoutId, string][] = [
-  ['website', 'Website'], ['shop', 'Shop'], ['app', 'Phone app'], ['social', 'Social post'], ['packaging', 'Packaging'], ['poster', 'Poster'],
+  ['website', 'Website'], ['branding', 'Branding'], ['shop', 'Shop'], ['app', 'Phone app'], ['social', 'Social post'], ['packaging', 'Packaging'], ['poster', 'Poster'],
 ]
 const CVDS: [CvdId, string][] = [
   ['none', 'Typical color vision'], ['protanopia', 'Red-blind (protanopia)'], ['deuteranopia', 'Green-blind (deuteranopia)'],

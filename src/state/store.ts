@@ -26,7 +26,7 @@ export const TAB_LABELS: Record<TabId, string> = {
 }
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
-export type LayoutId = 'website' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
+export type LayoutId = 'website' | 'branding' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
 export type RoleKey = 'bg' | 'surface' | 'text' | 'muted' | 'primary' | 'secondary' | 'accent'
 

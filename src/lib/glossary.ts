@@ -37,6 +37,10 @@ export const GLOSSARY = {
   cvd: { term: 'Color vision', plain: 'About 1 in 12 men of Northern European descent see some colors differently ("color blindness"), most often reds and greens. This shows your colors the way they see them.' },
   pad: { term: 'Pleasure, arousal, dominance', plain: 'Three ways a color can affect mood, from a 1994 study: how pleasant it feels, how calm or exciting, and how gentle or powerful.' },
 
+  // Website generator
+  brand: { term: 'Brand color', plain: 'The one color your brand must use, such as a logo color. The generator keeps it and builds the rest around it.' },
+  feel: { term: 'Feel', plain: 'The mood you want the site to have. Each one uses the hues, lightness, and intensity that research links to that mood.' },
+
   // Website roles (the Mockups tab)
   bg: { term: 'Background', plain: 'The main color behind everything on the page, usually the biggest area.' },
   surface: { term: 'Surface', plain: 'The color of cards, panels, and boxes that sit on the background.' },

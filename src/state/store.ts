@@ -79,6 +79,8 @@ interface State {
   /** Changes whenever the Mood palettes are replaced (new mood, anchor or shuffle), not on edits. */
   moodGen: number
   preview: PreviewState
+  /** The website generator's inputs, for the session only. `seed` steps through its results. */
+  gen: { brand: Hex | null; feel: MoodId | 'any'; seed: number }
   /** The palette last worked on in another tab (a base color, an edit, a pick). Opening the
       Preview tab shows it, once; the Preview tab's own edits stay until there's a newer one. */
   previewNext: Hex[] | null
@@ -91,6 +93,8 @@ interface State {
 
   set: (patch: Partial<State>) => void
   setPreview: (patch: Partial<PreviewState>) => void
+  /** Changing the brand or feel starts the generator's results over. */
+  setGen: (patch: Partial<State['gen']>) => void
   showToast: (msg: string, hex?: Hex, action?: ToastAction) => void
   pushUndo: (label: string, restore: () => void, valid?: () => boolean) => void
   undo: () => void
@@ -204,6 +208,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   moodGen: 0,
   preview: { colors: ['#2F6FB0', '#E59A3A', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
+  gen: { brand: null, feel: 'any', seed: 0 },
   saved: [],
   toast: null,
   undoStack: [],
@@ -225,6 +230,7 @@ export const useStore = create<State>()(persist((set, get) => ({
     set(next)
   },
   setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
+  setGen: patch => set(s => ({ gen: { ...s.gen, ...patch, ...('brand' in patch || 'feel' in patch ? { seed: patch.seed ?? 0 } : {}) } })),
   showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
   pushUndo: (label, restore, valid) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore, valid }] })),
   undo: () => {

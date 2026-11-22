@@ -71,6 +71,19 @@ test('a copied swatch says so on the swatch itself', async ({ page, context, err
   void errors
 })
 
+test('Mood builds around the base color by default', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const anchor = page.getByRole('checkbox', { name: 'Build around my color' })
+  await expect(anchor).toBeChecked()
+  // Every palette leads with the base color.
+  await expect(page.locator('#moodCards .card')).toHaveCount(6)
+  const leads = await page.locator('#moodCards .card').evaluateAll(cards => cards.map(c => c.querySelector('.chip-hex')?.textContent))
+  expect(leads).toEqual(Array(6).fill('#2F6FB0'))
+  await anchor.uncheck()
+  await expect.poll(() => cardHexes(page, '#moodCards').then(h => h[0])).not.toBe('#2F6FB0')
+  void errors
+})
+
 test('mood shuffle can be undone', async ({ page, errors }) => {
   await page.goto('/#mood')
   await expect(page.locator('#moodCards .card')).toHaveCount(6)

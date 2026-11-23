@@ -239,14 +239,23 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 
 /* Tabs: plain text; the current tab is ink with a 2px underline on the header's bottom edge. */
 .tabs { display: flex; gap: var(--s-5); }
-.tabs button {
+.tabs .tab {
+  display: inline-flex; align-items: center; gap: var(--s-1); text-decoration: none; font-family: inherit; line-height: inherit;
   background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 var(--s-1); margin: 0 calc(-1 * var(--s-1)) -1px;
   color: var(--ink-3); cursor: pointer; white-space: nowrap; font-size: var(--text-ui);
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
-.tabs button:focus-visible { outline-offset: -2px; }
+.tabs .tab:hover { color: var(--ink); }
+.tabs .tab.is-current { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+.tabs .tab:focus-visible { outline-offset: -2px; }
+/* Learn (Header.tsx): a disclosure holding the reference pages. */
+.learn { position: relative; display: flex; }
+.learn-btn svg { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
+.learn-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.learn-menu { position: absolute; z-index: 60; top: calc(100% + var(--s-1)); left: calc(-1 * var(--s-3)); min-width: 12rem; margin: 0; padding: var(--s-2); list-style: none; background: var(--panel); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
+.learn-menu a { display: block; padding: var(--s-2) var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-ui); }
+.learn-menu a:hover, .learn-menu a:focus-visible { background: var(--panel-2); }
+.learn-menu a[aria-current="page"] { font-weight: 600; }
 /* Reserve the heavier width so the current tab doesn't shift the others. */
 .tab-label { display: inline-grid; }
 .tab-label::after { content: attr(data-text); font-weight: 500; height: 0; visibility: hidden; overflow: hidden; }
@@ -274,10 +283,10 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 @media (forced-colors: active) {
   .brand-mark { color: CanvasText; }
   /* Backgrounds are dropped in forced colors: fill the current tab. */
-  .tabs button:not([aria-selected="true"]) { border-bottom-color: Canvas; margin-bottom: 0; }
-  .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }
-  .tabs button[aria-selected="true"] .count { color: HighlightText; }
-  .tabs button[aria-selected="true"]:focus-visible { outline-color: HighlightText; }
+  .tabs .tab:not(.is-current) { border-bottom-color: Canvas; margin-bottom: 0; }
+  .tabs .tab.is-current { forced-color-adjust: none; background: Highlight; color: HighlightText; border-bottom-color: Highlight; }
+  .tabs .tab.is-current .count { color: HighlightText; }
+  .tabs .tab.is-current:focus-visible { outline-color: HighlightText; }
   .ground button, .ground-custom, .ground-toggle i { forced-color-adjust: none; }
 }
 
@@ -1141,12 +1150,11 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 @media (max-width: 900px) {
   .image-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-field); }
   .preview-controls { align-items: flex-start; }
-  /* Six tabs don't fit beside the brand: they get their own row and scroll sideways. */
+  /* The sections don't fit beside the brand: they get their own row (six items fit without scrolling). */
   .bar { flex-wrap: wrap; row-gap: 0; }
   .brand, .ground-wrap { min-height: 52px; }
-  .tabs { order: 3; flex-basis: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-left: var(--s-1); padding-right: var(--s-7); scroll-padding-inline: var(--s-7); }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { padding-block: var(--s-2) var(--s-3); margin-bottom: 0; }
+  .tabs { order: 3; flex-basis: 100%; min-width: 0; padding-left: var(--s-1); }
+  .tabs .tab { padding-block: var(--s-2) var(--s-3); margin-bottom: 0; }
 }
 @media (max-width: 640px) {
   .ghost-row { grid-template-columns: minmax(0, 1fr); }
@@ -1266,7 +1274,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 /* Touch: 44px targets where space allows (guide ch. 6, Fitts's law). Chip tools stay at 36px
    so three fit in a narrow swatch, still above WCAG 2.2's 24px minimum. */
 @media (hover: none) and (pointer: coarse) {
-  .tabs button, .filter-tabs button, .seg button, .btn, .pill, .field input, .field select, .toast button { min-height: var(--target-touch); }
+  .tabs .tab, .filter-tabs button, .seg button, .btn, .pill, .field input, .field select, .toast button { min-height: var(--target-touch); }
   .btn.ghost[aria-label] { min-width: var(--target-touch); }
   .chip-tool { width: 36px; height: 36px; }
   .chip-tools { gap: var(--s-2); }
@@ -1315,10 +1323,10 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 
 /* Header tabs: the current tab's underline grows out from the middle. */
 @media not (forced-colors: active) {
-  .tabs button { position: relative; }
-  .tabs button[aria-selected="true"] { border-bottom-color: transparent; }
-  .tabs button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform var(--dur-base) var(--ease); }
-  .tabs button[aria-selected="true"]::after { transform: scaleX(1); }
+  .tabs .tab { position: relative; }
+  .tabs .tab.is-current { border-bottom-color: transparent; }
+  .tabs .tab::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(0); transition: transform var(--dur-base) var(--ease); }
+  .tabs .tab.is-current::after { transform: scaleX(1); }
 }
 
 /* Things you can click that stand on their own lift a little on hover and settle when pressed. */
@@ -1335,3 +1343,32 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 
 /* A finished action pops: "Copied" on a swatch. */
 .chip.copied .chip-hex { animation: swap-in var(--dur-base) var(--ease-pop); }
+
+/* Phone bottom nav (BottomNav.tsx): the four tools and More, fixed above the home bar. */
+.bottom-nav { display: none; }
+@media (max-width: 640px) {
+  :root { --bottom-nav-h: calc(60px + env(safe-area-inset-bottom)); }
+  .bar .tabs, .bar .ground-wrap { display: none; }
+  .bottom-nav { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--rule); }
+  .bottom-nav > a, .bottom-nav > button { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--space-hairline); min-height: 60px; padding: 0; background: none; border: 0; color: var(--ink-3); font-family: inherit; font-size: var(--text-mono); text-decoration: none; cursor: pointer; }
+  .bottom-nav svg { width: 24px; height: 24px; }
+  .bottom-nav [aria-current="page"], .bottom-nav [data-current="true"] { color: var(--ink); font-weight: 600; }
+  .bottom-nav > :focus-visible { outline-offset: -4px; }
+  .more-dot { position: absolute; top: 10px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+  .more-sheet { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-h); max-height: 70vh; overflow-y: auto; padding: var(--s-3); background: var(--panel); color: var(--ink); border-radius: var(--r) var(--r) 0 0; box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
+  .more-sheet ul { list-style: none; margin: 0; padding: 0; }
+  .more-sheet a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-body); }
+  .more-sheet a[aria-current="page"] { font-weight: 600; background: var(--panel-2); }
+  .more-ground { display: grid; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-1); border-top: 1px solid var(--rule); font-size: var(--text-ui); color: var(--ink-2); }
+  .ground.in-sheet { position: static; display: flex; padding: 0; border: 0; box-shadow: none; background: none; animation: none; }
+  /* Keep fixed things clear of the bar. */
+  body { padding-bottom: var(--bottom-nav-h); }
+  .scroll-btns { bottom: calc(var(--bottom-nav-h) + var(--s-3)); }
+  .toast { bottom: calc(var(--bottom-nav-h) + var(--s-3)); }
+  .rp, .rp[data-align="right"] { bottom: var(--bottom-nav-h); }
+}
+@media (forced-colors: active) {
+  .bottom-nav { border-top: 1px solid CanvasText; }
+  .bottom-nav [aria-current="page"], .bottom-nav [data-current="true"] { text-decoration: underline; }
+  .learn-menu, .more-sheet { border: 1px solid CanvasText; }
+}

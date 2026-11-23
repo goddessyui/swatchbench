@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { useStore, TABS, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type GroundId, type TabId } from '../state/store'
+import { useEffect, useRef, useState } from 'react'
+import { useStore, NAV_TOOLS, NAV_LEARN, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type GroundId, type TabId } from '../state/store'
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
@@ -20,7 +20,6 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const savedCount = useStore(s => s.saved.length)
   const navDepth = useStore(s => s.navDepth)
   const set = useStore(s => s.set)
-  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
   const barRef = useRef<HTMLElement>(null)
   const groundRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -43,9 +42,6 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
     return () => ro.disconnect()
   }, [])
 
-  // On phones the tab strip scrolls sideways; keep the current tab in view.
-  useEffect(() => { tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [tab])
-
   useEffect(() => {
     if (!groundOpen) return
     const onDown = (e: PointerEvent) => { if (!groundRef.current?.contains(e.target as Node)) setGroundOpen(false) }
@@ -62,17 +58,6 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
 
   const groundName = ground === 'custom' ? 'Custom ' + groundCustom : GROUNDS.find(g => g.id === ground)?.name ?? ''
 
-  // ARIA tabs pattern: one tab in the Tab order; arrow keys, Home and End move between tabs.
-  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.indexOf(tab)
-    const next = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 } as Record<string, number>)[e.key]
-    if (next === undefined) return
-    e.preventDefault()
-    const t = TABS[(next + TABS.length) % TABS.length]
-    set({ tab: t })
-    tabRefs.current[t]?.focus()
-  }
-
   return (
     <header className="bar" ref={barRef}>
       {/* Phones and installed apps may have no browser back button; this steps back one page. */}
@@ -85,14 +70,17 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
         <BrandMark />
         <span className="brand-name">Swatchbench</span>
       </button>
-      <nav className="tabs" role="tablist" aria-label="Sections">
-        {TABS.map(t => (
-          <button key={t} ref={el => { tabRefs.current[t] = el }} role="tab" id={'tabbtn-' + t} data-tab={t}
-            aria-selected={!info && tab === t} aria-controls={'panel-' + t} tabIndex={tab === t ? 0 : -1}
-            onClick={() => set({ tab: t })} onKeyDown={onTabKey}>
-            <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
-          </button>
-        ))}
+      <nav className="tabs" aria-label="Sections">
+        {NAV_TOOLS.map(t => {
+          const cur = !info && tab === t
+          return (
+            <a key={t} href={'#' + t} data-tab={t} className={'tab' + (cur ? ' is-current' : '')} aria-current={cur ? 'page' : undefined}
+              onClick={e => { e.preventDefault(); set({ tab: t }) }}>
+              <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+            </a>
+          )
+        })}
+        <LearnMenu current={!info && NAV_LEARN.includes(tab) ? tab : null} onPick={t => set({ tab: t })} />
       </nav>
       <Search onShowEntry={onShowEntry} />
       <div className="ground-wrap" ref={groundRef}
@@ -102,19 +90,65 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
           <i data-ground={ground} />
           <span className="ground-toggle-name" aria-hidden="true">{ground === 'custom' ? 'Custom' : groundName}</span>
         </button>
-        <div className="ground" id="groundOptions" data-open={groundOpen} role="group" aria-label="Background behind the colors">
-          {GROUNDS.map(g => (
-            <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id })} />
-          ))}
-          <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
-            title="Your own background: test against the color your palette will actually sit on">
-            <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
-              onOpen={() => set({ ground: 'custom' })}
-              onDraft={h => set({ ground: 'custom', groundCustom: h })}
-              onCommit={h => set({ ground: 'custom', groundCustom: h })} />
-          </label>
-        </div>
+        <GroundPicker id="groundOptions" open={groundOpen} />
       </div>
     </header>
+  )
+}
+
+/** The five background choices. The header shows them (behind a toggle on narrow screens);
+    on phones the More sheet shows them instead (BottomNav.tsx). */
+export function GroundPicker({ id, open, className = '' }: { id?: string; open?: boolean; className?: string }) {
+  const ground = useStore(s => s.ground)
+  const groundCustom = useStore(s => s.groundCustom)
+  const set = useStore(s => s.set)
+  return (
+    <div className={('ground ' + className).trim()} id={id} data-open={open} role="group" aria-label="Background behind the colors"
+      style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
+      {GROUNDS.map(g => (
+        <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id })} />
+      ))}
+      <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
+        title="Your own background: test against the color your palette will actually sit on">
+        <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
+          onOpen={() => set({ ground: 'custom' })}
+          onDraft={h => set({ ground: 'custom', groundCustom: h })}
+          onCommit={h => set({ ground: 'custom', groundCustom: h })} />
+      </label>
+    </div>
+  )
+}
+
+/* Learn: the reference pages, behind one disclosure button (not an ARIA menu: these are links). */
+function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: TabId) => void }) {
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus() } }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  return (
+    <div className="learn" ref={wrap}>
+      <button ref={btn} type="button" className={'tab learn-btn' + (current ? ' is-current' : '')} aria-expanded={open} aria-controls="learnMenu"
+        data-current={current ? 'true' : undefined} onClick={() => setOpen(o => !o)}>
+        <span className="tab-label" data-text="Learn">Learn</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open && (
+        <ul className="learn-menu" id="learnMenu">
+          {NAV_LEARN.map(t => (
+            <li key={t}>
+              <a href={'#' + t} aria-current={current === t ? 'page' : undefined}
+                onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}>{TAB_LABELS[t]}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

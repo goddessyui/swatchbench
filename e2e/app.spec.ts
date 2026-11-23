@@ -920,6 +920,24 @@ test('a link straight to a section has no Back until you move @phone', async ({ 
   void errors
 })
 
+test('the wheel says it can be dragged, and is big enough to drag on a phone @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/#harmony')
+  await expect(page.getByText('Drag the ring to change the color')).toBeVisible()
+  const box = await page.locator('#wheel').boundingBox()
+  expect(box!.width).toBeGreaterThanOrEqual(160)
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+  // Dragging the ring still turns the base color.
+  const before = await page.locator('.base-hex input').inputValue()
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + box!.width - 8, box!.y + box!.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.locator('.base-hex input')).not.toHaveValue(before)
+  void errors
+})
+
 test('the More menu stays on screen at 360px @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#mood')

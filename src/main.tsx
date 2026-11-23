@@ -15,6 +15,9 @@ import '@fontsource/gochi-hand/latin-400.css'
 import './styles.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { initInstall } from './state/install'
+
+initInstall()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

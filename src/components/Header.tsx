@@ -3,6 +3,7 @@ import { useStore, NAV_TOOLS, NAV_LEARN, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
+import { TAB_ICONS, LearnIcon } from './icons'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -23,8 +24,8 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const barRef = useRef<HTMLElement>(null)
   const groundRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
-  // On phones the five background buttons don't fit beside the brand at 44px each,
-  // so they sit behind one toggle. On wider screens the toggle is hidden and this does nothing.
+  // The five backgrounds open from one labeled button, so they don't read as decoration beside
+  // the nav. On phones the More sheet holds them instead.
   const [groundOpen, setGroundOpen] = useState(false)
 
   // The header's height changes as it wraps; publish it so scroll-padding and sticky
@@ -73,10 +74,11 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
       <nav className="tabs" aria-label="Sections">
         {NAV_TOOLS.map(t => {
           const cur = !info && tab === t
+          const Icon = TAB_ICONS[t]!
           return (
             <a key={t} href={'#' + t} data-tab={t} className={'tab' + (cur ? ' is-current' : '')} aria-current={cur ? 'page' : undefined}
               onClick={e => { e.preventDefault(); set({ tab: t }) }}>
-              <span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+              <Icon on={cur} /><span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
             </a>
           )
         })}
@@ -88,7 +90,8 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
         <button ref={toggleRef} className="ground-toggle" aria-expanded={groundOpen} aria-controls="groundOptions"
           aria-label={'Background: ' + groundName} title="Background behind the colors" onClick={() => setGroundOpen(o => !o)}>
           <i data-ground={ground} />
-          <span className="ground-toggle-name" aria-hidden="true">{ground === 'custom' ? 'Custom' : groundName}</span>
+          <span className="ground-toggle-name" aria-hidden="true">Background</span>
+          <svg className="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <GroundPicker id="groundOptions" open={groundOpen} />
       </div>
@@ -96,8 +99,8 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   )
 }
 
-/** The five background choices. The header shows them (behind a toggle on narrow screens);
-    on phones the More sheet shows them instead (BottomNav.tsx). */
+/** The five background choices. The header opens them from its Background button; on phones
+    the More sheet shows them instead (BottomNav.tsx). */
 export function GroundPicker({ id, open, className = '' }: { id?: string; open?: boolean; className?: string }) {
   const ground = useStore(s => s.ground)
   const groundCustom = useStore(s => s.groundCustom)
@@ -136,17 +139,20 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
     <div className="learn" ref={wrap}>
       <button ref={btn} type="button" className={'tab learn-btn' + (current ? ' is-current' : '')} aria-expanded={open} aria-controls="learnMenu"
         data-current={current ? 'true' : undefined} onClick={() => setOpen(o => !o)}>
-        <span className="tab-label" data-text="Learn">Learn</span>
-        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <LearnIcon on={!!current} /><span className="tab-label" data-text="Learn">Learn</span>
+        <svg className="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
         <ul className="learn-menu" id="learnMenu">
-          {NAV_LEARN.map(t => (
-            <li key={t}>
-              <a href={'#' + t} aria-current={current === t ? 'page' : undefined}
-                onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}>{TAB_LABELS[t]}</a>
-            </li>
-          ))}
+          {NAV_LEARN.map(t => {
+            const Icon = TAB_ICONS[t]!
+            return (
+              <li key={t}>
+                <a href={'#' + t} aria-current={current === t ? 'page' : undefined}
+                  onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}><Icon on={current === t} />{TAB_LABELS[t]}</a>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

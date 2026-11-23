@@ -514,6 +514,21 @@ test('the Learn menu holds the reference pages and marks the current one', async
   void errors
 })
 
+test('the backgrounds open from one labeled button in the header', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const toggle = page.locator('header').getByRole('button', { name: /^Background: White/ })
+  await expect(toggle).toContainText('Background')
+  await expect(page.locator('#groundOptions')).toBeHidden()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#groundOptions').getByRole('button', { name: /^Dark background/ }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-ground', 'dark')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#groundOptions')).toBeHidden()
+  await expect(page.locator('header').getByRole('button', { name: /^Background: Dark/ })).toBeFocused()
+  void errors
+})
+
 test('phones get a bottom bar with every section in reach @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/#harmony')

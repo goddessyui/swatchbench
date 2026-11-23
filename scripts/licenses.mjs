@@ -20,6 +20,9 @@ const seen = new Map()
     walk(info.dependencies)
   }
 })(tree.dependencies)
+// Dev packages whose content is copied into the app (scripts/vendor-icons.mjs) ship too.
+const devTree = JSON.parse(execSync('npm ls --depth=0 --json', { cwd: root, encoding: 'utf8' }))
+for (const name of ['@phosphor-icons/react']) seen.set(name, devTree.dependencies[name].version)
 
 const repoUrl = pkg => {
   const r = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url

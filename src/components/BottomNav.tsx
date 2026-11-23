@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react'
 import { useStore, NAV_LEARN, TAB_LABELS, type TabId } from '../state/store'
 import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, TAB_ICONS } from './icons'
 import { GroundPicker } from './Header'
+import { TipsSwitch } from './Tip'
 
 const BAR: [TabId, string, (p: { on?: boolean }) => JSX.Element][] = [
   ['harmony', 'Wheel', WheelIcon], ['mood', 'Mood', MoodIcon], ['image', 'Image', ImageIcon], ['preview', 'Mockups', MockupsIcon],
@@ -59,6 +60,7 @@ export function BottomNav() {
             <span>Background behind the colors</span>
             <GroundPicker className="in-sheet" open />
           </div>
+          <div className="more-tips"><TipsSwitch /></div>
         </div>
       )}
     </nav>

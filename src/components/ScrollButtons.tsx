@@ -1,6 +1,8 @@
 /* Back to top and jump to bottom, floating at the bottom right. "Top" shows once the page has
-   scrolled a screen's worth; "Bottom" shows until the page nearly reaches the end. They scroll
-   smoothly, or jump when the system asks for reduced motion. */
+   scrolled a screen's worth; "Bottom" shows once it has scrolled half a screen, until it nearly
+   reaches the end, so neither covers the first screen. Phones don't get them (styles.css): they
+   covered content there, and phones already scroll fast. They scroll smoothly, or jump when the
+   system asks for reduced motion. */
 import { useEffect, useState } from 'react'
 
 const behavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
@@ -12,7 +14,7 @@ export function ScrollButtons() {
     const measure = () => {
       frame = 0
       const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight
-      const next = { top: y > window.innerHeight * 0.8, bottom: max > window.innerHeight * 0.5 && y < max - 200 }
+      const next = { top: y > window.innerHeight * 0.8, bottom: y > window.innerHeight * 0.5 && y < max - 200 }
       setState(s => (s.top === next.top && s.bottom === next.bottom ? s : next))
     }
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure) }

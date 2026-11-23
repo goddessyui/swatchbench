@@ -35,6 +35,17 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   useEffect(() => { setCopied(false); window.clearTimeout(timer.current) }, [hex])
+  // Touch screens have no hover, so a tap opens the swatch's tools (copy, edit, lock) and a tap
+  // anywhere else closes them. Closed, the swatch shows its code instead of its buttons.
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+  const noHover = () => matchMedia('(hover: none)').matches
   const copyHex = async () => {
     if (await copy(hex, hex)) {
       window.clearTimeout(timer.current)
@@ -44,12 +55,16 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   }
   return (
     <div
-      className={'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '')}
+      ref={ref}
+      className={'chip' + (locked ? ' locked' : '') + (copied ? ' copied' : '') + (open ? ' open' : '')}
       style={{ background: shown, color: Color.bestText(shown), ['--chip-bg' as string]: shown, ...(share !== undefined ? { ['--grow' as string]: share } : null) }}
       title={`${hex} · ${name}${share !== undefined ? ` · suggested area ${Math.round(share * 100)}%` : ''}. Click to copy`}
       // Mouse shortcut only: keyboard and screen-reader users get the same action from the
       // Copy button inside, so the swatch itself isn't a (nested) interactive control.
-      onClick={copyHex}
+      onClick={() => (noHover() ? setOpen(o => !o) : copyHex())}
+      // A screen reader or keyboard reaching a tool opens the swatch, so the tool is visible.
+      onFocus={() => { if (noHover()) setOpen(true) }}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false) }}
     >
       <div className="chip-tools">
         <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copyHex() }}>

@@ -3,8 +3,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
 
 // Every test fails on uncaught errors, console errors or Content Security Policy violations.
-const test = base.extend<{ errors: string[] }>({
-  errors: async ({ page }, use) => {
+// First-visit tips are off unless a test asks for them (test.use({ tips: true })): they move
+// the page down, which tests about layout and position would otherwise have to allow for.
+const test = base.extend<{ errors: string[]; tips: boolean }>({
+  tips: [false, { option: true }],
+  errors: async ({ page, tips }, use) => {
+    if (!tips) await page.addInitScript(() => {
+      if (!localStorage.getItem('swatchbench:v2')) localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false }, version: 1 }))
+    })
     const errors: string[] = []
     page.on('pageerror', e => errors.push('pageerror: ' + e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
@@ -325,6 +331,9 @@ test('scroll buttons jump to the bottom and back to the top', async ({ page, err
   await page.goto('/#theory')
   const top = page.getByRole('button', { name: 'Back to top' }), bottom = page.getByRole('button', { name: 'Jump to bottom' })
   await expect(top).toHaveCount(0)
+  // Neither shows on the first screen, where it would cover content.
+  await expect(bottom).toHaveCount(0)
+  await page.mouse.wheel(0, 600)
   await bottom.click()
   await expect.poll(() => page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true)
   await page.getByRole('button', { name: 'Back to top' }).click()
@@ -544,12 +553,9 @@ test('phones get a bottom bar with every section in reach @phone', async ({ page
   await expect(page.locator('#panel-theory')).toBeVisible()
   await expect(sheet).toHaveCount(0)
   await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
-  // The scroll buttons sit above the bar, not under it.
+  // Phones get no floating scroll buttons: they covered content there.
   await page.mouse.wheel(0, 3000)
-  const btn = page.locator('.scroll-btn[data-show="true"]').first()
-  await expect(btn).toBeVisible()
-  const b = await btn.boundingBox(), barBox = await bar.boundingBox()
-  expect(b!.y + b!.height).toBeLessThanOrEqual(barBox!.y)
+  await expect(page.locator('.scroll-btns')).toBeHidden()
   void errors
 })
 
@@ -1115,6 +1121,8 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
   // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
+  // A first visit, so each tool's tip is audited too.
+  test.use({ tips: true })
   test('more sheet and learn menu open @phone', async ({ page, errors }) => {
     const bar = page.locator('.bottom-nav')
     await page.goto('/#harmony')
@@ -1154,4 +1162,90 @@ test('the first scheme shows on the first screen of a phone @phone', async ({ pa
   const box = await page.locator('#schemeCards .card .strip').first().boundingBox()
   expect(box!.y + 40, 'first strip starts on screen').toBeLessThan(page.viewportSize()!.height)
   void errors
+})
+
+test('Mockups on a phone: the mockup is on the first screen, after the colors, theme, and layout @phone', async ({ page, errors, isMobile }) => {
+  test.skip(!isMobile, 'a touch phone (the phone project) only')
+  await page.goto('/#preview')
+  const site = await page.locator('#site').boundingBox()
+  expect(site!.y + 120, 'the mockup starts on the first screen').toBeLessThan(page.viewportSize()!.height)
+  // The page order matches the screen order, for keyboards and screen readers.
+  const order = await page.locator('#tab-preview').evaluate(el => ['.pv-palette', '#layoutSeg', '#site', '#pvSave', '.start-from', '#pvCvd', '#contrastTable']
+    .map(sel => el.querySelector(sel)!).map((n, i, all) => i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)))
+  expect(order).toEqual(Array(7).fill(true))
+  // Everything still works from there.
+  await page.locator('#layoutSeg [data-layout="poster"]').click()
+  await expect(page.locator('#site')).toHaveAttribute('data-layout', 'poster')
+  void errors
+})
+
+test('a tap opens a swatch on touch screens; closed, it shows its code @phone', async ({ page, errors, isMobile }) => {
+  test.skip(!isMobile, 'a touch phone (the phone project) only')
+  await page.goto('/#mood')
+  const chip = page.locator('#moodCards .card').first().locator('.chip').first()
+  const hex = chip.locator('.chip-hex')
+  await expect(hex).toBeInViewport()
+  await expect(chip.locator('.chip-tools')).toHaveCSS('opacity', '0')
+  // Closed, a tap where a tool would be opens the swatch instead of pressing the hidden tool.
+  await chip.click({ position: { x: 12, y: 12 } })
+  await expect(chip).toHaveClass(/\bopen\b/)
+  await expect(chip.locator('.chip-tools')).toHaveCSS('opacity', '1')
+  await chip.getByRole('button', { name: /^Lock / }).click()
+  await expect(chip.getByRole('button', { name: /^Unlock / })).toHaveAttribute('aria-pressed', 'true')
+  // All three tools fit beside each other, above the code.
+  const tops = await chip.locator('.chip-tool').evaluateAll(ts => ts.map(t => Math.round(t.getBoundingClientRect().top)))
+  expect(new Set(tops).size).toBe(1)
+  const tools = await chip.locator('.chip-tools').boundingBox(), label = await hex.boundingBox()
+  expect(tools!.y + tools!.height).toBeLessThanOrEqual(label!.y)
+  // A tap anywhere else closes it.
+  await page.locator('#tab-mood h1').click()
+  await expect(chip).not.toHaveClass(/\bopen\b/)
+  await expect(chip.locator('.chip-lock')).toBeVisible()
+  void errors
+})
+
+test.describe('first-visit tips', () => {
+  test.use({ tips: true })
+  test('each tool shows its tip once; Got it and Turn off tips hide them, and Learn turns them on again', async ({ page, errors }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/#harmony')
+    const tip = (id: string) => page.locator(`.tip[data-tip="${id}"]`)
+    await expect(tip('harmony')).toBeVisible()
+    await expect(tip('harmony')).toContainText('Drag the ring')
+    await tip('harmony').getByRole('button', { name: 'Got it' }).click()
+    await expect(tip('harmony')).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+    await expect(tip('harmony'), 'a dismissed tip stays dismissed').toHaveCount(0)
+    await tab(page, 'Mood')
+    await expect(tip('mood')).toBeVisible()
+    await tip('mood').getByRole('button', { name: 'Turn off tips' }).click()
+    await expect(page.locator('.toast')).toContainText('Tips are off')
+    await expect(tip('mood')).toHaveCount(0)
+    await tab(page, 'Image')
+    await expect(tip('image')).toHaveCount(0)
+    // The Learn menu's switch shows every tip again, the dismissed ones included.
+    await page.locator('header').getByRole('button', { name: 'Learn' }).click()
+    const sw = page.locator('#learnMenu').getByRole('switch', { name: 'Show tips' })
+    await expect(sw).toHaveAttribute('aria-checked', 'false')
+    await sw.click()
+    await expect(sw).toHaveAttribute('aria-checked', 'true')
+    await expect(tip('image')).toBeVisible()
+    await tab(page, 'Color wheel')
+    await expect(tip('harmony')).toBeVisible()
+    void errors
+  })
+
+  test('the Show tips switch is in the More sheet on phones @phone', async ({ page, errors, isMobile }) => {
+    test.skip(!isMobile, 'a touch phone (the phone project) only')
+    await page.goto('/#preview')
+    await expect(page.locator('.tip[data-tip="preview"]')).toBeVisible()
+    await page.locator('.bottom-nav').getByRole('button', { name: 'More' }).click()
+    const sw = page.locator('#moreSheet').getByRole('switch', { name: 'Show tips' })
+    await expect(sw).toBeInViewport()
+    await sw.click()
+    await expect(sw).toHaveAttribute('aria-checked', 'false')
+    await expect(page.locator('.tip')).toHaveCount(0)
+    void errors
+  })
 })

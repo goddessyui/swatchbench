@@ -11,7 +11,7 @@
    pruned: anything under /assets/ that the cached page no longer reaches, directly or through
    its scripts and stylesheets, is deleted. VERSION only needs a bump when this file's caching
    scheme changes; deploys are handled by the pruning. */
-const VERSION = 'swatchbench-v5'
+const VERSION = 'swatchbench-v6'
 const PAGE = './index.html'
 const STATIC = ['./manifest.webmanifest', './icons/icon.svg']
 
@@ -24,7 +24,16 @@ async function precache() {
   const res = await fetch(PAGE, { cache: 'no-cache' })
   if (!res.ok) throw new Error('page ' + res.status)
   const html = await res.clone().text()
-  await cache.addAll(entriesOf(html).filter(n => /\.(js|css)$/.test(n)).map(n => './assets/' + n))
+  const entries = entriesOf(html).filter(n => /\.(js|css)$/.test(n))
+  await cache.addAll(entries.map(n => './assets/' + n))
+  // Parts the page loads later (Theory, search) are named inside its scripts: cache them now so
+  // they work offline. Each on its own, so one that's gone doesn't stop the rest.
+  const later = new Set()
+  for (const n of entries.filter(n => n.endsWith('.js'))) {
+    const text = await (await cache.match('./assets/' + n)).text()
+    for (const m of text.match(/[\w-]+-[\w-]{8}\.js/g) || []) if (!entries.includes(m)) later.add(m)
+  }
+  await Promise.all([...later].map(n => cache.add('./assets/' + n).catch(() => {})))
   await cache.put(PAGE, res)
   await cache.addAll(STATIC)
 }

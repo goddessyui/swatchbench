@@ -229,3 +229,14 @@ export function describe(hex: Hex): string {
 
 export const hslToHex = (hsl: HSL): Hex => rgbToHex(hslToRgb(hsl));
 export const hexToHsl = (hex: Hex): HSL => rgbToHsl(rgbOf(hex));
+
+// ---------- Copying a color as CSS ----------
+export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'oklch'
+export const COLOR_FORMATS: ColorFormat[] = ['hex', 'rgb', 'hsl', 'oklch']
+/** A color written the way CSS takes it, in the modern space-separated syntax. */
+export function formatColor(hex: Hex, format: ColorFormat): string {
+  if (format === 'rgb') { const { r, g, b } = rgbOf(hex); return `rgb(${[r, g, b].map(v => Math.round(v * 255)).join(' ')})` }
+  if (format === 'hsl') { const { h, s, l } = hexToHsl(hex); return `hsl(${Math.round(h || 0)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)` }
+  if (format === 'oklch') { const { L, C, H } = hexToOklch(hex); return `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${C < 0.0005 ? 0 : Math.round(H || 0)})` }
+  return hex
+}

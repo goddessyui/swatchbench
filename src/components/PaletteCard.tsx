@@ -46,8 +46,10 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
   const noHover = () => matchMedia('(hover: none)').matches
+  const format = useStore(s => s.copyFormat)
+  const text = Color.formatColor(hex, format)
   const copyHex = async () => {
-    if (await copy(hex, hex)) {
+    if (await copy(text, hex)) {
       window.clearTimeout(timer.current)
       setCopied(true)
       timer.current = window.setTimeout(() => setCopied(false), 1200)
@@ -67,7 +69,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false) }}
     >
       <div className="chip-tools">
-        <button className="chip-tool" title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={e => { e.stopPropagation(); copyHex() }}>
+        <button className="chip-tool" title={'Copy ' + text} aria-label={'Copy ' + text} onClick={e => { e.stopPropagation(); copyHex() }}>
           <CopyIcon />
         </button>
         <label className="chip-tool" title="Change this color" onClick={e => e.stopPropagation()}>
@@ -150,7 +152,8 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
     const before = clonePal(pal)
     if (onChange(next) === false) return false
     const key = undoKey?.()
-    pushUndo(label, () => onChange(before), undoKey && (() => undoKey() === key))
+    const same = undoKey && (() => undoKey() === key)
+    pushUndo(label, () => onChange(before), same, { redo: () => onChange(clonePal(next)), valid: same })
     offerPreview(next.colors)
     return true
   }

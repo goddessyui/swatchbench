@@ -333,6 +333,8 @@ test('scroll buttons jump to the bottom and back to the top', async ({ page, err
   await expect(top).toHaveCount(0)
   // Neither shows on the first screen, where it would cover content.
   await expect(bottom).toHaveCount(0)
+  // Theory loads when first opened: wait for its entries before scrolling.
+  await expect(page.locator('#panel-theory .entry').first()).toBeVisible()
   await page.mouse.wheel(0, 600)
   await bottom.click()
   await expect.poll(() => page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)).toBe(true)
@@ -750,14 +752,14 @@ test('a hidden toast leaves nothing to tab to', async ({ page, errors }) => {
   await tab(page, 'Saved')
   await page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
-  await page.clock.runFor(5000)
+  await page.clock.runFor(9000)
   await expect(page.locator('.toast')).not.toHaveClass(/show/)
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
   expect(await page.locator('.toast').evaluate(el => el.querySelectorAll('button, a, input, [tabindex]').length)).toBe(0)
   void errors
 })
 
-test('focus on Undo moves to the content when the toast hides or Undo is used', async ({ page, errors }) => {
+test('the toast stays while Undo has focus or the pointer is on it, and Undo hands focus to the content', async ({ page, errors }) => {
   await page.clock.install()
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   await page.locator('#pvSave').click()
@@ -765,11 +767,17 @@ test('focus on Undo moves to the content when the toast hides or Undo is used', 
   const deleteCard = () => page.locator('#savedCards .card').getByRole('button', { name: 'Delete' }).click()
   await deleteCard()
   await page.getByRole('button', { name: 'Undo' }).focus()
-  await page.clock.runFor(5000)
-  await expect(page.locator('#main')).toBeFocused()
+  await page.clock.runFor(20000)
+  await expect(page.locator('.toast')).toHaveClass(/show/)
+  await page.locator('#main').focus()
+  await page.clock.runFor(9000)
+  await expect(page.locator('.toast')).not.toHaveClass(/show/)
   await undo(page)
   await expect(page.locator('#savedCards .card')).toHaveCount(1)
   await deleteCard()
+  await page.locator('.toast').hover()
+  await page.clock.runFor(20000)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
   await page.getByRole('button', { name: 'Undo' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#savedCards .card')).toHaveCount(1)
@@ -826,6 +834,9 @@ test('service worker: installs the app files up front and refreshes files withou
   const files = await keys()
   expect(files.some(k => /^\/assets\/index-.*\.js$/.test(k))).toBe(true)
   expect(files.some(k => /^\/assets\/index-.*\.css$/.test(k))).toBe(true)
+  // And the parts that load later, so Theory and the search work offline too.
+  expect(files.some(k => /^\/assets\/TheoryTab-.*\.js$/.test(k))).toBe(true)
+  expect(files.some(k => /^\/assets\/search-.*\.js$/.test(k))).toBe(true)
   // A file without a hashed name is served from the cache but refreshed behind it.
   await page.evaluate(async () => (await caches.open((await caches.keys())[0])).put('/robots.txt', new Response('stale copy')))
   await page.goto('/?controlled')
@@ -1248,4 +1259,127 @@ test.describe('first-visit tips', () => {
     await expect(page.locator('.tip')).toHaveCount(0)
     void errors
   })
+})
+
+test('redo: Ctrl+Shift+Z, Ctrl+Y, and the Redo button bring back what Undo took', async ({ page, errors }) => {
+  await page.goto('/#mood')
+  const first = () => cardHexes(page, '#moodCards')
+  const before = await first()
+  await page.locator('#shuffleMood').click()
+  const after = await first()
+  expect(after).not.toEqual(before)
+  await page.locator('#tab-mood h1').click()
+  await undo(page)
+  await expect.poll(first).toEqual(before)
+  await page.keyboard.press('Control+Shift+Z')
+  await expect.poll(first).toEqual(after)
+  await undo(page)
+  await expect.poll(first).toEqual(before)
+  await page.keyboard.press('Control+y')
+  await expect.poll(first).toEqual(after)
+  // The toast after an undo offers Redo.
+  await undo(page)
+  await page.locator('.toast').getByRole('button', { name: 'Redo' }).click()
+  await expect.poll(first).toEqual(after)
+  // A new action clears what's left to redo.
+  await undo(page)
+  await page.locator('#shuffleMood').click()
+  await page.locator('#tab-mood h1').click()
+  await page.keyboard.press('Control+Shift+Z')
+  await expect(page.locator('.toast')).toContainText('Nothing to redo')
+  void errors
+})
+
+test('redo restores an edit on a Color wheel card', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const hex = page.locator('#schemeCards .card').first().locator('.chip-hex').nth(1)
+  const before = await hex.textContent()
+  await page.locator('#schemeCards .card').first().getByLabel(/^Change #/).nth(1).fill('#ff00ff')
+  await expect(hex).toHaveText('#FF00FF')
+  await page.locator('#tab-harmony h1').click()
+  await undo(page)
+  await expect(hex).toHaveText(before!)
+  await page.keyboard.press('Control+Shift+Z')
+  await expect(hex).toHaveText('#FF00FF')
+  void errors
+})
+
+test('"?" and the Learn menu open the keyboard shortcuts', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  await page.locator('#tab-harmony h1').click()
+  await page.keyboard.press('Shift+?')
+  const dialog = page.locator('#shortcutsDialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Redo')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.locator('header').getByRole('button', { name: 'Learn' }).click()
+  await page.locator('#learnMenu').getByRole('button', { name: /Keyboard shortcuts/ }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  void errors
+})
+
+test.describe('dark mode', () => {
+  test.use({ colorScheme: 'dark' })
+  test('the background follows the system until one is picked', async ({ page, errors }) => {
+    await page.goto('/#harmony')
+    await expect(page.locator('html')).toHaveAttribute('data-ground', 'dark')
+    await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', /^#29292a$/i)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute('data-ground', 'white')
+    // A picked background stays, whatever the system says, also after a reload.
+    await page.locator('.ground-toggle').click()
+    await page.locator('#groundOptions [data-ground="mid"]').click()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-ground', 'mid')
+    void errors
+  })
+})
+
+test('Copy colors as: swatches and the Color wheel values copy in CSS syntax', async ({ page, context, errors }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#harmony')
+  const clip = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.locator('#baseValues').getByRole('button', { name: /copy oklch\(/ }).click()
+  await expect.poll(clip).toMatch(/^oklch\(53\.\d% 0\.12\d 25\d\)$/)
+  await page.locator('header').getByRole('button', { name: 'Learn' }).click()
+  await page.locator('#learnMenu').getByRole('button', { name: 'RGB' }).click()
+  await expect(page.locator('#learnMenu').getByRole('button', { name: 'RGB' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'Copy rgb(47 111 176)' }).click()
+  await expect.poll(clip).toBe('rgb(47 111 176)')
+  await page.reload()
+  await page.locator('#schemeCards .card').first().getByRole('button', { name: 'Copy rgb(47 111 176)' }).click()
+  await expect.poll(clip).toBe('rgb(47 111 176)')
+  void errors
+})
+
+test('on a phone, Sort sits just above the schemes @phone', async ({ page, errors, isMobile }) => {
+  test.skip(!isMobile, 'a touch phone (the phone project) only')
+  await page.goto('/#harmony')
+  const sort = await page.getByLabel('Sort').boundingBox(), wheel = await page.locator('#wheel').boundingBox()
+  const firstCard = await page.locator('#schemeCards .card').first().boundingBox()
+  expect(sort!.y).toBeGreaterThan(wheel!.y + wheel!.height)
+  expect(sort!.y).toBeLessThan(firstCard!.y)
+  void errors
+})
+
+test.describe('loading on demand', () => {
+  // Without the service worker, whose install fetches every part up front for offline use.
+  test.use({ serviceWorkers: 'block' })
+  test('Theory and the Off-whites page load when first opened', async ({ page, errors }) => {
+  const loaded: string[] = []
+  page.on('request', r => { const m = /assets\/(\w+)-[\w-]{8}\.js$/.exec(r.url()); if (m) loaded.push(m[1]) })
+  await page.goto('/#harmony')
+  await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+  expect(loaded).not.toContain('TheoryTab')
+  await tab(page, 'Theory')
+  await expect(page.locator('#panel-theory .entry').first()).toBeVisible()
+  await tab(page, 'Off-whites')
+  await expect(page.locator('#panel-whites .alt').first()).toBeVisible()
+  void errors
+})
 })

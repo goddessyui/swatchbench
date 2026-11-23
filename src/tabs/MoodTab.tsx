@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Moods from '../lib/moods'
 import * as Theory from '../lib/theory'
-import { LIBRARY } from '../lib/library'
+import type { LIBRARY as LibraryList } from '../lib/library'
 import type { Hex } from '../lib/color'
 import type { MoodId } from '../lib/moods'
 import { useStore, newPal, clonePal, undoAction, type Pal } from '../state/store'
@@ -21,6 +21,9 @@ const nextGen = () => ++lastGen
 const schemeName = (id?: string) => (Theory.SCHEMES.find(s => s.id === id)?.name ?? id ?? '').toLowerCase()
 
 export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) {
+  // The source titles come from the Theory library, which loads on its own (it's large).
+  const [library, setLibrary] = useState<typeof LibraryList | null>(null)
+  useEffect(() => { import('../lib/library').then(m => setLibrary(m.LIBRARY)) }, [])
   const mood = useStore(s => s.mood)
   const seed = useStore(s => s.seed)
   const anchorOn = useStore(s => s.anchor)
@@ -48,7 +51,6 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
     const seedBefore = seed, genBefore = useStore.getState().moodGen, gen = nextGen()
     // Only while these shuffled palettes are still showing: after a new mood, restoring them
     // would show the old mood's palettes under the new mood's name.
-    pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore, moodGen: genBefore }), () => useStore.getState().moodGen === gen)
     const nextSeed = seed + 1
     const fresh = generatePals(mood, nextSeed, anchor).map((p, i) => {
       const old = moodPals?.[i]
@@ -57,6 +59,9 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
       }
       return p
     })
+    // Redo only while the palettes from before the shuffle are back on screen.
+    pushUndo('shuffle', () => set({ moodPals: before, seed: seedBefore, moodGen: genBefore }), () => useStore.getState().moodGen === gen,
+      { redo: () => set({ moodPals: fresh, seed: nextSeed, moodGen: gen }), valid: () => useStore.getState().moodGen === genBefore })
     set({ moodGen: gen, seed: nextSeed, moodPals: fresh })
     // Preview gets the first palette, the one at the top of the list.
     if (fresh.length) offerPreview(fresh[0].colors)
@@ -125,7 +130,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
         <h2 className="label" id="whyTitle">Why these colors</h2>
         <p><strong>{current.name}. </strong>{current.why}</p>
         <p className="srcs">Sources: {current.src.map(id => {
-          const entry = LIBRARY.find(x => x.id === id)
+          const entry = library?.find(x => x.id === id)
           return entry ? <button key={id} className="link" onClick={() => onShowEntry(id)}>{entry.title}</button> : null
         })}</p>
       </section>

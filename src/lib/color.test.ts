@@ -66,3 +66,14 @@ describe('APCA', () => {
     expect(apcaUse(20)).toBe('Too low');
   });
 });
+
+describe('formatColor', () => {
+  it('writes each CSS form', async () => {
+    const { formatColor } = await import('./color')
+    expect(formatColor('#2F6FB0', 'hex')).toBe('#2F6FB0')
+    expect(formatColor('#2F6FB0', 'rgb')).toBe('rgb(47 111 176)')
+    expect(formatColor('#2F6FB0', 'hsl')).toBe('hsl(210 58% 44%)')
+    expect(formatColor('#2F6FB0', 'oklch')).toMatch(/^oklch\(53\.\d% 0\.12\d 25\d\)$/)
+    expect(formatColor('#808080', 'oklch')).toMatch(/ 0\)$/)
+  })
+})

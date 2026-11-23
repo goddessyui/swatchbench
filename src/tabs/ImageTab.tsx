@@ -274,7 +274,7 @@ export function ImageTab() {
           <div className="picked" id="picked">
             {picked.map(hex => (
               <div className="picked-item" key={hex}>
-                <button className="sw" style={{ background: hex }} title={'Copy ' + hex} onClick={() => copy(hex, hex)} />
+                <button className="sw" style={{ background: hex }} title={'Copy ' + hex} aria-label={'Copy ' + hex} onClick={() => copy(Color.formatColor(hex, useStore.getState().copyFormat), hex)} />
                 <span className="mono">{hex}</span>
                 <div className="row">
                   <button className="btn tiny ghost" title="Show harmony schemes for this color" onClick={() => set({ base: hex, tab: 'harmony' })}>Find matches</button>
@@ -329,7 +329,7 @@ export function ImageTab() {
                 <div className="share-list">
                   {extraction.dominant.map(c => (
                     <div className="share-row" key={c.hex}>
-                      <button className="sw" style={{ background: c.hex }} title={'Copy ' + c.hex} onClick={() => copy(c.hex, c.hex)} />
+                      <button className="sw" style={{ background: c.hex }} title={'Copy ' + c.hex} aria-label={'Copy ' + c.hex} onClick={() => copy(Color.formatColor(c.hex, useStore.getState().copyFormat), c.hex)} />
                       <span className="mono">{c.hex}</span>
                       <span className="bar-track"><i style={{ width: `${Math.max(2, c.share * 100)}%` }} /></span>
                       <button className="btn tiny ghost" onClick={() => set({ base: c.hex, tab: 'harmony' })}>Find matches</button>

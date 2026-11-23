@@ -3,8 +3,8 @@ import { useStore, NAV_TOOLS, NAV_LEARN, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
-import { TAB_ICONS, LearnIcon } from './icons'
-import { TipsSwitch } from './Tip'
+import { TAB_ICONS, LearnIcon, KeyboardIcon } from './icons'
+import { TipsSwitch, CopyFormatPicker } from './Tip'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -110,14 +110,14 @@ export function GroundPicker({ id, open, className = '' }: { id?: string; open?:
     <div className={('ground ' + className).trim()} id={id} data-open={open} role="group" aria-label="Background behind the colors"
       style={ground === 'custom' || groundCustom !== DEFAULT_GROUND_CUSTOM ? { ['--custom-swatch' as string]: groundCustom } : undefined}>
       {GROUNDS.map(g => (
-        <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id })} />
+        <button key={g.id} data-ground={g.id} aria-pressed={ground === g.id} title={groundTitle(g)} aria-label={groundTitle(g)} onClick={() => set({ ground: g.id, groundPicked: true })} />
       ))}
       <label className="ground-custom" data-ground="custom" data-active={ground === 'custom'}
         title="Your own background: test against the color your palette will actually sit on">
         <ColorInput value={groundCustom} label={ground === 'custom' ? 'Custom background color (selected)' : 'Custom background color'}
-          onOpen={() => set({ ground: 'custom' })}
-          onDraft={h => set({ ground: 'custom', groundCustom: h })}
-          onCommit={h => set({ ground: 'custom', groundCustom: h })} />
+          onOpen={() => set({ ground: 'custom', groundPicked: true })}
+          onDraft={h => set({ ground: 'custom', groundPicked: true, groundCustom: h })}
+          onCommit={h => set({ ground: 'custom', groundPicked: true, groundCustom: h })} />
       </label>
     </div>
   )
@@ -155,6 +155,9 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
             )
           })}
           <li className="learn-tips"><TipsSwitch /></li>
+          <li><CopyFormatPicker /></li>
+          <li><button type="button" className="learn-item" aria-keyshortcuts="Shift+?" onClick={() => { setOpen(false); useStore.getState().set({ shortcutsOpen: true }) }}>
+            <KeyboardIcon />Keyboard shortcuts<kbd>?</kbd></button></li>
         </ul>
       )}
     </div>

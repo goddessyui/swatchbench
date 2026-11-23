@@ -2,7 +2,7 @@
    colors, pages and tools, and Theory. Combobox pattern: arrows move, Enter opens, Esc closes and
    returns focus to the button. */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { search, type SearchAction, type SearchResult } from '../lib/search'
+import type { SearchAction, SearchResult } from '../lib/search'
 import { useStore } from '../state/store'
 
 /** Scroll to an element and flash it, as Theory links do. */
@@ -37,7 +37,10 @@ export function Search({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const wrap = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const listId = useId()
-  const results = useMemo(() => search(q), [q])
+  // The index (colors, tools, Theory, and the glossary) loads the first time the search opens.
+  const [engine, setEngine] = useState<typeof import('../lib/search') | null>(null)
+  useEffect(() => { if (open && !engine) import('../lib/search').then(setEngine) }, [open, engine])
+  const results = useMemo(() => (engine ? engine.search(q) : []), [q, engine])
 
   const close = (refocus: boolean) => { setOpen(false); setQ(''); setActive(0); if (refocus) btn.current?.focus() }
   const choose = (r: SearchResult) => { close(false); run(r.action, onShowEntry) }

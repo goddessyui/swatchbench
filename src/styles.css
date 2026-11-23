@@ -116,6 +116,16 @@
   --shadow: 0 20px 60px -20px rgba(0,0,0,.8);
   --swatch-edge: inset 0 0 0 1px rgba(255,255,255,.16);
 }
+/* Before the app sets a background (the first paint), the page follows the system: white, or
+   dark. Copies of the White and Dark blocks above; keep them in step. */
+:root:not([data-ground]) { --ground: var(--ground-white); --panel: #F1F1EF; --panel-2: #E6E6E3; --signature: #ECECE9; --rule: #E2E2DE; --rule-strong: #8A8A86; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ground]) {
+    color-scheme: dark;
+    --ground: var(--ground-dark); --panel: #333334; --panel-2: #3B3B3C; --signature: #333335; --rule: #3D3D3F; --rule-strong: #7A7A7C;
+    --ink: #EDEDEC; --ink-2: #C4C4C2; --ink-3: #A5A5A3; --focus: #EDEDEC;
+  }
+}
 
 /* ========== Base ========== */
 * { box-sizing: border-box; }
@@ -1455,3 +1465,27 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 
 /* Mockups on phones (PreviewTab.tsx): Save sits under the mockup, at the left. */
 .pv-after .pv-actions { margin-left: 0; }
+
+/* ========== Shortcuts, copy format, readout ==========
+   The keyboard shortcuts dialog (ShortcutsDialog.tsx), its Learn-menu and footer entries, the
+   Copy colors as picker beside Show tips, and the Color wheel values that copy as CSS. */
+.shortcuts { display: grid; gap: 0; margin: var(--s-3) 0 var(--s-4); }
+.shortcuts div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--rule); }
+.shortcuts dt { font-size: var(--text-ui); color: var(--ink); }
+.shortcuts dd { margin: 0; flex: none; white-space: nowrap; font-size: var(--text-ui); color: var(--ink-2); }
+.shortcuts .or { font-size: var(--text-mono); color: var(--ink-3); }
+.learn-item { display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: var(--s-2) var(--s-3); background: none; border: 0; border-radius: var(--chip-r); color: var(--ink); font: inherit; font-size: var(--text-ui); text-align: left; cursor: pointer; }
+.learn-item:hover, .learn-item:focus-visible { background: var(--panel-2); }
+.learn-item svg { width: 18px; height: 18px; flex: none; }
+.learn-item kbd { margin-left: auto; }
+.footer-btn { color: var(--ink-2); font: inherit; text-decoration: none; }
+.footer-btn:hover { text-decoration: underline; }
+.copy-format { display: grid; gap: var(--s-2); padding: var(--s-2) var(--s-3); font-size: var(--text-ui); color: var(--ink); }
+.copy-format .seg { justify-self: start; }
+.more-tips .copy-format { font-size: var(--text-body); }
+.readout-copy { padding: 0; background: none; border: 0; border-bottom: 1px dashed transparent; color: inherit; font: inherit; cursor: copy; }
+.readout-copy:hover, .readout-copy:focus-visible { border-bottom-color: currentColor; }
+.sort-row { margin-bottom: var(--s-4); }
+/* Wide enough for the four copy formats on one row and the shortcuts entry on one line. */
+.learn-menu { min-width: 17rem; }
+.learn-item { white-space: nowrap; }

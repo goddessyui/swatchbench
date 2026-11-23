@@ -106,7 +106,19 @@ describe('stored state from older versions or other hands', () => {
 
   it('keeps valid fields, normalizing hex codes', () => {
     expect(cleanPersisted({ base: 'c2272d', model: 'oklch', vary: false, ground: 'custom', groundCustom: '#123' }))
-      .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundCustom: '#112233' })
+      .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundPicked: true, groundCustom: '#112233' })
+  })
+
+  it('keeps a known copy format only', () => {
+    expect(cleanPersisted({ copyFormat: 'oklch' })).toEqual({ copyFormat: 'oklch' })
+    expect(cleanPersisted({ copyFormat: 'cmyk' })).toEqual({})
+  })
+
+  it('follows the system background until one is picked; a stored White alone was the old default', () => {
+    expect(cleanPersisted({ ground: 'white' })).toEqual({})
+    expect(cleanPersisted({ ground: 'dark' })).toEqual({ ground: 'dark', groundPicked: true })
+    expect(cleanPersisted({ ground: 'white', groundPicked: true })).toEqual({ ground: 'white', groundPicked: true })
+    expect(cleanPersisted({ ground: 'dark', groundPicked: false })).toEqual({})
   })
 
   it('keeps the tips switch and only known dismissed tips', () => {

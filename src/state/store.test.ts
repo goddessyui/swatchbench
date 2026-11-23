@@ -109,6 +109,12 @@ describe('stored state from older versions or other hands', () => {
       .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundCustom: '#112233' })
   })
 
+  it('keeps the tips switch and only known dismissed tips', () => {
+    expect(cleanPersisted({ tipsOn: false, tipsSeen: ['mood', 'nonsense', 3, 'harmony'] }))
+      .toEqual({ tipsOn: false, tipsSeen: ['harmony', 'mood'] })
+    expect(cleanPersisted({ tipsOn: 'no', tipsSeen: 'mood' })).toEqual({})
+  })
+
   it('keeps saved palettes that pass the backup rules and gives each a unique ID', () => {
     const { saved } = cleanPersisted({ saved: [
       { id: 5, name: 'Keep', tags: ['a'], colors: ['#2F6FB0'], at: '2026-11-13T00:00:00.000Z' },

@@ -10,6 +10,7 @@ import { PaletteCard } from '../components/PaletteCard'
 import { ColorInput } from '../components/ColorInput'
 import { Term } from '../components/Term'
 import { SCHEME_TERM } from '../lib/glossary'
+import { Tip } from '../components/Tip'
 
 const MODEL_HINTS: Record<ModelId, string> = {
   ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements: the pairs artists have been taught for centuries.",
@@ -166,6 +167,7 @@ export function HarmonyTab() {
           </label>
         </div>
       </header>
+      <Tip id="harmony" />
       <div className="base-area">
       <div className="base-strip">
         <label className="base-chip" style={{ background: base }}>

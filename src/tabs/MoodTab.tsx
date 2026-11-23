@@ -8,6 +8,7 @@ import { useStore, newPal, clonePal, undoAction, type Pal } from '../state/store
 import { PaletteCard } from '../components/PaletteCard'
 import { Term } from '../components/Term'
 import { SCHEME_TERM } from '../lib/glossary'
+import { Tip } from '../components/Tip'
 
 const generatePals = (mood: MoodId, seed: number, anchor: Hex | null): Pal[] =>
   Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(r.colors, r.scheme))
@@ -102,6 +103,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           ))}
         </div>
       </header>
+      <Tip id="mood" />
       <div className="tool-row">
         <button className="btn" id="shuffleMood" onClick={shuffle} aria-keyshortcuts="Space">Shuffle</button>
         <span className="hint shortcut-hint">or press <kbd>Space</kbd></span>

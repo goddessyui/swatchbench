@@ -4,6 +4,7 @@ import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
 import { TAB_ICONS, LearnIcon } from './icons'
+import { TipsSwitch } from './Tip'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -153,6 +154,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
               </li>
             )
           })}
+          <li className="learn-tips"><TipsSwitch /></li>
         </ul>
       )}
     </div>

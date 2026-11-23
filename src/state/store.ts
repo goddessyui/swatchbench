@@ -126,6 +126,8 @@ interface State {
   scalesDialog: { colors: Hex[]; names: string[] } | null
   sheetOpen: boolean
   shortcutsOpen: boolean
+  /** The install steps for Safari, which has no install prompt (InstallDialog.tsx). */
+  installHelp: boolean
 
   set: (patch: Partial<State>) => void
   setPreview: (patch: Partial<PreviewState>) => void
@@ -268,6 +270,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   scalesDialog: null,
   sheetOpen: false,
   shortcutsOpen: false,
+  installHelp: false,
 
   // Choosing a tab always leaves a footer page.
   set: patch => {

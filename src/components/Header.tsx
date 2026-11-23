@@ -5,6 +5,7 @@ import { Search } from './Search'
 import { BrandMark } from './BrandMark'
 import { TAB_ICONS, LearnIcon, KeyboardIcon } from './icons'
 import { TipsSwitch, CopyFormatPicker } from './Tip'
+import { InstallButton } from './InstallDialog'
 
 const GROUNDS: { id: Exclude<GroundId, 'custom'>; name: string; note?: string }[] = [
   { id: 'white', name: 'White', note: 'how most websites and print will show it' },
@@ -156,6 +157,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
           })}
           <li className="learn-tips"><TipsSwitch /></li>
           <li><CopyFormatPicker /></li>
+          <li><InstallButton variant="menu" onDone={() => setOpen(false)} /></li>
           <li><button type="button" className="learn-item" aria-keyshortcuts="Shift+?" onClick={() => { setOpen(false); useStore.getState().set({ shortcutsOpen: true }) }}>
             <KeyboardIcon />Keyboard shortcuts<kbd>?</kbd></button></li>
         </ul>

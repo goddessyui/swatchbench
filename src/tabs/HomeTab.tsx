@@ -5,6 +5,7 @@ import * as Theory from '../lib/theory'
 import { rolesFor } from '../lib/roles'
 import { LIBRARY_COUNT } from '../lib/glossary'
 import { useStore } from '../state/store'
+import { InstallButton } from '../components/InstallDialog'
 
 /* Home: a hero that says what Swatchbench does and why to trust it, with a picture built live
    from the base color (a palette, and a small website card using it with its real contrast);
@@ -42,6 +43,7 @@ export function HomeTab() {
             <li><b>10</b> readability checks on every palette</li>
             <li><b>Free</b>, no sign-up, nothing leaves your browser</li>
           </ul>
+          <InstallButton variant="link" />
         </div>
         <div className="home-art" aria-hidden="true">
           <div className="hero-strip">{hero.colors.map(c => <i key={c} style={{ background: c, color: Color.bestText(c) }}><span>{c}</span></i>)}</div>

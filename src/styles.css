@@ -237,10 +237,11 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 /* The logo (BrandMark.tsx): a bench with a three-swatch backrest; seat and legs in the ink color. */
 .brand-mark { display: block; width: auto; height: 19px; flex: none; color: var(--ink); }
 
-/* Tabs: plain text; the current tab is ink with a 2px underline on the header's bottom edge. */
+/* Sections: an icon and a label (the same icons as the phone bar); the current one is ink with a
+   2px underline on the header's bottom edge. */
 .tabs { display: flex; gap: var(--s-5); }
 .tabs .tab {
-  display: inline-flex; align-items: center; gap: var(--s-1); text-decoration: none; font-family: inherit; line-height: inherit;
+  display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; font-family: inherit; line-height: inherit;
   background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 var(--s-1); margin: 0 calc(-1 * var(--s-1)) -1px;
   color: var(--ink-3); cursor: pointer; white-space: nowrap; font-size: var(--text-ui);
   transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
@@ -248,24 +249,41 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .tabs .tab:hover { color: var(--ink); }
 .tabs .tab.is-current { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
 .tabs .tab:focus-visible { outline-offset: -2px; }
+.tabs .tab > svg:not(.chev) { width: 18px; height: 18px; flex: none; }
 /* Learn (Header.tsx): a disclosure holding the reference pages. */
 .learn { position: relative; display: flex; }
-.learn-btn svg { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
-.learn-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.learn-btn .chev { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
+.learn-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .learn-menu { position: absolute; z-index: 60; top: calc(100% + var(--s-1)); left: calc(-1 * var(--s-3)); min-width: 12rem; margin: 0; padding: var(--s-2); list-style: none; background: var(--panel); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
-.learn-menu a { display: block; padding: var(--s-2) var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-ui); }
+.learn-menu a { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-ui); }
 .learn-menu a:hover, .learn-menu a:focus-visible { background: var(--panel-2); }
 .learn-menu a[aria-current="page"] { font-weight: 600; }
+.learn-menu svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
 /* Reserve the heavier width so the current tab doesn't shift the others. */
 .tab-label { display: inline-grid; }
 .tab-label::after { content: attr(data-text); font-weight: 500; height: 0; visibility: hidden; overflow: hidden; }
 .count { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); margin-left: var(--s-1); display: inline-block; font-variant-numeric: tabular-nums; }
 .count.bump { animation: bump var(--dur-slow) var(--ease-pop); }
 
-/* Ground switcher. Wide screens show the five swatches in a capsule; phones put them behind a toggle. */
-.ground { display: flex; align-items: center; gap: var(--s-2); padding-left: var(--s-5); border-left: 1px solid var(--rule); align-self: center; }
-.ground-wrap { display: contents; }
-.ground-toggle { display: none; }
+/* Background switcher: one labeled button (a dot of the current background, "Background") that
+   opens the five choices. Bare dots beside the nav read as decoration. Phones use the More sheet. */
+.ground-wrap { position: relative; display: flex; align-items: center; }
+.ground-toggle {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-3);
+  border: 1px solid var(--rule); border-radius: 999px; background: none; color: var(--ink-2);
+  font: inherit; font-size: var(--text-ui); cursor: pointer; white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.ground-toggle:hover, .ground-toggle[aria-expanded="true"] { border-color: var(--rule-strong); color: var(--ink); }
+.ground-toggle .chev { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
+.ground-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.ground {
+  position: absolute; right: 0; top: calc(100% + var(--s-2)); z-index: 60;
+  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3);
+  background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow);
+  animation: pop-in var(--dur-fast) var(--ease);
+}
+.ground:not([data-open="true"]) { display: none; }
 [data-ground="white"] { --swatch: var(--ground-white); }
 [data-ground="light"] { --swatch: var(--ground-light); }
 [data-ground="mid"] { --swatch: var(--ground-mid); }
@@ -277,7 +295,7 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
   border-radius: 50%; border: 1px solid var(--rule-strong); background: var(--swatch);
 }
 .ground-custom:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ground button[aria-pressed="true"], .ground-custom[data-active="true"], .ground-toggle[aria-expanded="true"] i {
+.ground button[aria-pressed="true"], .ground-custom[data-active="true"] {
   box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink);
 }
 @media (forced-colors: active) {
@@ -410,11 +428,11 @@ select option { background: var(--panel); color: var(--ink); }
 }
 .chip-tool:hover { background: color-mix(in srgb, currentColor 28%, transparent); }
 .chip-tool[aria-pressed="true"] { background: currentColor; }
-.chip-tool[aria-pressed="true"] svg { stroke: var(--chip-bg, #fff); }
-.chip-tool svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.chip-tool[aria-pressed="true"] svg { fill: var(--chip-bg, #fff); }
+.chip-tool svg { width: 14px; height: 14px; fill: currentColor; }
 .chip-tool:focus-within { outline: 2px solid currentColor; outline-offset: 1px; }
 .chip-lock { position: absolute; top: 8px; right: 8px; pointer-events: none; }
-.chip-lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; display: block; }
+.chip-lock svg { width: 14px; height: 14px; fill: currentColor; display: block; }
 .chip.locked { box-shadow: inset 0 -4px 0 color-mix(in srgb, currentColor 55%, transparent); }
 .chip:hover .chip-lock, .chip:focus-within .chip-lock { opacity: 0; }
 .pad { display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-3); align-items: center; font-size: var(--text-ui); color: var(--ink-3); }
@@ -1154,8 +1172,13 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   /* The sections don't fit beside the brand: they get their own row (six items fit without scrolling). */
   .bar { flex-wrap: wrap; row-gap: 0; }
   .brand, .ground-wrap { min-height: 52px; }
-  .tabs { order: 3; flex-basis: 100%; min-width: 0; padding-left: var(--s-1); }
-  .tabs .tab { padding-block: var(--s-2) var(--s-3); margin-bottom: 0; }
+  .tabs { order: 3; flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  /* Icon over label, like the phone bar, so six fit evenly. */
+  .tabs .tab, .learn .tab { flex-direction: column; justify-content: center; gap: var(--space-hairline); width: 100%; margin: 0; padding-block: var(--s-2); }
+  .learn { position: relative; }
+  .tabs .tab .count { position: absolute; top: var(--s-1); left: calc(50% + 12px); margin: 0; }
+  .learn-btn .chev { position: absolute; top: var(--s-2); left: calc(50% + 12px); }
+  .learn-menu { left: auto; right: 0; }
 }
 @media (max-width: 640px) {
   .ghost-row { grid-template-columns: minmax(0, 1fr); }
@@ -1171,22 +1194,6 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .export { padding: var(--s-4); }
   main { padding-block: var(--s-4); }
   .bar { gap: var(--s-2); }
-  /* Five 44px targets don't fit beside the brand, so the backgrounds open from one toggle. */
-  .ground-wrap { display: block; margin-left: auto; }
-  /* One dot showing the current background; the name is in the accessible label. */
-  .ground-toggle {
-    display: grid; place-items: center; min-width: var(--target-touch); min-height: var(--target-touch);
-    padding: 0; border: 0; background: none; cursor: pointer; align-self: center;
-  }
-  .ground-toggle i { width: 24px; height: 24px; }
-  .ground-toggle-name { display: none; }
-  .ground:not([data-open="true"]) { display: none; }
-  .ground {
-    position: absolute; right: var(--space-gutter); top: calc(100% + var(--s-1)); z-index: 1;
-    border-left: 0; padding: var(--s-2) var(--s-3); gap: var(--space-inline);
-    background: var(--panel); border: 0; border-radius: var(--r); box-shadow: var(--shadow);
-    animation: pop-in var(--dur-fast) var(--ease);
-  }
   :root { --strip-h: 132px; }
   .base-strip { gap: var(--s-3) var(--s-4); }
   .base-chip { width: 48px; height: 48px; }
@@ -1363,8 +1370,10 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .more-dot { position: absolute; top: 10px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
   .more-sheet { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-h); max-height: 70vh; overflow-y: auto; padding: var(--s-3); background: var(--panel); color: var(--ink); border-radius: var(--r) var(--r) 0 0; box-shadow: var(--shadow); animation: pop-in var(--dur-fast) var(--ease); }
   .more-sheet ul { list-style: none; margin: 0; padding: 0; }
-  .more-sheet a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-body); }
+  .more-sheet a { display: flex; gap: var(--s-3); align-items: center; min-height: 48px; padding: 0 var(--s-3); border-radius: var(--chip-r); color: var(--ink); text-decoration: none; font-size: var(--text-body); }
   .more-sheet a[aria-current="page"] { font-weight: 600; background: var(--panel-2); }
+  .more-sheet a svg { width: 22px; height: 22px; flex: none; color: var(--ink-2); }
+  .more-label { flex: 1; }
   .more-ground { display: grid; gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-1); border-top: 1px solid var(--rule); font-size: var(--text-ui); color: var(--ink-2); }
   .ground.in-sheet { position: static; display: flex; padding: 0; border: 0; box-shadow: none; background: none; animation: none; }
   /* Keep fixed things clear of the bar. */

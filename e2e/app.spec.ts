@@ -1451,3 +1451,20 @@ test('Privacy shows what this device has stored, and deletes all of it', async (
   await expect(page.locator('#savedCards .card')).toHaveCount(0)
   void errors
 })
+
+// Not using the errors fixture: the blocked attempt below logs a violation on purpose.
+test('the browser refuses HTML built from strings (Trusted Types)', async ({ page }) => {
+  await page.goto('/#harmony')
+  const result = await page.evaluate(() => {
+    try { document.body.insertAdjacentHTML('beforeend', '<b id="injected">x</b>'); return 'allowed' } catch { return 'blocked' }
+  })
+  expect(result).toBe('blocked')
+  await expect(page.locator('#injected')).toHaveCount(0)
+})
+
+test('security.txt says how to report a problem', async ({ page, errors }) => {
+  const res = await page.request.get('/.well-known/security.txt')
+  expect(res.ok()).toBe(true)
+  expect(await res.text()).toMatch(/^Contact: https:\/\//m)
+  void errors
+})

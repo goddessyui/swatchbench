@@ -82,6 +82,14 @@ src/
   tabs/         one component per tab
 ```
 
+## Security
+
+- **Response headers** (`vercel.json`): a Content Security Policy that allows this site only, with no inline or eval'd code; Trusted Types, so the browser refuses HTML built from strings (one named policy allows only the service worker's address); HTTPS enforced (HSTS); no framing; no MIME sniffing; no referrer sent to other sites; and a Permissions Policy that turns off the camera, microphone, location, and the browser's ad-interest features.
+- **Checks that fail the build** (`src/privacy.test.ts`, plus e2e tests run under the real headers): the headers above, no other company's address, no analytics or ads packages, no tracking code, no HTML built from strings, and no new-tab link that can reach back into the app.
+- **Input limits:** images up to 50 megapixels, backup files checked for size and shape before anything is restored, and stored settings validated field by field.
+- **CI:** read-only permissions, Actions pinned to exact commits, and `npm audit` on the shipped packages. Dependabot proposes updates weekly.
+- **Reporting a problem:** see `/.well-known/security.txt`.
+
 ## Run it
 
 ```bash

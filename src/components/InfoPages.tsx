@@ -9,10 +9,9 @@ const UPDATED = 'October 27, 2026'
 /** The Privacy page has its own date: it lists its changes at the end. */
 const PRIVACY_UPDATED = 'November 24, 2026'
 const PORTFOLIO = 'https://tzarinapaula-it.vercel.app'
-const EMAIL = 'tzarinapaula.s@gmail.com'
 
 const Contact = () => (
-  <>email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or use the contact form on <a href={`${PORTFOLIO}/contact`} target="_blank" rel="noreferrer">my portfolio</a></>
+  <>use the <a href={`${PORTFOLIO}/contact`} target="_blank" rel="noreferrer">contact form</a></>
 )
 
 function Page({ title, updated = UPDATED, children }: { title: string; updated?: string; children: ReactNode }) {
@@ -75,7 +74,7 @@ function Privacy() {
 
       <h2>Changes to this page</h2>
       <ul>
-        <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, and explained who sees a visit.</li>
+        <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, explained who sees a visit, and replaced the email address with a contact form.</li>
         <li><strong>October 27, 2026:</strong> first version.</li>
       </ul>
 

@@ -20,6 +20,7 @@ const MODEL_HINTS: Record<ModelId, string> = {
 function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base: Hex; model: ModelId; schemeName: string; onHue: (angle: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const ground = useStore(s => s.ground + s.groundCustom)
+  const [held, setHeld] = useState(false)
   useEffect(() => {
     const wheel = ref.current
     const ctx = wheel?.getContext('2d')
@@ -50,13 +51,21 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
       if (pts.length > 2) ctx.closePath()
       ctx.strokeStyle = ink; ctx.lineWidth = 2 * k; ctx.setLineDash([4 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([])
     }
+    // The base color is the handle: bigger, a thicker ring, and a grip dot in the middle, so it
+    // reads as the thing you hold. It grows a little while held.
     for (const p of pts) {
-      ctx.beginPath(); ctx.arc(p.x, p.y, (p.isBase ? 11 : 8) * k, 0, Math.PI * 2)
+      const r = p.isBase ? (held ? 17 : 15) : 8
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * k, 0, Math.PI * 2)
       ctx.fillStyle = p.hex; ctx.fill()
-      ctx.lineWidth = 3 * k; ctx.strokeStyle = '#fff'; ctx.stroke()
+      ctx.lineWidth = (p.isBase ? 4.5 : 3) * k; ctx.strokeStyle = '#fff'; ctx.stroke()
       ctx.lineWidth = 1 * k; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+      if (p.isBase) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.5 * k, 0, Math.PI * 2)
+        ctx.fillStyle = '#fff'; ctx.fill()
+        ctx.lineWidth = 1 * k; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke()
+      }
     }
-  }, [colors, base, model, ground])
+  }, [colors, base, model, ground, held])
 
   const dragging = useRef(false)
   const angleAt = (e: React.PointerEvent) => {
@@ -77,10 +86,12 @@ function Wheel({ colors, base, model, schemeName, onHue }: { colors: Hex[]; base
           e.preventDefault()
           onHue(Color.mod(Theory.wheelAngle(base, model) + d, 360))
         }}
-        onPointerDown={e => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); onHue(angleAt(e)) }}
+        onPointerDown={e => { dragging.current = true; setHeld(true); e.currentTarget.setPointerCapture(e.pointerId); onHue(angleAt(e)) }}
         onPointerMove={e => { if (dragging.current) onHue(angleAt(e)) }}
         // A cancelled pointer (the browser took over the gesture) ends the drag too.
-        onPointerUp={() => { dragging.current = false }} onPointerCancel={() => { dragging.current = false }} />
+        onPointerUp={() => { dragging.current = false; setHeld(false) }} onPointerCancel={() => { dragging.current = false; setHeld(false) }} />
+      {/* Seen by everyone: the canvas alone doesn't say it moves, and a touch screen has no grab cursor. */}
+      <p className="hint wheel-cap" aria-hidden="true">Drag the ring to change the color</p>
       <p className="sr-only" id="wheelHint">{schemeName} · {Theory.MODELS[model]}. Drag the ring, or use the arrow keys, to change hue.</p>
     </div>
   )

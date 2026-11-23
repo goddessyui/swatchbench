@@ -361,11 +361,12 @@ select option { background: var(--panel); color: var(--ink); }
 .base-area .base-strip { grid-area: strip; }
 .base-area #hexHint { grid-area: hint; }
 .base-area .base-opts { grid-area: opts; }
-.wheel-wrap { grid-area: wheel; display: grid; }
-#wheel { width: 220px; height: 220px; cursor: grab; touch-action: none; }
+.wheel-wrap { grid-area: wheel; display: grid; justify-items: center; }
+.wheel-cap { text-align: center; }
+#wheel { width: 260px; height: 260px; cursor: grab; touch-action: none; }
 #wheel:active { cursor: grabbing; }
 #wheel:focus-visible { outline-offset: 4px; border-radius: 50%; }
-@media (min-width: 641px) and (max-width: 1100px) { .readout { grid-template-columns: repeat(2, auto auto); } #wheel { width: 180px; height: 180px; } }
+@media (min-width: 641px) and (max-width: 1100px) { .readout { grid-template-columns: repeat(2, auto auto); } #wheel { width: 220px; height: 220px; } }
 .base-opts { display: flex; align-items: center; gap: var(--s-2) var(--s-6); flex-wrap: wrap; margin-top: var(--s-4); }
 .base-opts .hint { margin: 0; flex: 1 1 320px; }
 
@@ -1190,8 +1191,13 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .base-strip { gap: var(--s-3) var(--s-4); }
   .base-chip { width: 48px; height: 48px; }
   .base-hex input { width: 7.5em; }
-  #wheel { width: 96px; height: 96px; }
-  .base-area { grid-template-rows: none; grid-template-areas: "strip strip" "hint hint" "opts wheel"; column-gap: var(--s-3); align-items: start; }
+  /* On phones the wheel gets its own row, big enough to read as a control and to drag. The
+     wheel-type paragraph goes to make room (the Wheel term opens the same idea), so the first
+     scheme still starts on the first screen. */
+  #wheel { width: 170px; height: 170px; }
+  .base-opts .hint { display: none; }
+  .wheel-cap { margin-top: var(--s-1); }
+  .base-area { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "strip" "hint" "wheel" "opts"; align-items: start; row-gap: var(--s-4); }
   .readout { order: 5; flex-basis: 100%; grid-template-columns: repeat(2, auto auto); }
   .readout:not([data-open="true"]) .extra { display: none; }
   .more-values { display: inline-flex; order: 6; }
@@ -1292,7 +1298,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   .base-hex input { width: 6em; }
   .base-hex { gap: var(--s-3); }
   .base-strip { gap: var(--s-2) var(--s-3); }
-  #wheel { width: 80px; height: 80px; }
+  #wheel { width: 160px; height: 160px; }
 }
 
 /* Back to top / jump to bottom (ScrollButtons.tsx): fade and slide in, lift on hover. */

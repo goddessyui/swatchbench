@@ -11,3 +11,8 @@ describe('theory library', () => {
     for (const list of Object.values(SOURCES)) for (const s of list) expect(s.url).toMatch(/^https:\/\//)
   })
 })
+
+it("Home's count of Theory entries matches the library", async () => {
+  const { LIBRARY_COUNT } = await import('./glossary')
+  expect(LIBRARY_COUNT).toBe(LIBRARY.length)
+})

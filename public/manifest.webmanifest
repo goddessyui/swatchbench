@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Swatchbench",
   "short_name": "Swatchbench",
   "description": "Find colors that work together: by harmony, by mood, or from an image.",
@@ -7,10 +8,21 @@
   "display": "standalone",
   "background_color": "#FAFAF9",
   "theme_color": "#FAFAF9",
+  "categories": ["design", "graphics", "productivity"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/wide.webp", "sizes": "1280x800", "type": "image/webp", "form_factor": "wide", "label": "Color schemes built around a base color, with the color wheel" },
+    { "src": "screenshots/narrow.webp", "sizes": "824x1464", "type": "image/webp", "form_factor": "narrow", "label": "A palette on a sample website, with Save and the contrast check below" }
+  ],
+  "shortcuts": [
+    { "name": "Color wheel", "short_name": "Wheel", "url": "./index.html#harmony", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mood", "url": "./index.html#mood", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Image", "url": "./index.html#image", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mockups", "url": "./index.html#preview", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

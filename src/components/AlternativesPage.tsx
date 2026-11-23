@@ -40,8 +40,9 @@ function Sample({ a, kind, colors }: { a: Alternative; kind: AlternativeGroup['i
     const roles: Partial<Record<RoleKey, Hex>> = kind === 'white'
       ? { bg: a.hex, surface: shift(a.hex, -0.03), text: INK, muted: '#57534E' }
       : dark ? { bg: a.hex, surface: shift(a.hex, 0.06), text: PAPER, muted: '#A8A29E' } : { text: a.hex }
-    pushUndo('trying ' + a.name, () => useStore.setState({ preview: before }))
-    useStore.setState({ preview: { ...preview, theme: kind === 'white' || !dark ? 'light' : 'dark', overrides: { ...preview.overrides, ...roles } } })
+    const after = { ...preview, theme: kind === 'white' || !dark ? 'light' as const : 'dark' as const, overrides: { ...preview.overrides, ...roles } }
+    pushUndo('trying ' + a.name, () => useStore.setState({ preview: before }), undefined, { redo: () => useStore.setState({ preview: after }) })
+    useStore.setState({ preview: after })
     set({ tab: 'preview' })
     showToast(`Trying ${a.name} in Mockups`, a.hex, undoAction())
   }

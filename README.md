@@ -29,10 +29,13 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 - **Tints & shades** (50–950 scales) and a one-page **brand sheet** (PNG or PDF).
 
 **Everywhere**
-- **Undo:** Ctrl+Z undoes edits, rerolls, shuffles, fixes, generated palettes, and deletions.
+- **Undo and redo:** Ctrl+Z undoes edits, rerolls, shuffles, fixes, generated palettes, and deletions; Ctrl+Shift+Z or Ctrl+Y redoes them. The message after each offers the other, so phones can redo too, and it stays while the pointer or focus is on it.
+- **Keyboard shortcuts:** press ? (or open Learn) for the list.
+- **Copy colors as:** HEX, RGB, HSL, or OKLCH, in CSS syntax (under Learn, or More on a phone). The Color wheel's RGB, HSL, and OKLCH values copy on a click.
+- **Light and dark:** the background follows the system's light or dark mode until you pick one.
 - **Saved palettes:** names, tags, and search, with backup to a file and restore. Palettes saved from Mockups keep their theme, neutrals, layout, and role picks.
 - **Sharing:** links carry the palette and its Mockups settings.
-- **Install:** installs as an app and works offline.
+- **Install:** installs as an app (with screenshots, an icon for Android's shapes, and shortcuts to each tool) and works offline. Theory, the Off-whites and Off-blacks pages, and the search index load when first opened; the service worker caches them up front.
 
 ## How it decides what "works"
 
@@ -90,6 +93,7 @@ npm run build      # type-check + production build into dist/
 npm run test:e2e   # end-to-end + accessibility tests against the build
 npm run check      # everything CI runs
 npm run preview    # serve the production build
+node scripts/install-images.mjs   # after a build: the maskable icon and install screenshots
 ```
 
 `BASE_URL=https://swatchbench.vercel.app npm run test:e2e` runs the end-to-end tests against the live site.

@@ -11,6 +11,8 @@ import { ColorInput } from '../components/ColorInput'
 import { Term } from '../components/Term'
 import { SCHEME_TERM } from '../lib/glossary'
 import { Tip } from '../components/Tip'
+import { useMedia, PHONE } from '../components/useMedia'
+import { copy } from '../state/helpers'
 
 const MODEL_HINTS: Record<ModelId, string> = {
   ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements: the pairs artists have been taught for centuries.",
@@ -123,6 +125,21 @@ export function HarmonyTab() {
     return sort === 'harmony' ? [...list].sort((a, b) => b.score - a.score) : list
   }, [base, model, vary, sort])
   const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
+  // Sort orders the schemes, so on phones it sits just above them rather than first on the page.
+  const phone = useMedia(PHONE)
+  const sortField = (
+    <label className="field inline">Sort
+      <select value={sort} onChange={e => set({ sort: e.target.value as 'classic' | 'harmony' })}>
+        <option value="classic">Classic order</option>
+        <option value="harmony">Most harmonious first</option>
+      </select>
+    </label>
+  )
+  // The base color's values copy in CSS syntax.
+  const val = (format: Color.ColorFormat, shown: string) => {
+    const css = Color.formatColor(base, format)
+    return <button type="button" className="readout-copy" title={'Copy ' + css} aria-label={shown + ', copy ' + css} onClick={() => copy(css, base)}>{shown}</button>
+  }
 
   const [hexInvalid, setHexInvalid] = useState(false)
   // A new base color goes to Preview as the scheme the wheel shows.
@@ -159,12 +176,7 @@ export function HarmonyTab() {
       <header className="page-head">
         <div className="page-head-row">
           <h1 className="display">Schemes for {name}</h1>
-          <label className="field inline">Sort
-            <select value={sort} onChange={e => set({ sort: e.target.value as 'classic' | 'harmony' })}>
-              <option value="classic">Classic order</option>
-              <option value="harmony">Most harmonious first</option>
-            </select>
-          </label>
+          {!phone && sortField}
         </div>
       </header>
       <Tip id="harmony" />
@@ -185,10 +197,10 @@ export function HarmonyTab() {
           <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
         </div>
         <dl className="readout mono" id="baseValues" data-open={moreValues}>
-          <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{[r, g, b].map(v => Math.round(v * 255)).join(' ')}</dd></div>
-          <div><dt><Term id="oklch">OKLCH</Term></dt><dd>{(ok.L * 100).toFixed(1)}% {ok.C.toFixed(3)} {Math.round(ok.H)}°</dd></div>
+          <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{val('rgb', [r, g, b].map(v => Math.round(v * 255)).join(' '))}</dd></div>
+          <div><dt><Term id="oklch">OKLCH</Term></dt><dd>{val('oklch', `${(ok.L * 100).toFixed(1)}% ${ok.C.toFixed(3)} ${Math.round(ok.H)}°`)}</dd></div>
           <div><dt><Term id="contrast">On white</Term></dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd></div>
-          <div className="extra"><dt><Term id="hsl">HSL</Term></dt><dd>{Math.round(hsl.h)}° {pct(hsl.s)} {pct(hsl.l)}</dd></div>
+          <div className="extra"><dt><Term id="hsl">HSL</Term></dt><dd>{val('hsl', `${Math.round(hsl.h)}° ${pct(hsl.s)} ${pct(hsl.l)}`)}</dd></div>
           <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd></div>
         </dl>
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
@@ -213,6 +225,7 @@ export function HarmonyTab() {
       </div>
       <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
+      {phone && <div className="sort-row">{sortField}</div>}
       <div className="cards two" id="schemeCards">
         {schemes.map(({ s, colors }) => (
           <SchemeCard key={s.id} id={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />

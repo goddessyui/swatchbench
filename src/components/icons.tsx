@@ -28,6 +28,7 @@ export const BlacksIcon = nav(P.Moon, P.MoonFill)
 export const TheoryIcon = nav(P.BookOpenText, P.BookOpenTextFill)
 export const LearnIcon = nav(P.GraduationCap, P.GraduationCapFill)
 export const MoreIcon = () => <Svg>{P.DotsThreeBold}</Svg>
+export const KeyboardIcon = () => <Svg>{P.Keyboard}</Svg>
 
 export const TAB_ICONS: Partial<Record<TabId, NavIconC>> = {
   harmony: WheelIcon, mood: MoodIcon, image: ImageIcon, preview: MockupsIcon, saved: SavedIcon,

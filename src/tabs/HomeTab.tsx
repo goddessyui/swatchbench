@@ -3,7 +3,7 @@ import * as Color from '../lib/color'
 import * as Moods from '../lib/moods'
 import * as Theory from '../lib/theory'
 import { rolesFor } from '../lib/roles'
-import { LIBRARY } from '../lib/library'
+import { LIBRARY_COUNT } from '../lib/glossary'
 import { useStore } from '../state/store'
 
 /* Home: a hero that says what Swatchbench does and why to trust it, with a picture built live
@@ -38,7 +38,7 @@ export function HomeTab() {
             <button type="button" className="btn ghost" onClick={() => { set({ tab: 'preview' }); requestAnimationFrame(() => document.getElementById('pvGenerate')?.focus()) }}>Make a website palette</button>
           </div>
           <ul className="hero-proof">
-            <li><b>{LIBRARY.length}</b> studies and theories, each with sources</li>
+            <li><b>{LIBRARY_COUNT}</b> studies and theories, each with sources</li>
             <li><b>10</b> readability checks on every palette</li>
             <li><b>Free</b>, no sign-up, nothing leaves your browser</li>
           </ul>

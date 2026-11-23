@@ -21,6 +21,9 @@ export const INFO_IDS: InfoId[] = ['privacy', 'accessibility', 'licenses']
 export const INFO_TITLES: Record<InfoId, string> = { privacy: 'Privacy', accessibility: 'Accessibility', licenses: 'Credits and licenses' }
 /** The header's tab row, which is also every page a #hash can open. The logo leads Home too. */
 export const TABS: TabId[] = ['home', 'harmony', 'mood', 'image', 'preview', 'saved', 'whites', 'blacks', 'theory']
+/** What the header shows: the tools and Saved as links, and the reference pages under Learn. Home is the logo. */
+export const NAV_TOOLS: TabId[] = ['harmony', 'mood', 'image', 'preview', 'saved']
+export const NAV_LEARN: TabId[] = ['whites', 'blacks', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
   home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', whites: 'Off-whites', blacks: 'Off-blacks', theory: 'Theory',
 }

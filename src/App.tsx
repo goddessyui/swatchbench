@@ -3,6 +3,7 @@ import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type Ta
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { ScrollButtons } from './components/ScrollButtons'
+import { BottomNav } from './components/BottomNav'
 import { BrandMark } from './components/BrandMark'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -51,13 +52,17 @@ function useHashRoute() {
   }, [])
   // A new tab or page is a step the back button can return to; a change within Mockups (colors,
   // settings) only updates the address.
-  const lastPlace = useRef(info ?? tab)
+  const lastPlace = useRef<string | null>(null)
   useEffect(() => {
+    // Read the store, not this render's values: on the first load the route effect above has just
+    // opened the linked tab, and this render still holds the tab from before it. The first sync
+    // only tidies the address; it is never a step Back can return to.
+    const { tab, info, preview } = useStore.getState()
     // The address bar carries the Mockups settings too, so copying it shares exactly this view.
     const hash = info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab)
     const place = info ?? tab
     if (readHash(location.hash.slice(1)) !== hash) {
-      if (place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
+      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
       else history.replaceState(null, '', '#' + hash)
     }
     lastPlace.current = place
@@ -136,7 +141,7 @@ export default function App() {
           preview: <PreviewTab />, saved: <SavedTab />, whites: <AlternativesTab kind="white" />, blacks: <AlternativesTab kind="black" />,
           theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
-          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>
+          <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
             {visited.has(t) || t === 'image' ? view : null}
           </div>
@@ -178,6 +183,7 @@ export default function App() {
         </div>
         <div className="footer-sign" aria-hidden="true">Swatchbench</div>
       </footer>
+      <BottomNav />
       <ExportDialog />
       <ScalesDialog />
       <SheetDialog />

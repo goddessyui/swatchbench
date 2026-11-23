@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode, useRef } from 'react'
-import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
+import { lazy, Suspense, useEffect, useState, type ReactNode, useRef } from 'react'
+import { useStore, systemGround, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { ScrollButtons } from './components/ScrollButtons'
@@ -8,14 +8,19 @@ import { BrandMark } from './components/BrandMark'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
+import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
 import { ImageTab } from './tabs/ImageTab'
 import { PreviewTab } from './tabs/PreviewTab'
 import { SavedTab } from './tabs/SavedTab'
-import { TheoryTab, type TheoryCat } from './tabs/TheoryTab'
-import { AlternativesTab } from './components/AlternativesPage'
+import type { TheoryCat } from './tabs/TheoryTab'
+// Theory (its text, sources, and pictures) and the Off-whites and Off-blacks pages load the first
+// time they open, so the first visit downloads less. The service worker still caches them up
+// front for offline use (public/sw.js).
+const TheoryTab = lazy(() => import('./tabs/TheoryTab').then(m => ({ default: m.TheoryTab })))
+const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(m => ({ default: m.AlternativesTab })))
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -69,10 +74,20 @@ function useHashRoute() {
   }, [tab, info, preview])
 }
 
-/** The viewing ground lives on <html> so the whole interface (and dialogs) follow it. */
+/** The viewing ground lives on <html> so the whole interface (and dialogs) follow it. Until
+    someone picks one, it follows the system's light or dark setting, also when that changes. */
 function useGround() {
   const ground = useStore(s => s.ground)
   const custom = useStore(s => s.groundCustom)
+  const picked = useStore(s => s.groundPicked)
+  useEffect(() => {
+    if (picked) return
+    const mq = matchMedia('(prefers-color-scheme: dark)')
+    const follow = () => useStore.setState({ ground: systemGround() })
+    follow()
+    mq.addEventListener('change', follow)
+    return () => mq.removeEventListener('change', follow)
+  }, [picked])
   useEffect(() => {
     const root = document.documentElement
     root.dataset.ground = ground
@@ -84,20 +99,29 @@ function useGround() {
       // Native controls (scrollbars, date pickers) follow a dark custom ground.
       if (isDarkGround(custom)) root.style.colorScheme = 'dark'
     }
+    // The browser's own bars (phones, installed app) take the background's color.
+    const bg = getComputedStyle(root).getPropertyValue('--ground').trim()
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', bg))
   }, [ground, custom])
 }
 
-/** Ctrl/Cmd+Z undoes the last action, except while typing in a text field or while a dialog is
-    open (it would change the palette behind the dialog, out of sight). */
+/** Ctrl/Cmd+Z undoes the last action; Ctrl/Cmd+Shift+Z and Ctrl+Y redo it. Not while typing in
+    a text field (the field has its own undo) or while a dialog is open (it would change the
+    palette behind the dialog, out of sight). "?" opens the list of shortcuts. */
 function useUndoShortcut() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return
       const t = e.target as HTMLElement
-      if (t.matches?.('input[type="text"], input[type="search"], input:not([type]), textarea')) return
+      if (t.matches?.('input[type="text"], input[type="search"], input:not([type]), textarea, select')) return
       if (document.querySelector('dialog[open]')) return
+      const key = e.key.toLowerCase()
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); useStore.getState().set({ shortcutsOpen: true }); return }
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const redo = (key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey && e.ctrlKey && !e.metaKey)
+      if (!redo && (key !== 'z' || e.shiftKey)) return
       e.preventDefault()
-      useStore.getState().undo()
+      if (redo) useStore.getState().redo()
+      else useStore.getState().undo()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -121,13 +145,16 @@ export default function App() {
   const showEntry = (id: string) => {
     setTheoryFilter('All')
     useStore.getState().set({ tab: 'theory' })
-    requestAnimationFrame(() => {
+    // Theory may still be loading: look for the entry for up to two seconds.
+    const started = performance.now()
+    const find = () => {
       const node = document.getElementById('entry-' + id)
-      if (!node) return
+      if (!node) { if (performance.now() - started < 2000) requestAnimationFrame(find); return }
       node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
       node.classList.add('flash')
       setTimeout(() => node.classList.remove('flash'), 1600)
-    })
+    }
+    requestAnimationFrame(find)
   }
 
   return (
@@ -143,7 +170,7 @@ export default function App() {
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
-            {visited.has(t) || t === 'image' ? view : null}
+            {visited.has(t) || t === 'image' ? <Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense> : null}
           </div>
         ))}
         {info && <InfoPage id={info} />}
@@ -170,6 +197,7 @@ export default function App() {
               <li><a href="#privacy">Privacy and terms</a></li>
               <li><a href="#accessibility">Accessibility</a></li>
               <li><a href="#licenses">Credits and licenses</a></li>
+              <li><button type="button" className="link footer-btn" onClick={() => useStore.getState().set({ shortcutsOpen: true })}>Keyboard shortcuts</button></li>
             </ul>
           </nav>
           <div className="footer-made">
@@ -187,6 +215,7 @@ export default function App() {
       <ExportDialog />
       <ScalesDialog />
       <SheetDialog />
+      <ShortcutsDialog />
       <Toast />
     </>
   )

@@ -2,7 +2,9 @@
    gesture it describes. "Got it" hides that tip for good; "Turn off tips" hides them all. The
    Show tips switch (Learn menu, and More on phones) brings them all back. The pictures stop
    for anyone who asks the system for reduced motion (styles.css). */
+import { useId } from 'react'
 import { useStore, type TipId } from '../state/store'
+import { COLOR_FORMATS, type ColorFormat } from '../lib/color'
 import { useMedia, NO_HOVER } from './useMedia'
 
 type Texts = { touch: string; pointer: string }
@@ -40,6 +42,24 @@ export function TipsSwitch() {
     <button type="button" role="switch" aria-checked={on} className="tips-switch" onClick={() => setTipsOn(!on)}>
       <span>Show tips</span><i className="switch" aria-hidden="true" />
     </button>
+  )
+}
+
+const FORMAT_LABELS: Record<ColorFormat, string> = { hex: 'HEX', rgb: 'RGB', hsl: 'HSL', oklch: 'OKLCH' }
+
+/** How a swatch's Copy writes its color, beside the Show tips switch. */
+export function CopyFormatPicker() {
+  const format = useStore(s => s.copyFormat)
+  const labelId = useId()
+  return (
+    <div className="copy-format">
+      <span id={labelId}>Copy colors as</span>
+      <div className="seg" role="group" aria-labelledby={labelId}>
+        {COLOR_FORMATS.map(f => (
+          <button key={f} type="button" aria-pressed={format === f} onClick={() => useStore.getState().set({ copyFormat: f })}>{FORMAT_LABELS[f]}</button>
+        ))}
+      </div>
+    </div>
   )
 }
 

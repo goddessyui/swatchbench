@@ -9,6 +9,7 @@ import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
+import { InstallDialog } from './components/InstallDialog'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
@@ -216,6 +217,7 @@ export default function App() {
       <ScalesDialog />
       <SheetDialog />
       <ShortcutsDialog />
+      <InstallDialog />
       <Toast />
     </>
   )

@@ -35,7 +35,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 - **Light and dark:** the background follows the system's light or dark mode until you pick one.
 - **Saved palettes:** names, tags, and search, with backup to a file and restore. Palettes saved from Mockups keep their theme, neutrals, layout, and role picks.
 - **Sharing:** links carry the palette and its Mockups settings.
-- **Install:** installs as an app (with screenshots, an icon for Android's shapes, and shortcuts to each tool) and works offline. Theory, the Off-whites and Off-blacks pages, and the search index load when first opened; the service worker caches them up front.
+- **Install:** an Install app button (Learn menu, More on phones, and Home) opens the browser's prompt in Chrome and Edge, or shows the steps in Safari; it's hidden where installing isn't possible. It installs as an app (with screenshots, an icon for Android's shapes, and shortcuts to each tool) and works offline. Theory, the Off-whites and Off-blacks pages, and the search index load when first opened; the service worker caches them up front.
 
 ## How it decides what "works"
 

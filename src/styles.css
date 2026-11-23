@@ -1489,3 +1489,13 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 /* Wide enough for the four copy formats on one row and the shortcuts entry on one line. */
 .learn-menu { min-width: 17rem; }
 .learn-item { white-space: nowrap; }
+
+/* ========== Install app ==========
+   The entry in the Learn menu and More sheet, the link on Home, and the steps for Safari
+   (InstallDialog.tsx). */
+.more-item { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 48px; padding: 0 var(--s-3); background: none; border: 0; border-radius: var(--chip-r); color: var(--ink); font: inherit; font-size: var(--text-body); text-align: left; cursor: pointer; }
+.more-item svg { width: 22px; height: 22px; flex: none; color: var(--ink-2); }
+.more-item:hover, .more-item:focus-visible { background: var(--panel-2); }
+.install-link { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); font-size: var(--text-ui); color: var(--ink-2); }
+.install-link svg { width: 16px; height: 16px; flex: none; }
+.install-steps { margin: var(--s-3) 0; padding-left: 1.4em; display: grid; gap: var(--s-2); font-size: var(--text-body); }

@@ -1383,3 +1383,49 @@ test.describe('loading on demand', () => {
   void errors
 })
 })
+
+test.describe('Install app', () => {
+  test('Chrome and Edge: the button opens the browser prompt, and shows only while installing is offered', async ({ page, errors }) => {
+    await page.goto('/#home')
+    const learn = page.locator('header').getByRole('button', { name: 'Learn' })
+    await learn.click()
+    await expect(page.locator('#learnMenu').getByRole('button', { name: 'Install app' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    // Browsers don't offer installing to a test run, so stand in for the browser's event.
+    await page.evaluate(() => {
+      const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+        prompt: async () => { (window as unknown as { prompted: boolean }).prompted = true },
+        userChoice: Promise.resolve({ outcome: 'accepted' }),
+      })
+      window.dispatchEvent(e)
+    })
+    await expect(page.getByRole('button', { name: /Install the app/ })).toBeVisible()
+    await learn.click()
+    await page.locator('#learnMenu').getByRole('button', { name: 'Install app' }).click()
+    expect(await page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true)
+    // One prompt per offer: the button goes until the browser offers again.
+    await expect(page.getByRole('button', { name: /Install the app/ })).toHaveCount(0)
+    await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+    await expect(page.locator('.toast')).toContainText('Installed')
+    void errors
+  })
+})
+
+test.describe('Install app on an iPhone', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  })
+  test('Safari has no prompt, so the button shows the steps', async ({ page, errors }) => {
+    await page.goto('/#home')
+    await page.getByRole('button', { name: /Install the app/ }).click()
+    const dialog = page.locator('#installDialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Add to Home Screen')
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toBeHidden()
+    await page.locator('.bottom-nav').getByRole('button', { name: 'More' }).click()
+    await expect(page.locator('#moreSheet').getByRole('button', { name: 'Install app' })).toBeVisible()
+    void errors
+  })
+})

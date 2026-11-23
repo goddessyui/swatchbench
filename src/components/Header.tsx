@@ -18,6 +18,7 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const ground = useStore(s => s.ground)
   const groundCustom = useStore(s => s.groundCustom)
   const savedCount = useStore(s => s.saved.length)
+  const navDepth = useStore(s => s.navDepth)
   const set = useStore(s => s.set)
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
   const barRef = useRef<HTMLElement>(null)
@@ -74,6 +75,12 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
 
   return (
     <header className="bar" ref={barRef}>
+      {/* Phones and installed apps may have no browser back button; this steps back one page. */}
+      {navDepth > 0 && (
+        <button type="button" className="back-btn" aria-label="Back" title="Back" onClick={() => history.back()}>
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
       <button className="brand" onClick={() => set({ tab: 'home' })} aria-label="Swatchbench, go to Home">
         <BrandMark />
         <span className="brand-name">Swatchbench</span>

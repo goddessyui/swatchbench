@@ -94,6 +94,8 @@ interface State {
   /** The palette last worked on in another tab (a base color, an edit, a pick). Opening the
       Preview tab shows it, once; the Preview tab's own edits stay until there's a newer one. */
   previewNext: Hex[] | null
+  /** How many pages this visit can step back through (tab changes made here). Shows the Back button. */
+  navDepth: number
   saved: SavedPalette[]
   toast: Toast | null
   undoStack: UndoStep[]
@@ -221,6 +223,7 @@ export const useStore = create<State>()(persist((set, get) => ({
     // Passes every contrast check on the light theme, so the first thing a visitor sees isn't a failure.
   preview: { colors: ['#2F6FB0', '#C2711B', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
+  navDepth: 0,
   gen: { brand: null, feel: 'any', seed: 0 },
   saved: [],
   toast: null,

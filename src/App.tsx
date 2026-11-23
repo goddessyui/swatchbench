@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, useRef } from 'react'
 import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type TabId } from './state/store'
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
@@ -42,14 +42,25 @@ function useHashRoute() {
       }
     }
     const onHash = () => route(true)
+    // Going back (the phone's gesture or the Back button) undoes one step this visit made.
+    const onPop = () => useStore.setState(s => ({ navDepth: Math.max(0, s.navDepth - 1) }))
     route()
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    window.addEventListener('popstate', onPop)
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('popstate', onPop) }
   }, [])
+  // A new tab or page is a step the back button can return to; a change within Mockups (colors,
+  // settings) only updates the address.
+  const lastPlace = useRef(info ?? tab)
   useEffect(() => {
     // The address bar carries the Mockups settings too, so copying it shares exactly this view.
     const hash = info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab)
-    if (readHash(location.hash.slice(1)) !== hash) history.replaceState(null, '', '#' + hash)
+    const place = info ?? tab
+    if (readHash(location.hash.slice(1)) !== hash) {
+      if (place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
+      else history.replaceState(null, '', '#' + hash)
+    }
+    lastPlace.current = place
   }, [tab, info, preview])
 }
 

@@ -192,6 +192,14 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 .mini-chip { width: 18px; height: 18px; border-radius: var(--r-xs); box-shadow: var(--swatch-edge); }
 
 /* ========== Header ========== */
+/* Back (Header.tsx): on phones and tablets, once this visit has a page to go back to. */
+.back-btn { display: none; align-self: center; width: 36px; height: 36px; margin-right: calc(-1 * var(--s-3)); place-items: center; background: none; border: 1px solid var(--rule); border-radius: 50%; color: var(--ink); cursor: pointer; transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.back-btn:hover { border-color: var(--ink); }
+.back-btn:active { transform: translateX(-1px); }
+.back-btn svg { width: 18px; height: 18px; }
+@media (max-width: 900px) { .back-btn { display: grid; } }
+@media (display-mode: standalone) { .back-btn { display: grid; } }
+
 /* Header search (Search.tsx): a button that opens a field with grouped results. */
 .search { position: relative; align-self: center; }
 .search-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 32px; padding: var(--s-1) var(--s-3); background: transparent; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-2); font-size: var(--text-ui); cursor: pointer; }

@@ -52,13 +52,17 @@ function useHashRoute() {
   }, [])
   // A new tab or page is a step the back button can return to; a change within Mockups (colors,
   // settings) only updates the address.
-  const lastPlace = useRef(info ?? tab)
+  const lastPlace = useRef<string | null>(null)
   useEffect(() => {
+    // Read the store, not this render's values: on the first load the route effect above has just
+    // opened the linked tab, and this render still holds the tab from before it. The first sync
+    // only tidies the address; it is never a step Back can return to.
+    const { tab, info, preview } = useStore.getState()
     // The address bar carries the Mockups settings too, so copying it shares exactly this view.
     const hash = info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab)
     const place = info ?? tab
     if (readHash(location.hash.slice(1)) !== hash) {
-      if (place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
+      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
       else history.replaceState(null, '', '#' + hash)
     }
     lastPlace.current = place

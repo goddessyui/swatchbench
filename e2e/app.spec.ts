@@ -906,6 +906,20 @@ test('Back returns to the previous tab, on screen and with the browser @phone', 
   void errors
 })
 
+test('a link straight to a section has no Back until you move @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#harmony')
+  await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  await expect(back).toHaveCount(0)
+  expect(page.url()).toMatch(/#harmony$/)
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Mood' }).click()
+  await back.click()
+  await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
+  await expect(back).toHaveCount(0)
+  void errors
+})
+
 test('the More menu stays on screen at 360px @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#mood')

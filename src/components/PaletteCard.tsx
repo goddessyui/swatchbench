@@ -96,7 +96,7 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   )
 }
 
-export function PadBars({ colors }: { colors: Hex[] }) {
+function PadBars({ colors }: { colors: Hex[] }) {
   const p = Theory.pad(colors)
   const row = (label: string, v: number) => (
     <>
@@ -114,7 +114,7 @@ export function PadBars({ colors }: { colors: Hex[] }) {
   )
 }
 
-export interface PaletteCardProps {
+interface PaletteCardProps {
   title: ReactNode
   /** Mockups settings to restore when Preview opens this palette (saved palettes). */
   mockup?: MockupSettings

@@ -76,7 +76,7 @@ export function ImageTab() {
         if (img.width === 0 || img.height === 0) { showToast('That image has no size the browser can read. Try a PNG or JPG.'); return }
         // The size is known here; the expensive full decode only happens in drawImage below.
         if (!ImageTools.fitsDecodeLimit(img.width, img.height)) {
-          showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to 50 or resize it first.`)
+          showToast(`That image is ${Math.round(img.width * img.height / 1e6)} megapixels. Use one up to ${ImageTools.MAX_IMAGE_PIXELS / 1e6} or resize it first.`)
           return
         }
         // At least 1px each way: a very long, thin image would otherwise round to 0px across.

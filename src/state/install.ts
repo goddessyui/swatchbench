@@ -12,7 +12,7 @@ interface InstallPromptEvent extends Event {
 }
 
 /** How this browser installs: its own prompt, or the steps for Safari on an iPhone or iPad, or on a Mac. */
-export type InstallWay = 'prompt' | 'ios' | 'mac-safari' | null
+type InstallWay = 'prompt' | 'ios' | 'mac-safari' | null
 
 let deferred: InstallPromptEvent | null = null
 let installed = false

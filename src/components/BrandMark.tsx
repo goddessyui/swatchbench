@@ -2,7 +2,7 @@
    yellow, blue, the wheel the Color wheel tab starts on), with the seat and legs in the text
    color, so they follow the light and dark backgrounds. public/icons/icon.svg and scripts/og.mjs
    draw the same shapes. */
-export const BRAND_COLORS = ['#C2272D', '#E8B32E', '#2F6FB0'] as const
+const BRAND_COLORS = ['#C2272D', '#E8B32E', '#2F6FB0'] as const
 
 export function BrandMark() {
   return (

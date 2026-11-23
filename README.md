@@ -57,6 +57,7 @@ Suggestions come from published color research. The **Theory** tab explains each
 - **Vitest** unit tests for the color logic, generator, roles, links, and backups; **oxlint** for linting
 - **Playwright** end-to-end tests on desktop and phone sizes, run against the production build under the live site's Content Security Policy, plus **axe-core** accessibility audits (WCAG 2.2 A/AA) of every tab
 - A token check (`scripts/check-tokens.mjs`) fails the build when spacing or type sizes drift off the design scale
+- An unused-code check (`scripts/check-unused.mjs`) fails lint on exports no other file uses, files nothing imports, packages nothing uses, and CSS the app never uses
 - **GitHub Actions** runs lint, type-check, unit tests, build, and end-to-end tests on every push
 - Runtime dependencies are React, zustand, and self-hosted fonts. Color science, k-means image extraction, the website generator, ZIP/ASE file writing, and the brand sheet renderer are written from scratch.
 

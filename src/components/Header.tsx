@@ -78,7 +78,7 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
           return (
             <a key={t} href={'#' + t} data-tab={t} className={'tab' + (cur ? ' is-current' : '')} aria-current={cur ? 'page' : undefined}
               onClick={e => { e.preventDefault(); set({ tab: t }) }}>
-              <Icon /><span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+              <Icon on={cur} /><span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
             </a>
           )
         })}
@@ -139,7 +139,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
     <div className="learn" ref={wrap}>
       <button ref={btn} type="button" className={'tab learn-btn' + (current ? ' is-current' : '')} aria-expanded={open} aria-controls="learnMenu"
         data-current={current ? 'true' : undefined} onClick={() => setOpen(o => !o)}>
-        <LearnIcon /><span className="tab-label" data-text="Learn">Learn</span>
+        <LearnIcon on={!!current} /><span className="tab-label" data-text="Learn">Learn</span>
         <svg className="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
@@ -149,7 +149,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
             return (
               <li key={t}>
                 <a href={'#' + t} aria-current={current === t ? 'page' : undefined}
-                  onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}><Icon />{TAB_LABELS[t]}</a>
+                  onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}><Icon on={current === t} />{TAB_LABELS[t]}</a>
               </li>
             )
           })}

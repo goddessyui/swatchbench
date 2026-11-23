@@ -7,6 +7,7 @@ import type { Hex } from '../lib/color'
 import { useStore, newPal, type Pal } from '../state/store'
 import { copy, pasteKeys } from '../state/helpers'
 import { PaletteCard } from '../components/PaletteCard'
+import { Tip } from '../components/Tip'
 
 type View = 'color' | 'value' | 'notan3' | 'notan5' | 'temp'
 interface Region { x: number; y: number; w: number; h: number }
@@ -226,6 +227,7 @@ export function ImageTab() {
           <p className="lede">Your image stays on this device. Nothing is uploaded.</p>
         </hgroup>
       </header>
+      <Tip id="image" />
       <div className="image-grid">
         <div className="image-stage">
           {image && (

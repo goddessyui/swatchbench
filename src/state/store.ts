@@ -27,6 +27,9 @@ export const NAV_LEARN: TabId[] = ['whites', 'blacks', 'theory']
 export const TAB_LABELS: Record<TabId, string> = {
   home: 'Home', harmony: 'Color wheel', mood: 'Mood', image: 'Image', preview: 'Mockups', saved: 'Saved', whites: 'Off-whites', blacks: 'Off-blacks', theory: 'Theory',
 }
+/** The one-time tips (components/Tip.tsx), one per tool. */
+export type TipId = 'harmony' | 'mood' | 'image' | 'preview'
+export const TIP_IDS: TipId[] = ['harmony', 'mood', 'image', 'preview']
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
 export type LayoutId = 'website' | 'branding' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
@@ -85,6 +88,9 @@ interface State {
   focusScheme: SchemeId
   ground: GroundId
   groundCustom: Hex
+  /** First-visit tips: shown at all (the Show tips switch), and the ones already dismissed. */
+  tipsOn: boolean
+  tipsSeen: TipId[]
   mood: MoodId
   seed: number
   anchor: boolean
@@ -177,7 +183,7 @@ function previewColors(colors: Hex[]): Hex[] {
     and then deleting one palette would delete both. */
 const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
-type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundCustom' | 'saved'>>
+type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'saved'>>
 
 /** The stored fields that are valid, each checked on its own. Storage can hold anything (a
     hand edit, another version of the app), and one bad value such as a base that isn't a hex
@@ -193,6 +199,8 @@ export function cleanPersisted(raw: unknown): Persisted {
   if (typeof r.model === 'string' && Object.hasOwn(MODELS, r.model)) out.model = r.model as ModelId
   if (typeof r.vary === 'boolean') out.vary = r.vary
   if (GROUNDS.includes(r.ground as GroundId)) out.ground = r.ground as GroundId
+  if (typeof r.tipsOn === 'boolean') out.tipsOn = r.tipsOn
+  if (Array.isArray(r.tipsSeen)) out.tipsSeen = TIP_IDS.filter(t => (r.tipsSeen as unknown[]).includes(t))
   if (Array.isArray(r.saved)) {
     const saved = r.saved.map(cleanPalette).filter((p): p is SavedPalette => !!p)
     // Deleting by ID removes every palette with that ID, so IDs must be unique.
@@ -217,6 +225,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   focusScheme: 'complementary',
   ground: 'white',
   groundCustom: DEFAULT_GROUND_CUSTOM,
+  tipsOn: true,
+  tipsSeen: [],
   mood: 'calm',
   seed: 1,
   // Mood builds around the base color unless someone unticks it; it isn't saved, so every visit starts this way.
@@ -312,7 +322,7 @@ export const useStore = create<State>()(persist((set, get) => ({
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
-  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, saved: s.saved }),
+  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, saved: s.saved }),
   // Version 1 adds the checks in merge; the stored values themselves didn't change, so
   // version 0 state (and the ground a returning visitor chose) is kept as it is.
   version: 1,

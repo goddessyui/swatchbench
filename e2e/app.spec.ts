@@ -831,6 +831,25 @@ test('image: study views, area palette and true-color picking', async ({ page, e
 })
 
 // WCAG 1.4.10 Reflow: works at 320px wide; 640px is a 1280px screen at 200% zoom.
+test('Back returns to the previous tab, on screen and with the browser @phone', async ({ page, errors }) => {
+  // The on-screen Back shows on phones and tablets only; desktop browsers have their own.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#home')
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  await expect(back).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Mood' }).click()
+  await expect(page.getByRole('tabpanel', { name: 'Mood' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Image' }).click()
+  // The on-screen Back steps back one tab.
+  await back.click()
+  await expect(page.getByRole('tabpanel', { name: 'Mood' })).toBeVisible()
+  // So does the browser's (the phone's back gesture), and the button goes once there's nowhere to go.
+  await page.goBack()
+  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  await expect(back).toHaveCount(0)
+  void errors
+})
+
 test('the More menu stays on screen at 360px @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#mood')

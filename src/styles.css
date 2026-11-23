@@ -1499,3 +1499,18 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .install-link { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); font-size: var(--text-ui); color: var(--ink-2); }
 .install-link svg { width: 16px; height: 16px; flex: none; }
 .install-steps { margin: var(--s-3) 0; padding-left: 1.4em; display: grid; gap: var(--s-2); font-size: var(--text-body); }
+
+/* ========== Privacy: what's stored ==========
+   The live view of this device's stored data and the delete button (StoredData.tsx). */
+.stored { margin: var(--s-4) 0; padding: var(--s-4); border: 1px solid var(--rule-strong); border-radius: var(--r); }
+.stored h3 { margin: 0 0 var(--s-3); font-size: var(--text-body); font-weight: 600; }
+.stored-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-5); margin: 0 0 var(--s-3); font-size: var(--text-ui); }
+.stored-list div { display: contents; }
+.stored-list dt { color: var(--ink-2); }
+.stored-list dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.stored-raw { margin: 0 0 var(--s-4); font-size: var(--text-ui); }
+.stored-raw summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.stored-raw pre { max-height: 20rem; overflow: auto; margin: var(--s-2) 0 0; padding: var(--s-3); background: var(--panel); border-radius: var(--chip-r); font-size: var(--text-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.stored-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.stored-confirm p { flex-basis: 100%; margin: 0; font-size: var(--text-ui); }
+@media (max-width: 640px) { .stored-list { grid-template-columns: minmax(0, 1fr); gap: 0; } .stored-list dd { margin-bottom: var(--s-2); } }

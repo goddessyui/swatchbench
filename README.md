@@ -2,7 +2,7 @@
 
 A free color tool for artists and designers. Find colors that work together by harmony, by mood, or from your own images, see them on real mockups, check that they're readable, and take them straight into your drawing app or website.
 
-Everything runs in the browser. There are no accounts and no uploads, and nothing is tracked.
+Everything runs in the browser. There are no accounts and no uploads, and nothing is tracked. The Privacy page shows, live, everything the app keeps on your device and can delete it all; `src/privacy.test.ts` fails the build if another company's address, an analytics package, or tracking code ever gets in.
 
 ## What it does
 

@@ -51,22 +51,28 @@ export function PreviewTab() {
   // Every edit goes through here so it can be undone.
   const edit = (label: string, next: PreviewState) => {
     const before = useStore.getState().preview
-    pushUndo(label, () => useStore.setState({ preview: before }))
+    pushUndo(label, () => useStore.setState({ preview: before }), undefined, { redo: () => useStore.setState({ preview: next }) })
     useStore.setState({ preview: next })
   }
   // Live dragging in a color picker records one undo step for the whole drag. A drag continues
   // only on the same swatch and while nothing else has changed the preview since its last draft,
   // so a pick that ends without a `change` event can't swallow the undo step of the next edit.
-  const drag = useRef<{ i: number; after: PreviewState } | null>(null)
+  // Redo returns to where the whole drag ended: `end` follows the drag.
+  const drag = useRef<{ i: number; after: PreviewState; end: { state: PreviewState } } | null>(null)
   const draftColor = (i: number, hex: Hex) => {
     const cur = useStore.getState().preview
-    if (!drag.current || drag.current.i !== i || drag.current.after !== cur) {
-      pushUndo('color change', () => useStore.setState({ preview: cur }))
+    let end = drag.current?.end
+    if (!end || !drag.current || drag.current.i !== i || drag.current.after !== cur) {
+      const holder = { state: cur }
+      end = holder
+      pushUndo('color change', () => useStore.setState({ preview: cur }), undefined, { redo: () => useStore.setState({ preview: holder.state }) })
     }
     const old = cur.colors[i]
     const overrides = Object.fromEntries(Object.entries(cur.overrides).map(([k, v]) => [k, v === old ? hex : v]))
     setPreview({ colors: cur.colors.map((c, k) => (k === i ? hex : c)), overrides })
-    drag.current = { i, after: useStore.getState().preview }
+    const after = useStore.getState().preview
+    end.state = after
+    drag.current = { i, after, end }
   }
 
   const vars: Record<string, Hex> = {

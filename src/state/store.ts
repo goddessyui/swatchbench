@@ -5,7 +5,7 @@
    would put the old colors into a different palette. */
 import { create } from 'zustand'
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
-import { bestText, normalizeHex, type Hex } from '../lib/color'
+import { bestText, normalizeHex, COLOR_FORMATS, type ColorFormat, type Hex } from '../lib/color'
 import { MODELS, rotate, type ModelId, type Roles, type SchemeId } from '../lib/theory'
 import type { MoodId } from '../lib/moods'
 import type { NeutralsId } from '../lib/neutrals'
@@ -31,6 +31,9 @@ export const TAB_LABELS: Record<TabId, string> = {
 export type TipId = 'harmony' | 'mood' | 'image' | 'preview'
 export const TIP_IDS: TipId[] = ['harmony', 'mood', 'image', 'preview']
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
+/** The background that matches the system setting: dark for dark mode, white otherwise. */
+export const systemGround = (): GroundId =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white'
 const GROUNDS: GroundId[] = ['white', 'light', 'mid', 'dark', 'custom']
 export type LayoutId = 'website' | 'branding' | 'shop' | 'app' | 'social' | 'packaging' | 'poster'
 export type CvdId = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
@@ -76,7 +79,10 @@ export interface PreviewState {
 
 export interface ToastAction { label: string; run: () => void }
 export interface Toast { id: number; msg: string; hex?: Hex; action?: ToastAction }
-interface UndoStep { label: string; restore: () => void; valid?: () => boolean }
+/** How to redo a step after it's undone, and (when it differs from the undo check) whether
+    the redo still applies. Steps without one can be undone but not redone. */
+export interface RedoOpts { redo: () => void; valid?: () => boolean }
+interface UndoStep { label: string; restore: () => void; valid?: () => boolean; redo?: RedoOpts }
 
 interface State {
   tab: TabId
@@ -87,9 +93,13 @@ interface State {
   sort: 'classic' | 'harmony'
   focusScheme: SchemeId
   ground: GroundId
+  /** False until someone picks a background: until then it follows the system's light or dark setting. */
+  groundPicked: boolean
   groundCustom: Hex
   /** First-visit tips: shown at all (the Show tips switch), and the ones already dismissed. */
   tipsOn: boolean
+  /** How a swatch's Copy writes its color: #hex, rgb(), hsl(), or oklch(). */
+  copyFormat: ColorFormat
   tipsSeen: TipId[]
   mood: MoodId
   seed: number
@@ -108,19 +118,23 @@ interface State {
   saved: SavedPalette[]
   toast: Toast | null
   undoStack: UndoStep[]
+  /** Steps undone, newest last; any new action clears it. */
+  redoStack: UndoStep[]
   /** `roles` comes from the Mockups tab: the roles as tuned there, for each theme. Without it,
       the export works the roles out from the colors. */
   exportDialog: { colors: Hex[]; name: string; roles?: { light: Roles; dark: Roles } } | null
   scalesDialog: { colors: Hex[]; names: string[] } | null
   sheetOpen: boolean
+  shortcutsOpen: boolean
 
   set: (patch: Partial<State>) => void
   setPreview: (patch: Partial<PreviewState>) => void
   /** Changing the brand or feel starts the generator's results over. */
   setGen: (patch: Partial<State['gen']>) => void
   showToast: (msg: string, hex?: Hex, action?: ToastAction) => void
-  pushUndo: (label: string, restore: () => void, valid?: () => boolean) => void
+  pushUndo: (label: string, restore: () => void, valid?: () => boolean, redo?: RedoOpts) => void
   undo: () => void
+  redo: () => void
   savePalette: (colors: Hex[], name: string, mockup?: MockupSettings) => void
   updateSaved: (id: number, patch: Partial<SavedPalette>) => void
   /** Merge palettes from a backup file; skips ones already saved. Returns how many were added,
@@ -183,7 +197,7 @@ function previewColors(colors: Hex[]): Hex[] {
     and then deleting one palette would delete both. */
 const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
-type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'saved'>>
+type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundPicked' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'copyFormat' | 'saved'>>
 
 /** The stored fields that are valid, each checked on its own. Storage can hold anything (a
     hand edit, another version of the app), and one bad value such as a base that isn't a hex
@@ -198,8 +212,14 @@ export function cleanPersisted(raw: unknown): Persisted {
   if (groundCustom) out.groundCustom = groundCustom
   if (typeof r.model === 'string' && Object.hasOwn(MODELS, r.model)) out.model = r.model as ModelId
   if (typeof r.vary === 'boolean') out.vary = r.vary
-  if (GROUNDS.includes(r.ground as GroundId)) out.ground = r.ground as GroundId
+  // A background counts as picked when it says so. Before the flag existed every visit stored its
+  // background, and White was the default, so a stored White alone says nothing was picked.
+  if (GROUNDS.includes(r.ground as GroundId)) {
+    const picked = typeof r.groundPicked === 'boolean' ? r.groundPicked : r.ground !== 'white'
+    if (picked) { out.ground = r.ground as GroundId; out.groundPicked = true }
+  }
   if (typeof r.tipsOn === 'boolean') out.tipsOn = r.tipsOn
+  if (COLOR_FORMATS.includes(r.copyFormat as ColorFormat)) out.copyFormat = r.copyFormat as ColorFormat
   if (Array.isArray(r.tipsSeen)) out.tipsSeen = TIP_IDS.filter(t => (r.tipsSeen as unknown[]).includes(t))
   if (Array.isArray(r.saved)) {
     const saved = r.saved.map(cleanPalette).filter((p): p is SavedPalette => !!p)
@@ -223,9 +243,11 @@ export const useStore = create<State>()(persist((set, get) => ({
   vary: true,
   sort: 'classic',
   focusScheme: 'complementary',
-  ground: 'white',
+  ground: systemGround(),
+  groundPicked: false,
   groundCustom: DEFAULT_GROUND_CUSTOM,
   tipsOn: true,
+  copyFormat: 'hex',
   tipsSeen: [],
   mood: 'calm',
   seed: 1,
@@ -241,9 +263,11 @@ export const useStore = create<State>()(persist((set, get) => ({
   saved: [],
   toast: null,
   undoStack: [],
+  redoStack: [],
   exportDialog: null,
   scalesDialog: null,
   sheetOpen: false,
+  shortcutsOpen: false,
 
   // Choosing a tab always leaves a footer page.
   set: patch => {
@@ -252,8 +276,9 @@ export const useStore = create<State>()(persist((set, get) => ({
     // Opening Preview shows the palette last worked on elsewhere, and the replacement can be undone.
     if (next.tab === 'preview' && s.previewNext) {
       const colors = s.previewNext, before = s.preview
-      if (colors.join() !== before.colors.join()) get().pushUndo('switch to the new palette', () => set({ preview: before }))
-      set({ ...next, previewNext: null, preview: { ...before, colors, overrides: {} } })
+      const after = { ...before, colors, overrides: {} }
+      if (colors.join() !== before.colors.join()) get().pushUndo('switch to the new palette', () => set({ preview: before }), undefined, { redo: () => set({ preview: after }) })
+      set({ ...next, previewNext: null, preview: after })
       return
     }
     set(next)
@@ -261,7 +286,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   setPreview: patch => set(s => ({ preview: { ...s.preview, ...patch } })),
   setGen: patch => set(s => ({ gen: { ...s.gen, ...patch, ...('brand' in patch || 'feel' in patch ? { seed: patch.seed ?? 0 } : {}) } })),
   showToast: (msg, hex, action) => set({ toast: { id: Date.now() + Math.random(), msg, hex, action } }),
-  pushUndo: (label, restore, valid) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore, valid }] })),
+  // A new action starts a new branch of history, so whatever was undone can't be redone after it.
+  pushUndo: (label, restore, valid, redo) => set(s => ({ undoStack: [...s.undoStack.slice(-59), { label, restore, valid, redo }], redoStack: [] })),
   undo: () => {
     // Steps whose palette is gone are dropped; the newest step that still applies is undone.
     const stack = [...get().undoStack]
@@ -270,7 +296,21 @@ export const useStore = create<State>()(persist((set, get) => ({
     set({ undoStack: stack })
     if (!step) { get().showToast('Nothing to undo'); return }
     step.restore()
-    get().showToast('Undid ' + step.label)
+    const done = step
+    if (done.redo) set(s => ({ redoStack: [...s.redoStack, done] }))
+    get().showToast('Undid ' + done.label, undefined, done.redo ? { label: 'Redo', run: () => get().redo() } : undefined)
+  },
+  redo: () => {
+    const stack = [...get().redoStack]
+    let step = stack.pop()
+    while (step?.redo?.valid && !step.redo.valid()) step = stack.pop()
+    set({ redoStack: stack })
+    if (!step?.redo) { get().showToast('Nothing to redo'); return }
+    step.redo.redo()
+    // Back on the undo stack as it was, without clearing what's left to redo.
+    const done = step
+    set(s => ({ undoStack: [...s.undoStack.slice(-59), done] }))
+    get().showToast('Redid ' + done.label, undefined, undoAction())
   },
   savePalette: (colors, name, mockup) => {
     if (!colors.length) { get().showToast('There are no colors to save'); return }
@@ -306,7 +346,7 @@ export const useStore = create<State>()(persist((set, get) => ({
       const saved = [...st.saved]
       saved.splice(index, 0, removed)
       return { saved }
-    }))
+    }), undefined, { redo: () => set(st => ({ saved: st.saved.filter(p => p.id !== id) })) })
     get().showToast('Deleted ' + removed.name, removed.colors[0], { label: 'Undo', run: () => get().undo() })
   },
   openPreview: (colors, mockup) => {
@@ -322,7 +362,7 @@ export const useStore = create<State>()(persist((set, get) => ({
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
-  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ground: s.ground, groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, saved: s.saved }),
+  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ...(s.groundPicked ? { ground: s.ground, groundPicked: true } : {}), groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, copyFormat: s.copyFormat, saved: s.saved }),
   // Version 1 adds the checks in merge; the stored values themselves didn't change, so
   // version 0 state (and the ground a returning visitor chose) is kept as it is.
   version: 1,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { useStore, NAV_LEARN, TAB_LABELS, type TabId } from '../state/store'
-import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon } from './icons'
+import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, TAB_ICONS } from './icons'
 import { GroundPicker } from './Header'
 
 const BAR: [TabId, string, () => JSX.Element][] = [
@@ -47,13 +47,13 @@ export function BottomNav() {
       {open && (
         <div className="more-sheet" id="moreSheet" ref={sheet}>
           <ul>
-            {IN_MORE.map(t => (
+            {IN_MORE.map(t => { const Icon = TAB_ICONS[t]!; return (
               <li key={t}>
                 <a href={'#' + t} aria-current={!info && tab === t ? 'page' : undefined} onClick={e => { e.preventDefault(); go(t) }}>
-                  {TAB_LABELS[t]}{t === 'saved' && <span className="count" aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+                  <Icon /><span className="more-label">{TAB_LABELS[t]}</span>{t === 'saved' && <span className="count" aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
                 </a>
               </li>
-            ))}
+            ) })}
           </ul>
           <div className="more-ground">
             <span>Background behind the colors</span>

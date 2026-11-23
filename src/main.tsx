@@ -29,5 +29,12 @@ createRoot(document.getElementById('root')!).render(
 
 // Offline install. Service workers only run over http(s), and only in production builds.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch(() => { /* offline support is optional */ })
+  // Trusted Types (vercel.json) only lets script URLs through a named policy. This one allows the
+  // service worker and nothing else.
+  type Policy = { createScriptURL: (u: string) => string }
+  const tt = (window as { trustedTypes?: { createPolicy: (name: string, rules: { createScriptURL: (u: string) => string }) => Policy } }).trustedTypes
+  const policy = tt?.createPolicy('swatchbench', {
+    createScriptURL: u => { if (u === './sw.js') return u; throw new TypeError('Blocked script URL: ' + u) },
+  })
+  navigator.serviceWorker.register((policy ? policy.createScriptURL('./sw.js') : './sw.js') as string).catch(() => { /* offline support is optional */ })
 }

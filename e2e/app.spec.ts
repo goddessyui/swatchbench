@@ -860,6 +860,24 @@ test('the More menu stays on screen at 360px @phone', async ({ page, errors }) =
   void errors
 })
 
+test('search and its results stay on screen at 360px @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/#home')
+  await page.getByRole('button', { name: /^Search/ }).click()
+  await page.getByRole('combobox', { name: /Search colors/ }).fill('contrast')
+  await expect(page.getByRole('option').first()).toBeVisible()
+  for (const sel of ['.search-pop', '.search-input', '.search-list']) {
+    const box = await page.locator(sel).boundingBox()
+    expect(box!.x, sel).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width, sel).toBeLessThanOrEqual(360)
+  }
+  // It opens below the header, not over it.
+  const header = await page.locator('header').first().boundingBox()
+  const pop = await page.locator('.search-pop').boundingBox()
+  expect(pop!.y).toBeGreaterThanOrEqual(header!.y + header!.height - 1)
+  void errors
+})
+
 test('the Preview More menu opens beside its button at 360px @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')

@@ -354,8 +354,6 @@ kbd { font-family: var(--mono); font-size: var(--text-mono); border: 1px solid v
 }
 .field input:focus, .field select:focus, .title-input:focus, .tags-row input:focus { border-color: var(--ink); }
 select option { background: var(--panel); color: var(--ink); }
-.field-row { display: flex; gap: var(--s-2); align-items: end; }
-.field-row .field { flex: 1; min-width: 0; }
 
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: var(--r); overflow: hidden; flex-wrap: wrap; }
 .seg button { background: transparent; border: 0; padding: var(--s-2) var(--s-3); cursor: pointer; font-size: var(--text-ui); color: var(--ink-2); transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
@@ -913,8 +911,6 @@ select option { background: var(--panel); color: var(--ink); }
 /* White and black alternatives (AlternativesPage.tsx): sample website cards. */
 .alt-page { padding-bottom: var(--s-7); }
 .alt-page .lede { max-width: 68ch; }
-.alt-group { margin-top: var(--space-cards); }
-.alt-group > .hint { max-width: 68ch; margin: 0 0 var(--s-4); }
 .alt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-6) var(--s-5); }
 .alt-grid.wide { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 @media (max-width: 640px) { .alt-grid.wide { grid-template-columns: minmax(0, 1fr); } }

@@ -11,8 +11,8 @@ import type { NeutralsId } from './neutrals'
 import { rolesFor } from './roles'
 import { contrastChecks, checkFails, type ContrastCheck } from './contrast'
 
-export interface SiteOptions { brand: Hex | null; feel: MoodId | 'any'; dark: boolean; neutrals: NeutralsId; seed: number }
-export interface SiteResult {
+interface SiteOptions { brand: Hex | null; feel: MoodId | 'any'; dark: boolean; neutrals: NeutralsId; seed: number }
+interface SiteResult {
   colors: Hex[]
   passed: boolean
   failing: string[]

@@ -1,7 +1,7 @@
 /* Plain-language definitions for the words this app uses that non-designers may not know.
    Each is written once and shown wherever the word appears (Term.tsx), and listed A–Z at the end
    of the Theory tab. Keep them short, concrete, and free of other jargon. */
-export interface GlossaryEntry { term: string; plain: string }
+interface GlossaryEntry { term: string; plain: string }
 
 export const GLOSSARY = {
   // Schemes

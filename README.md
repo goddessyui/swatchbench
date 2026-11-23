@@ -9,6 +9,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 **Start anywhere**
 - **Home:** what the app does, three ways to start (a color, a feeling, a picture), and your recent palettes.
 - **Search:** Ctrl+K or `/` from any page. Type a hex code or a color word ("teal", "espresso") to use it as your base color, or a tool, mood, or theory term to jump straight to it.
+- **Tips:** each tool shows a one-line tip with a small looping picture the first time it opens. **Got it** hides it for good; the **Show tips** switch (under Learn, or More on a phone) turns them all off or brings them back.
 - **Plain language:** design words (split-complementary, chroma, contrast ratio, surface) have short definitions where they appear, and Theory ends with a glossary.
 
 **For artists**

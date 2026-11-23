@@ -13,6 +13,8 @@ import { neutralOptions, NEUTRALS, type NeutralsId } from '../lib/neutrals'
 import { RolePicker } from '../components/RolePicker'
 import { rolesFor } from '../lib/roles'
 import { Term } from '../components/Term'
+import { Tip } from '../components/Tip'
+import { useMedia, PHONE } from '../components/useMedia'
 
 const ROLES: [RoleKey, string][] = [
   ['bg', 'Background'], ['surface', 'Surface'], ['text', 'Text'], ['muted', 'Muted text'],
@@ -28,6 +30,7 @@ const CVDS: [CvdId, string][] = [
 
 export function PreviewTab() {
   const p = useStore(s => s.preview)
+  const phone = useMedia(PHONE)
   const { set, setPreview, pushUndo, showToast, savePalette } = useStore.getState()
   const roles = currentRoles(p)
   // The website generator: its inputs, and what the brand color fails on its own.
@@ -96,11 +99,11 @@ export function PreviewTab() {
     showToast(left ? `Fixed what was possible; ${left} ${left > 1 ? 'pairs still need' : 'pair still needs'} a different color` : 'All pairs pass', undefined, undoAction())
   }
 
-  return (
-    <section className="panel" id="tab-preview">
-      <header className="page-head">
-        <h1 className="display">See it on a mockup</h1>
-      </header>
+  // Phones show the mockup near the top, after the controls that change what it shows (colors,
+  // theme, layout); the generator, neutrals, color vision, and the contrast check follow it.
+  // The order is in the page itself, not only on screen, so it matches for keyboards and
+  // screen readers too.
+  const startFrom = (
       <section className="start-from" aria-labelledby="startFromTitle">
         <h2 className="label" id="startFromTitle">Start from</h2>
         <div className="sf-row">
@@ -138,8 +141,8 @@ export function PreviewTab() {
         </div>
         {brandNotes.length > 0 && <ul className="sf-notes">{brandNotes.map(n => <li key={n}>{n}</li>)}</ul>}
       </section>
-
-      <div className="preview-controls">
+  )
+  const palette = (
         <div className="pv-palette">
           {p.colors.map((hex, i) => (
             <label key={i} className="pv-swatch" style={{ background: hex }} title={hex + '. Click to change'}>
@@ -155,9 +158,13 @@ export function PreviewTab() {
               onClick={() => edit('adding a color', { ...p, colors: [...p.colors, Theory.rotate(p.colors[0], 180, 'ryb')] })}>+</button>
           )}
         </div>
+  )
+  const layoutSeg = (
         <div className="seg" id="layoutSeg" role="group" aria-label="Layout">
           {LAYOUTS.map(([id, label]) => <button key={id} data-layout={id} aria-pressed={p.layout === id} onClick={() => setPreview({ layout: id })}>{label}</button>)}
         </div>
+  )
+  const themeSeg = (
         <div className="seg" role="group" aria-label="Theme">
           {(['light', 'dark'] as const).map(t => (
             <button key={t} data-theme={t} aria-pressed={p.theme === t}
@@ -169,6 +176,8 @@ export function PreviewTab() {
               }}>{t === 'light' ? 'Light' : 'Dark'}</button>
           ))}
         </div>
+  )
+  const neutralsField = (
         <div className="field inline">
           <Term id="neutral">Neutrals</Term>
           {/* A new set replaces any one-off background, surface, or text pick, which would otherwise hide it. */}
@@ -181,12 +190,16 @@ export function PreviewTab() {
           </select>
           <a className="link sf-use-base" href="#whites">Samples</a>
         </div>
+  )
+  const cvdField = (
         <div className="field inline">
           <Term id="cvd">Color vision</Term>
           <select id="pvCvd" aria-label="Color vision" value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
+  )
+  const actions = (
         <div className="pv-actions">
           <button className="btn" id="pvSave" onClick={() => savePalette(p.colors, 'From preview', mockupOf(p))}>Save palette</button>
           <MoreMenu items={[
@@ -206,8 +219,8 @@ export function PreviewTab() {
             } },
           ]} />
         </div>
-      </div>
-
+  )
+  const rolesRow = (
       <div className="roles">
         {ROLES.map(([key, label]) => (
           <RolePicker key={key} role={key} label={label} roles={roles} auto={auto[key]} palette={p.colors} neutrals={neutralOptions(key, dark)}
@@ -221,11 +234,13 @@ export function PreviewTab() {
             }} />
         ))}
       </div>
-
-      <div className="preview-grid">
+  )
+  const site = (
         <div className="site" id="site" data-layout={p.layout} style={siteStyle}>
           <PreviewLayouts />
         </div>
+  )
+  const report = (
         <div className="report">
           <div className="report-head">
             <h2 className="label">Contrast check</h2>
@@ -268,7 +283,32 @@ export function PreviewTab() {
             {p.colors.map((c, i) => `${c} ${Math.round(prop[i] * 100)}%`).join(', ')}.
           </p>
         </div>
-      </div>
+  )
+
+  return phone ? (
+    <section className="panel" id="tab-preview">
+      <header className="page-head">
+        <h1 className="display">See it on a mockup</h1>
+      </header>
+      <Tip id="preview" />
+      <div className="preview-controls pv-stage">{palette}{themeSeg}{layoutSeg}</div>
+      <div className="preview-grid">{site}</div>
+      <div className="preview-controls pv-after">{actions}</div>
+      {rolesRow}
+      {startFrom}
+      <div className="preview-controls">{neutralsField}{cvdField}</div>
+      <div className="preview-grid">{report}</div>
+    </section>
+  ) : (
+    <section className="panel" id="tab-preview">
+      <header className="page-head">
+        <h1 className="display">See it on a mockup</h1>
+      </header>
+      <Tip id="preview" />
+      {startFrom}
+      <div className="preview-controls">{palette}{layoutSeg}{themeSeg}{neutralsField}{cvdField}{actions}</div>
+      {rolesRow}
+      <div className="preview-grid">{site}{report}</div>
     </section>
   )
 }

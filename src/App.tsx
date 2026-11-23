@@ -3,6 +3,7 @@ import { useStore, TABS, TAB_LABELS, INFO_IDS, INFO_TITLES, type InfoId, type Ta
 import { customGroundVars, GROUND_VARS, isDarkGround, mockupOf, paletteHash, parseMockupQuery, parsePaletteHash, readHash } from './state/helpers'
 import { Header } from './components/Header'
 import { ScrollButtons } from './components/ScrollButtons'
+import { BottomNav } from './components/BottomNav'
 import { BrandMark } from './components/BrandMark'
 import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
@@ -136,7 +137,7 @@ export default function App() {
           preview: <PreviewTab />, saved: <SavedTab />, whites: <AlternativesTab kind="white" />, blacks: <AlternativesTab kind="black" />,
           theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
-          <div key={t} id={'panel-' + t} role="tabpanel" aria-labelledby={'tabbtn-' + t} hidden={!!info || tab !== t}>
+          <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
             {visited.has(t) || t === 'image' ? view : null}
           </div>
@@ -178,6 +179,7 @@ export default function App() {
         </div>
         <div className="footer-sign" aria-hidden="true">Swatchbench</div>
       </footer>
+      <BottomNav />
       <ExportDialog />
       <ScalesDialog />
       <SheetDialog />

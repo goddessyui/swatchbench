@@ -13,7 +13,23 @@ const test = base.extend<{ errors: string[] }>({
   },
 })
 
-const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp('^' + name) }).click()
+// Sections are links: in the header on wide screens (reference pages under Learn), in the bottom bar on phones (Saved and the reference pages under More).
+const tab = async (page: Page, name: string) => {
+  if (name === 'Home') return page.locator('header .brand').click()
+  const re = new RegExp('^' + name)
+  const header = page.locator('header .tabs')
+  if (await header.isVisible()) {
+    const link = header.getByRole('link', { name: re })
+    if (await link.count()) return link.click()
+    await header.getByRole('button', { name: 'Learn' }).click()
+    return page.locator('#learnMenu').getByRole('link', { name: re }).click()
+  }
+  const bar = page.locator('.bottom-nav')
+  const link = bar.getByRole('link', { name: name === 'Color wheel' ? 'Wheel' : re })
+  if (await link.count()) return link.click()
+  await bar.getByRole('button', { name: 'More' }).click()
+  return page.locator('#moreSheet').getByRole('link', { name: re }).click()
+}
 const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).first().locator('.chip-hex').allTextContents()
 const undo = (page: Page) => page.keyboard.press('Control+z')
 
@@ -78,26 +94,26 @@ test('Home: the site opens on it, the logo returns to it, and its cards start ea
   await expect(page.getByRole('heading', { level: 1, name: 'Pick colors with reasons, not guesses.' })).toBeVisible()
   await expect(page).toHaveURL(/#home$/)
   await expect(page).toHaveTitle(/^Home · Swatchbench/)
-  // Home is the first tab.
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('Home')
-  await expect(page.getByRole('tab').first()).toHaveText('Home')
+  // Home is the logo, so no section link is current; the tools come first.
+  await expect(page.locator('header .tabs [aria-current="page"]')).toHaveCount(0)
+  await expect(page.locator('header .tabs a').first()).toHaveText('Color wheel')
   for (const [card, panel] of [['Start from a color', 'Color wheel'], ['Start from a feeling', 'Mood'], ['Start from a picture', 'Image']]) {
     await page.locator('.start-card').filter({ hasText: card }).click()
-    await expect(page.getByRole('tabpanel', { name: panel })).toBeVisible()
+    await expect(page.getByRole('region', { name: panel })).toBeVisible()
     await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
-    await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
   }
   // The Home tab leads there as well.
   await tab(page, 'Mood')
   await tab(page, 'Home')
-  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
   // Saved palettes show up on Home and open in Mockups.
   await expect(page.locator('.home-recent')).toHaveCount(0)
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   await page.locator('#pvSave').click()
   await page.getByRole('button', { name: 'Swatchbench, go to Home' }).click()
   await page.getByRole('button', { name: 'Open From preview in Mockups' }).click()
-  await expect(page.getByRole('tabpanel', { name: 'Mockups' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Mockups' })).toBeVisible()
   void errors
 })
 
@@ -109,7 +125,7 @@ test('search finds colors, tools, and theory, by keyboard', async ({ page, error
   await box.fill('teal')
   await expect(page.getByRole('option', { name: /Start from teal/ })).toBeVisible()
   await box.press('Enter')
-  await expect(page.getByRole('tabpanel', { name: 'Color wheel' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
   await expect(page.getByLabel('Hex', { exact: true })).toHaveValue('#007674')
   // A hex code works too.
   await page.getByRole('button', { name: 'Search (Ctrl+K)' }).click()
@@ -482,6 +498,46 @@ test('every preview layout renders', async ({ page, errors }) => {
   void errors
 })
 
+test('the Learn menu holds the reference pages and marks the current one', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const learn = page.locator('header').getByRole('button', { name: 'Learn' })
+  await learn.click()
+  await expect(learn).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#learnMenu').getByRole('link', { name: 'Theory' }).click()
+  await expect(page.locator('#panel-theory')).toBeVisible()
+  await expect(page.locator('#learnMenu')).toHaveCount(0)
+  await expect(learn).toHaveAttribute('data-current', 'true')
+  await learn.click()
+  await expect(page.locator('#learnMenu').getByRole('link', { name: 'Theory' })).toHaveAttribute('aria-current', 'page')
+  await page.mouse.click(5, 500) // a click outside closes it
+  await expect(page.locator('#learnMenu')).toHaveCount(0)
+  void errors
+})
+
+test('phones get a bottom bar with every section in reach @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/#harmony')
+  await expect(page.locator('header .tabs')).toBeHidden()
+  const bar = page.locator('.bottom-nav')
+  await expect(bar).toBeVisible()
+  for (const name of ['Wheel', 'Mood', 'Image', 'Mockups']) await expect(bar.getByRole('link', { name })).toBeInViewport()
+  await bar.getByRole('button', { name: 'More' }).click()
+  const sheet = page.locator('#moreSheet')
+  for (const name of ['Saved', 'Off-whites', 'Off-blacks', 'Theory']) await expect(sheet.getByRole('link', { name: new RegExp('^' + name) })).toBeInViewport()
+  await expect(sheet.getByText('Background behind the colors')).toBeVisible()
+  await sheet.getByRole('link', { name: 'Theory' }).click()
+  await expect(page.locator('#panel-theory')).toBeVisible()
+  await expect(sheet).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  // The scroll buttons sit above the bar, not under it.
+  await page.mouse.wheel(0, 3000)
+  const btn = page.locator('.scroll-btn[data-show="true"]').first()
+  await expect(btn).toBeVisible()
+  const b = await btn.boundingBox(), barBox = await bar.boundingBox()
+  expect(b!.y + b!.height).toBeLessThanOrEqual(barBox!.y)
+  void errors
+})
+
 test('tints & shades and the brand sheet', async ({ page, errors }) => {
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
   await page.getByRole('button', { name: 'More' }).click()
@@ -837,15 +893,15 @@ test('Back returns to the previous tab, on screen and with the browser @phone', 
   await page.goto('/#home')
   const back = page.getByRole('button', { name: 'Back', exact: true })
   await expect(back).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Mood' }).click()
-  await expect(page.getByRole('tabpanel', { name: 'Mood' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Image' }).click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Mood' }).click()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Image' }).click()
   // The on-screen Back steps back one tab.
   await back.click()
-  await expect(page.getByRole('tabpanel', { name: 'Mood' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
   // So does the browser's (the phone's back gesture), and the button goes once there's nowhere to go.
   await page.goBack()
-  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
   await expect(back).toHaveCount(0)
   void errors
 })
@@ -881,7 +937,7 @@ test('search and its results stay on screen at 360px @phone', async ({ page, err
 test('the Preview More menu opens beside its button at 360px @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
-  const more = page.getByRole('button', { name: 'More' })
+  const more = page.locator('.pv-actions').getByRole('button', { name: 'More' })
   await more.click()
   const box = await page.locator('.menu-pop').boundingBox()
   const btn = await more.boundingBox()
@@ -912,17 +968,23 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
 
-  await page.getByRole('tab', { name: 'Color wheel' }).focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'Mood' })).toBeFocused()
-  await expect(page.getByRole('tab', { name: 'Mood' })).toHaveAttribute('aria-selected', 'true')
+  // The sections are links in Tab order; Learn opens with Enter and closes with Escape.
+  const nav = page.locator('header .tabs')
+  await nav.getByRole('link', { name: 'Color wheel' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(nav.getByRole('link', { name: 'Mood' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(nav.getByRole('link', { name: 'Mood' })).toHaveAttribute('aria-current', 'page')
   await expect(page).toHaveTitle(/^Mood · Swatchbench/)
-  await page.keyboard.press('End')
-  await expect(page.getByRole('tab', { name: 'Theory' })).toBeFocused()
-  await page.keyboard.press('Home')
-  await expect(page.getByRole('tabpanel', { name: 'Home' })).toBeVisible()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tabpanel', { name: 'Color wheel' })).toBeVisible()
+  const learn = nav.getByRole('button', { name: 'Learn' })
+  await learn.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#learnMenu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#learnMenu')).toHaveCount(0)
+  await expect(learn).toBeFocused()
+  await tab(page, 'Color wheel')
+  await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
 
   const wheel = page.getByRole('slider', { name: 'Hue of the base color' })
   const before = await wheel.getAttribute('aria-valuenow')
@@ -977,7 +1039,7 @@ test('footer pages: privacy, accessibility, licenses', async ({ page, errors }) 
   for (const pkg of ['react', 'zustand', '@fontsource/instrument-serif']) await expect(page.getByText(pkg, { exact: true })).toBeVisible()
   await page.getByText('@fontsource/instrument-serif', { exact: true }).click()
   await expect(page.locator('pre').filter({ hasText: 'Instrument Serif Project Authors' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Mood' }).click()
+  await page.locator('header .tabs').getByRole('link', { name: 'Mood' }).click()
   await expect(page.locator('#moodCards .card').first()).toBeVisible()
   void errors
 })
@@ -987,7 +1049,7 @@ test('a footer tool link opens its tab at the top, with focus on the content', a
   await page.locator('.site-footer').scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await page.locator('.site-footer').getByRole('link', { name: 'Mood', exact: true }).click()
-  await expect(page.getByRole('tab', { name: 'Mood' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('header .tabs').getByRole('link', { name: 'Mood' })).toHaveAttribute('aria-current', 'page')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.locator('#main')).toBeFocused()
 
@@ -1006,6 +1068,17 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
   // Cards fade in over 320 ms. Axe measures contrast against whatever opacity it catches mid-fade,
   // which made this audit fail now and then. Reduced motion turns every animation off in the app's CSS.
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'reduce' }) })
+  test('more sheet and learn menu open @phone', async ({ page, errors }) => {
+    const bar = page.locator('.bottom-nav')
+    await page.goto('/#harmony')
+    // Phones open More; wider screens open Learn.
+    if (await bar.isVisible()) await bar.getByRole('button', { name: 'More' }).click()
+    else await page.locator('header').getByRole('button', { name: 'Learn' }).click()
+    await page.waitForTimeout(200)
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(results.violations.map(v => `${v.id} (${v.impact}): ${v.nodes.length}× e.g. ${v.nodes[0].target.join(' ')}`)).toEqual([])
+    void errors
+  })
   for (const t of ['home', 'harmony', 'mood', 'image', 'preview/2F6FB0-E59A3A-7FA7D6', 'saved', 'theory', 'privacy', 'accessibility', 'licenses', 'whites', 'blacks']) {
     test(`${t.split('/')[0]} page @phone`, async ({ page, errors }) => {
       await page.goto('/#' + t)

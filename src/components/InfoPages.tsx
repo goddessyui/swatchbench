@@ -3,8 +3,11 @@
 import type { ReactNode } from 'react'
 import { LICENSES } from '../generated/licenses'
 import type { InfoId } from '../state/store'
+import { StoredData } from './StoredData'
 
 const UPDATED = 'October 27, 2026'
+/** The Privacy page has its own date: it lists its changes at the end. */
+const PRIVACY_UPDATED = 'November 24, 2026'
 const PORTFOLIO = 'https://tzarinapaula-it.vercel.app'
 const EMAIL = 'tzarina.paula@gmail.com'
 
@@ -12,13 +15,13 @@ const Contact = () => (
   <>email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or use the contact form on <a href={`${PORTFOLIO}/contact`} target="_blank" rel="noreferrer">my portfolio</a></>
 )
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+function Page({ title, updated = UPDATED, children }: { title: string; updated?: string; children: ReactNode }) {
   return (
     <article className="info-page">
       <header className="page-head">
         <hgroup className="page-title">
           <h1 className="display">{title}</h1>
-          <p className="hint">Last updated {UPDATED}</p>
+          <p className="hint">Last updated {updated}</p>
         </hgroup>
       </header>
       {children}
@@ -28,26 +31,40 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
 
 function Privacy() {
   return (
-    <Page title="Privacy">
-      <p className="lede">The short version: everything you make in Swatchbench stays on your device. There are no accounts, no cookies, no analytics, and no ads.</p>
+    <Page title="Privacy" updated={PRIVACY_UPDATED}>
+      <p className="lede">Swatchbench doesn't track you. Everything you make stays on your device, and the only company that sees your visit at all is the web host, because a page can't reach you any other way.</p>
+
+      <h2>The promise</h2>
+      <ul>
+        <li><strong>No tracking.</strong> No analytics, no cookies, no fingerprinting, no ads, and no profiles. Nothing counts or follows visitors.</li>
+        <li><strong>No other companies.</strong> No outside scripts, fonts, or services: everything loads from this site. The site also tells your browser to block anything else, so even a mistake couldn't send your data elsewhere.</li>
+        <li><strong>No personal information.</strong> No accounts, names, email addresses, or location. The site tells your browser it will never ask for your camera, microphone, or location.</li>
+        <li><strong>Your work stays yours.</strong> Images, palettes, and settings never leave your device unless you share or download them yourself.</li>
+        <li><strong>Changes come first to this page.</strong> If Swatchbench ever handles data differently, this page will say so, with the date, before the change goes live.</li>
+      </ul>
 
       <h2>What stays on your device</h2>
       <ul>
-        <li><strong>Saved palettes</strong> (colors, names, tags, and the date you saved them) and your <strong>settings</strong> (base color, color wheel, lightness option, background). They're kept in your browser's local storage so they're there next time.</li>
+        <li><strong>Saved palettes:</strong> their colors, names, tags, and the date you saved them, and for palettes saved from Mockups, their theme, neutrals, layout, and role picks.</li>
+        <li><strong>Settings:</strong> your base color, color wheel, lightness option, background (and whether you picked it or it follows your device), the format colors copy in, and whether tips are on and which ones you've dismissed.</li>
         <li><strong>Images you open.</strong> They're analyzed inside your browser and never uploaded. They aren't stored: close the tab and they're gone.</li>
         <li><strong>An offline copy of the app</strong> (its own code, styles, and fonts), so it loads quickly and works without a connection.</li>
       </ul>
-      <p>To delete all of it, clear this site's data in your browser settings or delete palettes one by one on the Saved tab. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
+      <p>Palettes and settings are kept in your browser's local storage, which only this site can read. Here's what's in it, read live:</p>
+      <StoredData />
+      <p>You can also delete palettes one by one on <a href="#saved">Saved</a>, or clear this site's data in your browser's settings. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
+      <p>An installed copy of Swatchbench on an iPhone, an iPad, or a Mac (through Safari) keeps its own separate storage, so the steps above apply to it on its own.</p>
 
       <h2>What leaves your device</h2>
-      <p>Nothing you create. Swatchbench doesn't send your images, palettes, or settings anywhere, and it makes no requests to other companies: the fonts are part of the app.</p>
-      <p>If you share a palette link, the colors are written into the link itself. Anyone you give the link to can see those colors; nothing is stored on a server.</p>
+      <p>Nothing you create. Swatchbench doesn't send your images, palettes, or settings anywhere.</p>
+      <p>If you share a palette link, the colors are written into the link itself, after the <code>#</code>. Browsers never send that part of a link to a server, so the colors go only to the people you give the link to.</p>
 
-      <h2>Hosting</h2>
+      <h2>Who sees your visit</h2>
       <p>
-        The site is hosted by Vercel. Like any web host, Vercel's servers process technical details of each request, such as your IP address and browser type, to deliver the site and protect it from abuse.
-        I don't use this for analytics or to identify visitors. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel's privacy policy</a>.
+        The site is hosted by Vercel. Like every web host, Vercel's servers receive technical details of each request, such as your IP address and browser type, to deliver the pages and protect the site from abuse.
+        Swatchbench doesn't use these details to count, track, or identify visitors. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel's privacy policy</a> for what Vercel keeps and for how long.
       </p>
+      <p>Links to other sites (the portfolio in the footer, Vercel's policy, and the sources on Theory) open those sites, which have their own privacy policies.</p>
 
       <h2>Terms of use</h2>
       <ul>
@@ -56,8 +73,14 @@ function Privacy() {
         <li>Color and mood suggestions are based on published research about associations, not guarantees of how people will react. The Theory tab shows how strong each source is.</li>
       </ul>
 
+      <h2>Changes to this page</h2>
+      <ul>
+        <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, and explained who sees a visit.</li>
+        <li><strong>October 27, 2026:</strong> first version.</li>
+      </ul>
+
       <h2>Questions</h2>
-      <p>This page will change if Swatchbench ever starts handling data differently. To ask about privacy, <Contact />.</p>
+      <p>To ask about privacy, <Contact />.</p>
     </Page>
   )
 }

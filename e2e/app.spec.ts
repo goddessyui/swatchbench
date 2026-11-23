@@ -1429,3 +1429,25 @@ test.describe('Install app on an iPhone', () => {
     void errors
   })
 })
+
+test('Privacy shows what this device has stored, and deletes all of it', async ({ page, errors }) => {
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await page.goto('/#privacy')
+  const stored = page.locator('.stored')
+  await expect(stored).toContainText('Saved palettes')
+  await expect(stored.locator('.stored-list')).toContainText('1 (names, tags')
+  await stored.getByText("Show exactly what's stored").click()
+  await expect(stored.locator('pre')).toContainText('"saved"')
+  await stored.getByRole('button', { name: 'Delete everything on this device' }).click()
+  await expect(stored).toContainText('Back up your palettes')
+  await stored.getByRole('button', { name: 'Cancel' }).click()
+  await stored.getByRole('button', { name: 'Delete everything on this device' }).click()
+  await stored.getByRole('button', { name: 'Yes, delete everything' }).click()
+  await page.waitForLoadState('load')
+  await expect(page.locator('.stored')).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('swatchbench:v2') ?? '{"state":{}}').state.saved ?? [])).toEqual([])
+  await tab(page, 'Saved')
+  await expect(page.locator('#savedCards .card')).toHaveCount(0)
+  void errors
+})

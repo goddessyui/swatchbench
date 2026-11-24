@@ -64,7 +64,11 @@ export function SavedTab() {
   const backup = () => {
     download(new Blob([backupJson(saved)], { type: 'application/json' }), `swatchbench-palettes-${new Date().toISOString().slice(0, 10)}.json`)
     showToast(`Backed up ${saved.length} palette${saved.length === 1 ? '' : 's'}`)
+    useStore.getState().set({ backupAt: new Date().toISOString() })
   }
+  // Palettes saved since the last backup. From three palettes on, Saved says so, with the button.
+  const backupAt = useStore(s => s.backupAt)
+  const unbacked = saved.filter(p => !backupAt || p.at > backupAt).length
   const restore = async (file?: File) => {
     if (!file) return
     // Checked before reading, so a huge file is never loaded into memory.
@@ -86,7 +90,7 @@ export function SavedTab() {
         <div className="page-head-row">
           <hgroup className="page-title">
             <h1 className="display">Saved palettes</h1>
-            <p className="lede">They live in this browser only. Clearing your browsing data removes them, so back them up now and then.</p>
+            <p className="lede">They live in this browser only. Clearing your browsing data removes them, and Safari (every browser on iPhone and iPad) can remove them after about seven days of use without a visit, unless Swatchbench is on your Home Screen. Back them up now and then.</p>
           </hgroup>
           <div className="saved-tools">
             <label className="field inline search">
@@ -100,6 +104,12 @@ export function SavedTab() {
           </div>
         </div>
       </header>
+      {saved.length >= 3 && unbacked > 0 && (
+        <div className="backup-note" role="note">
+          <p>{unbacked === saved.length ? `None of your ${saved.length} palettes are` : `${unbacked} of your ${saved.length} palettes aren't`} in a backup yet.</p>
+          <button type="button" className="btn" onClick={backup}>Back up all</button>
+        </div>
+      )}
       {allTags.length > 0 && (
         <div className="tag-filter" id="tagFilter">
           <button className="pill" aria-pressed={!activeTag} onClick={() => setTag(null)}>All</button>

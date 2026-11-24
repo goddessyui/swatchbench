@@ -3,7 +3,7 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
-import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, mockupOf, typedHex } from '../state/helpers'
+import { canShare, sharePalette, checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, mockupOf, typedHex } from '../state/helpers'
 import { generateSite, brandNote } from '../lib/sitegen'
 import { MOODS, type MoodId } from '../lib/moods'
 import { ColorInput } from '../components/ColorInput'
@@ -231,6 +231,8 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
             } },
             { label: 'Brand sheet', id: 'pvSheet', onSelect: () => set({ sheetOpen: true }) },
             { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors, mockupOf(p)) },
+            ...(canShare ? [{ label: 'Share', id: 'pvShareSheet', onSelect: () => { void sharePalette(p.colors, mockupOf(p)) } }] : []),
+            { label: 'Gradient', id: 'pvGradient', onSelect: () => set({ gradientDialog: { colors: [...p.colors] } }) },
             { label: 'Export', id: 'pvExport', onSelect: () => {
               // This theme exactly as tuned; the other theme worked out from the palette and Neutrals,
               // keeping only the brand color (a pick made for one theme would break the other).

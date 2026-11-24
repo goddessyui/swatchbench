@@ -47,7 +47,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== SHARE_CACHE).map(k => caches.delete(k))))
     .then(prune)
     .then(() => self.clients.claim()))
 })
@@ -93,10 +93,24 @@ const fetchAndStore = (e, req) => fetch(req).then(res => {
   return res
 })
 
+// Images shared to the installed app from another app (manifest share_target) arrive as a form
+// post. The image waits in its own cache on the device until the Image tab opens and takes it.
+const SHARE_CACHE = 'swatchbench-share'
+async function receiveShare(req) {
+  try {
+    const file = (await req.formData()).get('image')
+    if (file && typeof file !== 'string') {
+      await (await caches.open(SHARE_CACHE)).put('/shared-image', new Response(file, { headers: { 'content-type': file.type || 'image/png', 'x-file-name': encodeURIComponent(file.name || 'shared image') } }))
+    }
+  } catch { /* nothing usable was shared: Image opens empty */ }
+  return Response.redirect('/image', 303)
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request
-  if (req.method !== 'GET') return
   const url = new URL(req.url)
+  if (req.method === 'POST' && url.origin === location.origin && url.pathname === '/share-target') { e.respondWith(receiveShare(req)); return }
+  if (req.method !== 'GET') return
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => {
       // Only the app's own page: not a redirect, an error page, or a file opened directly (/og.png).

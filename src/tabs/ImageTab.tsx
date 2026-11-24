@@ -100,6 +100,24 @@ export function ImageTab() {
     img.src = url
   }
 
+  // An image shared to the installed app from another app (the service worker keeps it until now).
+  // Read once when the app opens, through a ref so it calls the current loadFile.
+  const loadRef = useRef(loadFile)
+  useEffect(() => { loadRef.current = loadFile })
+  useEffect(() => {
+    if (!('caches' in window)) return
+    void (async () => {
+      const cache = await caches.open('swatchbench-share')
+      const res = await cache.match('/shared-image')
+      if (!res) return
+      const blob = await res.blob()
+      const name = decodeURIComponent(res.headers.get('x-file-name') ?? 'shared image')
+      await caches.delete('swatchbench-share')
+      useStore.getState().set({ tab: 'image' })
+      loadRef.current(new File([blob], name, { type: blob.type }))
+    })()
+  }, [])
+
   // Paste an image from anywhere in the app.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {

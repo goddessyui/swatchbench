@@ -1580,3 +1580,20 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .news .label { margin-bottom: var(--s-2); }
 .news-date { font-weight: 400; color: var(--ink-3); font-size: var(--text-ui); margin-left: var(--s-2); }
 .news ul { margin: 0 0 var(--s-3); padding-left: 1.2em; display: grid; gap: var(--s-1); font-size: var(--text-ui); color: var(--ink); max-width: 80ch; }
+
+/* ========== Color-blind note, gradients, print check ==========
+   The note under a palette's title when colors merge for color-blind viewers (PaletteCard.tsx),
+   the Gradient dialog, and Export's For print list. */
+.cvd-note { display: flex; gap: var(--s-2); align-items: flex-start; margin: var(--s-2) 0 0; font-size: var(--text-ui); color: var(--ink); }
+.cvd-pair { display: inline-flex; flex: none; margin-top: var(--s-1); border-radius: var(--chip-r); overflow: hidden; box-shadow: var(--swatch-edge); }
+.cvd-pair i { display: block; width: 12px; height: 12px; }
+.grad-fig { margin: var(--s-3) 0 0; display: grid; gap: var(--s-1); }
+.grad-fig figcaption { font-size: var(--text-ui); color: var(--ink-2); }
+.grad-swatch { height: 72px; border-radius: var(--r); box-shadow: var(--swatch-edge); }
+.grad-swatch.plain { height: 32px; }
+#gradientDialog textarea { margin-top: var(--s-3); }
+#gradientDialog .seg { justify-self: start; align-self: start; width: fit-content; }
+.print-check { margin-top: var(--s-5); }
+.print-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--text-ui); }
+.print-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.print-list i { display: inline-block; width: 20px; height: 20px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); }

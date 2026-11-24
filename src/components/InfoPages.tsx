@@ -46,7 +46,8 @@ function Privacy() {
       <ul>
         <li><strong>Saved palettes:</strong> their colors, names, tags, and the date you saved them, and for palettes saved from Mockups, their theme, neutrals, layout, and role picks.</li>
         <li><strong>Settings:</strong> your base color, color wheel, lightness option, background (and whether you picked it or it follows your device), the format colors copy in, whether tips are on and which ones you've dismissed, and when you last backed up your palettes.</li>
-        <li><strong>Images you open.</strong> They're analyzed inside your browser and never uploaded. They aren't stored: close the tab and they're gone.</li>
+        <li><strong>Images you open.</strong> They're analyzed inside your browser and never uploaded. They aren't stored: close the tab and they're gone. An image you share to the installed app from another app waits in the browser's storage on your device only until the Image tab opens it, then it's deleted.</li>
+        <li><strong>Swatch files you import</strong> are read on your device and kept as saved palettes, like any other.</li>
         <li><strong>An offline copy of the app</strong> (its own code, styles, and fonts), so it loads quickly and works without a connection.</li>
       </ul>
       <p>Palettes and settings are kept in your browser's local storage, which only this site can read. When you first save a palette, Swatchbench asks your browser to keep this storage rather than clear it to free space. Safari, which every browser on iPhone and iPad uses, still removes it after about seven days of use without a visit, unless Swatchbench is on your Home Screen, so back up palettes you want to keep. Here's what's stored, read live:</p>
@@ -81,6 +82,7 @@ function Privacy() {
 
       <h2>Changes to this page</h2>
       <ul>
+        <li><strong>November 24, 2026 (night):</strong> covered swatch files you import and images shared to the installed app from other apps.</li>
         <li><strong>November 24, 2026 (evening):</strong> explained what the feedback form collects, who handles it, and how long messages are kept.</li>
         <li><strong>November 24, 2026 (later):</strong> noted Safari's seven-day rule, the request to keep storage, and the last-backup time.</li>
         <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, explained who sees a visit, and replaced the email address with a contact form.</li>

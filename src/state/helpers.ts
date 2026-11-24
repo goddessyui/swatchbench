@@ -82,6 +82,20 @@ export function parsePaletteHash(hash: string): Hex[] | null {
   return cols.length ? cols : null
 }
 const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.origin + '/' + paletteHash(colors, mockup)
+/** Whether this browser has a share sheet (phones, and some computers). */
+export const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+/** Opens the system share sheet with a palette's link; elsewhere copies the link. */
+export async function sharePalette(colors: Hex[], mockup?: MockupSettings) {
+  if (!canShare) { copyShareLink(colors, mockup); return }
+  try { await navigator.share({ title: 'A palette from Swatchbench', url: shareLink(colors, mockup) }) }
+  catch (e) { if ((e as Error).name !== 'AbortError') copyShareLink(colors, mockup) }
+}
+/** Brings an element into view and focuses it once it exists and shows (a tab may still be loading). */
+export function focusWhenReady(id: string, started = performance.now()) {
+  const el = document.getElementById(id)
+  if (el && el.offsetParent) { el.scrollIntoView({ block: 'center' }); el.focus(); return }
+  if (performance.now() - started < 2000) requestAnimationFrame(() => focusWhenReady(id, started))
+}
 export function copyShareLink(colors: Hex[], mockup?: MockupSettings) {
   const { showToast } = useStore.getState()
   navigator.clipboard.writeText(shareLink(colors, mockup)).then(

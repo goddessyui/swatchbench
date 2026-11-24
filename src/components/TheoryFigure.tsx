@@ -211,7 +211,7 @@ function figure(id: string, palette: Hex[], base: Hex, roles: ReturnType<typeof 
       const p = roles.primary
       const lines: [Hex, string][] = [[atContrast(p, 2), 'Fails'], [atContrast(p, 4.6), 'AA'], [atContrast(p, 7.2), 'AAA']]
       return {
-        art: <div className="tf-lines">{lines.map(([c, g]) => <div key={g} style={{ color: c }}>Book a table for tonight<b style={{ color: '#18181B' }}>{Color.contrast(c, '#FFFFFF').toFixed(1)}:1 {g}</b></div>)}</div>,
+        art: <div className="tf-lines">{lines.map(([c, g]) => <div key={g} style={{ color: c }}>Book a table for tonight<b style={{ color: '#18181B' }}>{Color.formatRatio(Color.contrast(c, '#FFFFFF'), 1)}:1 {g}</b></div>)}</div>,
         caption: 'The same sentence on white at three contrast levels, in your primary color\'s hue. 4.5:1 is the usual minimum for websites.', yours: true,
       }
     }
@@ -220,8 +220,8 @@ function figure(id: string, palette: Hex[], base: Hex, roles: ReturnType<typeof 
       const w = Color.apca('#FFFFFF', bg), k = Color.apca('#000000', bg)
       return {
         art: <div className="tf-lines">
-          <div style={{ background: bg, color: '#FFFFFF' }}>White on gray<b>{Color.contrast('#FFFFFF', bg).toFixed(1)}:1 · Lc {Math.round(Math.abs(w))}</b></div>
-          <div style={{ background: bg, color: '#000000' }}>Black on gray<b>{Color.contrast('#000000', bg).toFixed(1)}:1 · Lc {Math.round(Math.abs(k))}</b></div>
+          <div style={{ background: bg, color: '#FFFFFF' }}>White on gray<b>{Color.formatRatio(Color.contrast('#FFFFFF', bg), 1)}:1 · Lc {Math.round(Math.abs(w))}</b></div>
+          <div style={{ background: bg, color: '#000000' }}>Black on gray<b>{Color.formatRatio(Color.contrast('#000000', bg), 1)}:1 · Lc {Math.round(Math.abs(k))}</b></div>
         </div>,
         caption: `WCAG 2 scores these two about the same (around 4.5:1). APCA tells them apart: Lc ${Math.round(Math.abs(w))} for white and Lc ${Math.round(Math.abs(k))} for black.`,
       }

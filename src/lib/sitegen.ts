@@ -4,7 +4,7 @@
    fail a contrast check, and rank the rest by harmony score. A brand color
    stays the primary; checks it fails can't be fixed by the generator, so they're reported
    instead of ruling a palette out. */
-import { oklchToHex, contrast, hexToRgb, rgbToOklab, type Hex } from './color'
+import { oklchToHex, contrast, formatRatio, hexToRgb, rgbToOklab, type Hex } from './color'
 import { SCHEMES, buildScheme, nudgeToPass, paletteScore, type ModelId } from './theory'
 import { MOODS, generate as moodPalettes, rng, type MoodId } from './moods'
 import type { NeutralsId } from './neutrals'
@@ -38,7 +38,7 @@ const BRAND_USE: Record<string, string> = {
 }
 /** A plain sentence about a check the brand color fails, with the numbers. */
 export const brandNote = (brand: Hex, ck: ContrastCheck) =>
-  `${brand} is hard to read as ${BRAND_USE[ck.label] ?? ck.label.toLowerCase()}: ${contrast(ck.fg, ck.bg).toFixed(1)}:1, needs ${ck.large ? 3 : 4.5}:1.`
+  `${brand} is hard to read as ${BRAND_USE[ck.label] ?? ck.label.toLowerCase()}: ${formatRatio(contrast(ck.fg, ck.bg), 1)}:1, needs ${ck.large ? 3 : 4.5}:1.`
 
 const oklab = (h: Hex) => rgbToOklab(hexToRgb(h)!)
 const dist = (a: Hex, b: Hex) => { const x = oklab(a), y = oklab(b); return Math.hypot(x.L - y.L, x.a - y.a, x.b - y.b) }

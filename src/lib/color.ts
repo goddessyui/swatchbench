@@ -142,6 +142,12 @@ export function contrast(hexA: Hex, hexB: Hex): number {
   const a = luminance(hexA), b = luminance(hexB);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
+/** A contrast ratio for display, rounded down: WCAG says a ratio may not be rounded up to pass
+    (4.499:1 fails 4.5:1), so 4.499 shows as 4.49, never 4.50. A hair of slack absorbs float noise. */
+export function formatRatio(ratio: number, digits = 2): string {
+  const f = 10 ** digits
+  return (Math.floor(ratio * f + 1e-9) / f).toFixed(digits)
+}
 export function wcagLevel(ratio: number, large = false): WcagLevel {
   if (large) return ratio >= 4.5 ? 'AAA' : ratio >= 3 ? 'AA' : 'Fail';
   return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'Fail';

@@ -262,7 +262,7 @@ export function PreviewTab() {
                     <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
                     <td><span className="pair" aria-hidden="true" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
                     <td>
-                      {ratio.toFixed(2)}:1
+                      {Color.formatRatio(ratio)}:1
                       {(() => { const lc = Color.apca(ck.fg, ck.bg); return <span className="lc" title={`APCA (a proposed method): ${Color.apcaUse(lc).toLowerCase()}`}>Lc {Math.round(Math.abs(lc))}</span> })()}
                     </td>
                     <td>

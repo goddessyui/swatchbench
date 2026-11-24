@@ -63,3 +63,17 @@ describe('interface tokens', () => {
     })
   }
 })
+
+// Before the app sets a background (the first paint, and the Home screen built into the page), the
+// page follows the system with copies of the White and Dark blocks. A missing or changed copy
+// shows as a flicker when the app takes over.
+it('the first-paint backgrounds match White and Dark exactly', () => {
+  const decls = (start: number) => {
+    const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start))
+    return Object.fromEntries([...body.matchAll(/(--[\w-]+|color-scheme):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
+  }
+  const at = (needle: string) => { const i = css.indexOf(needle); if (i < 0) throw new Error('Missing ' + needle); return i }
+  expect(decls(at(':root:not([data-ground]) {'))).toEqual(decls(at(':root[data-ground="white"] {')))
+  const media = at('@media (prefers-color-scheme: dark) {\n  :root:not([data-ground]) {')
+  expect(decls(css.indexOf(':root:not', media))).toEqual(decls(at(':root[data-ground="dark"] {')))
+})

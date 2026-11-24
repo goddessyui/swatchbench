@@ -183,7 +183,7 @@ export default function App() {
     const started = performance.now()
     const find = () => {
       const node = document.getElementById('entry-' + id)
-      if (!node) { if (performance.now() - started < 2000) requestAnimationFrame(find); return }
+      if (!node || !node.offsetParent) { if (performance.now() - started < 2000) requestAnimationFrame(find); return }
       node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
       node.classList.add('flash')
       setTimeout(() => node.classList.remove('flash'), 1600)

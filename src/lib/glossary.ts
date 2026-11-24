@@ -49,6 +49,9 @@ export const GLOSSARY = {
   primary: { term: 'Primary', plain: 'Your main brand color: buttons, links, and the logo.' },
   secondary: { term: 'Secondary', plain: 'A supporting color for bands, borders, and outline buttons.' },
   accent: { term: 'Accent', plain: 'A small pop of color for tags, badges, and highlights.' },
+  cmyk: { term: 'CMYK', plain: 'The four inks most printing uses: cyan, magenta, yellow, and black. Screens mix light instead, so some bright screen colors can\'t be printed. The CMYK numbers here are estimates; your printer\'s profile gives the exact ones.' },
+  gamut: { term: 'Print gamut', plain: 'The range of colors a printer can make with its inks and paper. It\'s smaller than a screen\'s, especially for bright greens, blues, and oranges.' },
+  tokens: { term: 'Design tokens', plain: 'Named colors (and other values) saved in a standard file that design tools and code can both read, so a palette stays the same everywhere.' },
 } satisfies Record<string, GlossaryEntry>
 
 export type TermId = keyof typeof GLOSSARY

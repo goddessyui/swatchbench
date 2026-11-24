@@ -6,6 +6,7 @@ import { GLOSSARY } from './glossary'
 import { MOODS, type MoodId } from './moods'
 import { ALTERNATIVES } from './alternatives'
 import { NEUTRALS } from './neutrals'
+import { STARTERS } from './starters'
 
 export type SearchAction =
   | { kind: 'base'; hex: Hex }
@@ -14,6 +15,10 @@ export type SearchAction =
   | { kind: 'mood'; mood: MoodId }
   | { kind: 'entry'; id: string }
   | { kind: 'glossary'; id: string }
+  | { kind: 'palette'; colors: Hex[] }
+  | { kind: 'info'; page: 'privacy' | 'accessibility' | 'licenses' }
+  | { kind: 'shortcuts' }
+  | { kind: 'news' }
 
 export interface SearchResult { group: 'Colors' | 'Pages and tools' | 'Theory and glossary'; label: string; detail?: string; swatch?: Hex; action: SearchAction }
 
@@ -47,7 +52,20 @@ function build(): Item[] {
     ['Neutrals', 'Background and text presets', { kind: 'tab', tab: 'preview', focus: 'pvNeutrals' }, 'neutral background warm cool pure'],
     ['Color vision', 'Simulate color blindness', { kind: 'tab', tab: 'preview', focus: 'pvCvd' }, 'color blind blindness protanopia deuteranopia tritanopia cvd'],
     ['Saved palettes', 'Your saved colors, backups', { kind: 'tab', tab: 'saved' }, 'saved library backup restore favorites'],
-    ['Export', 'Code and art-app files from any palette card (More, then Export)', { kind: 'tab', tab: 'harmony' }, 'export css tailwind scss json procreate adobe ase krita download'],
+    ['Export', 'Code and art-app files from any palette card (More, then Export)', { kind: 'tab', tab: 'harmony' }, 'export css tailwind scss json design tokens figma dtcg procreate adobe ase krita download'],
+    ['Gradient', 'A smooth blend through a palette, from any palette card (More)', { kind: 'tab', tab: 'harmony' }, 'gradient blend fade css oklab'],
+    ['For print', 'CMYK values and colors that may print duller, in Export', { kind: 'tab', tab: 'harmony' }, 'print cmyk printer ink paper gamut proof indesign illustrator'],
+    ['As printed', 'Preview a palette as it would likely print', { kind: 'tab', tab: 'preview', focus: 'pvAsPrinted' }, 'print printed paper cmyk preview proof'],
+    ['Print-safe palettes', 'Mood and the website generator', { kind: 'tab', tab: 'mood', focus: 'printSafe' }, 'print safe printable cmyk'],
+    ['Light and dark side by side', 'Both, in Mockups', { kind: 'tab', tab: 'preview', focus: 'pvBoth' }, 'dark mode light compare both themes side by side'],
+    ['Import swatch files', 'Procreate, Adobe, and GIMP palettes, on Saved', { kind: 'tab', tab: 'saved', focus: 'importSwatches' }, 'import open procreate swatches ase gpl adobe krita gimp aseprite'],
+    ['Pick from screen', 'Take any color on your screen (Chrome and Edge)', { kind: 'tab', tab: 'harmony', focus: 'pickFromScreen' }, 'eyedropper pick screen sample'],
+    ['Starter palettes', 'Ready-made palettes for brands, illustration, websites, and print', { kind: 'tab', tab: 'home', focus: 'startersTitle' }, 'starter examples ideas inspiration ready-made'],
+    ['Color-blind check', 'Palettes say when colors look alike, with a Fix', { kind: 'tab', tab: 'saved' }, 'color blind blindness check fix merge'],
+    ['Keyboard shortcuts', 'Every shortcut in one list', { kind: 'shortcuts' }, 'keyboard shortcuts keys hotkeys'],
+    ["What's new", 'The latest changes', { kind: 'news' }, 'new changes updates release'],
+    ['Privacy', 'What stays on your device, and the no-tracking promise', { kind: 'info', page: 'privacy' }, 'privacy data tracking delete storage terms'],
+    ['Accessibility', 'How Swatchbench works for everyone', { kind: 'info', page: 'accessibility' }, 'accessibility screen reader keyboard'],
     ['Tints and shades', 'From any palette card (More)', { kind: 'tab', tab: 'harmony' }, 'tints shades scale 50 950 lighter darker'],
     ['Off-whites', 'Alternatives to pure white', { kind: 'tab', tab: 'whites' }, 'white off-white cream paper background'],
     ['Off-blacks', 'Alternatives to pure black', { kind: 'tab', tab: 'blacks' }, 'black off-black charcoal dark mode'],
@@ -62,6 +80,7 @@ function build(): Item[] {
   ]
   for (const [label, action] of layouts) add({ group: 'Pages and tools', label, detail: 'Mockups', action }, 'mockup layout logo brand')
   for (const m of MOODS) add({ group: 'Pages and tools', label: 'Mood: ' + m.name, action: { kind: 'mood', mood: m.id } }, m.id)
+  for (const st of STARTERS) add({ group: 'Pages and tools', label: 'Palette: ' + st.name, detail: st.note, swatch: st.colors[0], action: { kind: 'palette', colors: st.colors } }, 'starter palette ' + st.group)
 
   // Named colors: off-whites, off-blacks, neutral presets
   for (const g of ALTERNATIVES) for (const a of g.items)

@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "/",
   "name": "Swatchbench",
   "short_name": "Swatchbench",
   "description": "Find colors that work together: by harmony, by mood, or from an image.",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FAFAF9",
   "theme_color": "#FAFAF9",
@@ -20,9 +20,9 @@
     { "src": "screenshots/narrow.webp", "sizes": "824x1464", "type": "image/webp", "form_factor": "narrow", "label": "A palette on a sample website, with Save and the contrast check below" }
   ],
   "shortcuts": [
-    { "name": "Color wheel", "short_name": "Wheel", "url": "./index.html#harmony", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Mood", "url": "./index.html#mood", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Image", "url": "./index.html#image", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Mockups", "url": "./index.html#preview", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Color wheel", "short_name": "Wheel", "url": "/harmony", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mood", "url": "/mood", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Image", "url": "/image", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mockups", "url": "/preview", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

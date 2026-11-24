@@ -26,36 +26,66 @@ const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
-/** The footer's link to the tab that is already open changes no hash, so no hashchange fires: do it here. */
-const onTabLink = (t: TabId) => () => { if (location.hash.slice(1).split('/')[0] === t) toTopOfContent() }
 
-/** Hash routing: #mood, #saved, …, footer pages (#privacy …) and shareable #preview/HEX-HEX links. */
-function useHashRoute() {
+/* Addresses. Each section has a path: /theory, /mood, /privacy, and /preview/2F6FB0-E59A3A?theme=dark
+   for a shared Mockups view, with / for Home. Search engines index each path as its own page
+   (scripts/prerender.mjs gives each a title and description). Links from before put the place
+   after a # (/#theory, /#preview/…): they still work, and the address is tidied to the path. */
+const isPlace = (place: string) =>
+  !!parsePaletteHash(place) || ['alternatives', ...TABS, ...INFO_IDS].includes(place.split(/[/?]/)[0] as TabId)
+/** The place an address names, as "theory" or "preview/2F6FB0-E59A3A?theme=dark"; "" is Home. */
+function placeOf(url: URL): string {
+  const legacy = readHash(url.hash.slice(1))
+  if (legacy && isPlace(legacy)) return legacy
+  const path = readHash(url.pathname.slice(1)).replace(/\/$/, '')
+  return path.startsWith('preview/') ? path + url.search : path
+}
+const urlFor = (place: string) => '/' + (place === 'home' ? '' : place)
+
+/** Opens a place. `fromLink`: a link or Back, which lands at the top of the content. */
+function openPlace(place: string, fromLink: boolean) {
+  const shared = parsePaletteHash(place)
+  if (shared) { useStore.getState().openPreview(shared, parseMockupQuery(place)); return }
+  // The page these tabs replaced: old alternatives links open Off-whites.
+  const name = place.split(/[/?]/)[0] === 'alternatives' ? 'whites' : place.split(/[/?]/)[0] || 'home'
+  if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
+  if (TABS.includes(name as TabId)) {
+    useStore.getState().set({ tab: name as TabId })
+    if (fromLink) toTopOfContent()
+  }
+}
+
+function useRoute() {
   const tab = useStore(s => s.tab)
   const info = useStore(s => s.info)
   const preview = useStore(s => s.preview)
   useEffect(() => {
-    const route = (fromLink = false) => {
-      const hash = readHash(location.hash.slice(1))
-      const shared = parsePaletteHash(hash)
-      if (shared) { useStore.getState().openPreview(shared, parseMockupQuery(hash)); return }
-      // The page these tabs replaced: old #alternatives links open Off-whites.
-      const name = hash.split('/')[0] === 'alternatives' ? 'whites' : hash.split('/')[0]
-      if (INFO_IDS.includes(name as InfoId)) { useStore.getState().set({ info: name as InfoId }); window.scrollTo(0, 0); return }
-      if (TABS.includes(name as TabId)) {
-        useStore.getState().set({ tab: name as TabId })
-        // A link (the footer's Tools and Theory) arrives by hashchange: open the tab at its top with focus
-        // on the content, as the skip link does. Tab clicks use replaceState and never get here.
-        if (fromLink) toTopOfContent()
-      }
+    openPlace(placeOf(new URL(location.href)), false)
+    // Back and Forward (the phone's gesture, the browser's buttons, or the Back button) open the
+    // place in the address; each undoes one step this visit made.
+    const onPop = () => {
+      useStore.setState(s => ({ navDepth: Math.max(0, s.navDepth - 1) }))
+      openPlace(placeOf(new URL(location.href)), true)
     }
-    const onHash = () => route(true)
-    // Going back (the phone's gesture or the Back button) undoes one step this visit made.
-    const onPop = () => useStore.setState(s => ({ navDepth: Math.max(0, s.navDepth - 1) }))
-    route()
-    window.addEventListener('hashchange', onHash)
+    // A #link pasted while the app is open, from before addresses had paths.
+    const onHash = () => { const place = placeOf(new URL(location.href)); if (isPlace(place)) openPlace(place, true) }
+    // Links inside the app (the footer, Samples, Saved) open their place here instead of loading the
+    // page again. Links that open a new tab, other sites, and modified clicks are left alone.
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a')
+      if (!a || a.target || a.hasAttribute('download') || !a.getAttribute('href')?.startsWith('/')) return
+      const url = new URL(a.href)
+      if (url.origin !== location.origin) return
+      const place = placeOf(url)
+      if (place && !isPlace(place)) return
+      e.preventDefault()
+      openPlace(place, true)
+    }
     window.addEventListener('popstate', onPop)
-    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('popstate', onPop) }
+    window.addEventListener('hashchange', onHash)
+    document.addEventListener('click', onClick)
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onHash); document.removeEventListener('click', onClick) }
   }, [])
   // A new tab or page is a step the back button can return to; a change within Mockups (colors,
   // settings) only updates the address.
@@ -65,12 +95,12 @@ function useHashRoute() {
     // opened the linked tab, and this render still holds the tab from before it. The first sync
     // only tidies the address; it is never a step Back can return to.
     const { tab, info, preview } = useStore.getState()
-    // The address bar carries the Mockups settings too, so copying it shares exactly this view.
-    const hash = info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab)
+    // The address carries the Mockups settings too, so copying it shares exactly this view.
+    const url = urlFor(info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab))
     const place = info ?? tab
-    if (readHash(location.hash.slice(1)) !== hash) {
-      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', '#' + hash); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
-      else history.replaceState(null, '', '#' + hash)
+    if (location.pathname + location.search + location.hash !== url) {
+      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', url); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
+      else history.replaceState(null, '', url)
     }
     lastPlace.current = place
   }, [tab, info, preview])
@@ -138,7 +168,7 @@ export default function App() {
   // survive switching. Building Mood up front cost ~0.5s of main-thread time on a mid-range phone.
   const [visited, setVisited] = useState<Set<TabId>>(() => new Set([tab]))
   if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
-  useHashRoute()
+  useRoute()
   useGround()
   useUndoShortcut()
   // A distinct title per section (guide §16), e.g. "Mood · Swatchbench".
@@ -188,18 +218,22 @@ export default function App() {
           </div>
           <nav className="footer-nav" aria-labelledby="footer-tools">
             <h2 id="footer-tools">Tools</h2>
-            <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'#' + t} onClick={onTabLink(t)}>{TAB_LABELS[t]}</a></li>)}</ul>
+            <ul>{(['harmony', 'mood', 'image', 'preview', 'saved'] as TabId[]).map(t => <li key={t}><a href={'/' + t}>{TAB_LABELS[t]}</a></li>)}</ul>
           </nav>
           <nav className="footer-nav" aria-labelledby="footer-learn">
             <h2 id="footer-learn">Learn</h2>
             <ul>
-              <li><a href="#theory" onClick={onTabLink('theory')}>Theory</a></li>
-              <li><a href="#whites" onClick={onTabLink('whites')}>Off-whites</a></li>
-              <li><a href="#blacks" onClick={onTabLink('blacks')}>Off-blacks</a></li>
-              <li><a href="#privacy">Privacy and terms</a></li>
-              <li><a href="#accessibility">Accessibility</a></li>
-              <li><a href="#licenses">Credits and licenses</a></li>
+              <li><a href="/theory">Theory</a></li>
+              <li><a href="/whites">Off-whites</a></li>
+              <li><a href="/blacks">Off-blacks</a></li>
+              <li><a href="/privacy">Privacy and terms</a></li>
+              <li><a href="/accessibility">Accessibility</a></li>
+              <li><a href="/licenses">Credits and licenses</a></li>
               <li><button type="button" className="link footer-btn" onClick={() => useStore.getState().set({ shortcutsOpen: true })}>Keyboard shortcuts</button></li>
+              <li><button type="button" className="link footer-btn" onClick={() => {
+                useStore.getState().set({ tab: 'home', newsOpen: true })
+                requestAnimationFrame(() => { window.scrollTo(0, 0); document.getElementById('whatsNew')?.focus() })
+              }}>What's new</button></li>
               <li><a href={CONTACT_URL} target="_blank" rel="noreferrer">Send feedback</a></li>
             </ul>
           </nav>

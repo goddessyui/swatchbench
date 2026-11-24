@@ -207,7 +207,7 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
           }}>
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
-          <a className="link sf-use-base" href="#whites">Samples</a>
+          <a className="link sf-use-base" href="/whites">Samples</a>
           <WhyLink id="neutral" onShowEntry={onShowEntry}>Why tint?</WhyLink>
         </div>
   )
@@ -279,40 +279,53 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
           ))}
         </div>
   ) : mainSite
+  // The contrast table. The theme being edited gets Fix buttons; the other theme (Both) shows its
+  // results only, since its colors are worked out rather than picked.
+  const contrastTable = (list: ReturnType<typeof contrastChecks>, fixable: boolean, id: string) => (
+    <table className="contrast mono" id={id}>
+      <tbody>
+        {list.map(ck => {
+          const ratio = Color.contrast(ck.fg, ck.bg), lvl = Color.wcagLevel(ratio, ck.large)
+          return (
+            <tr key={ck.label}>
+              <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
+              <td><span className="pair" aria-hidden="true" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
+              <td>
+                {Color.formatRatio(ratio)}:1
+                {(() => { const lc = Color.apca(ck.fg, ck.bg); return <span className="lc" title={`APCA (a proposed method): ${Color.apcaUse(lc).toLowerCase()}`}>Lc {Math.round(Math.abs(lc))}</span> })()}
+              </td>
+              <td>
+                {checkFails(ck) && fixable ? (
+                  <button className="btn fix" title={`Adjust the ${ck.role} color's lightness just enough to pass`} onClick={() => {
+                    const next = fixCheck(p, ck)
+                    if (!next) { showToast(`No lightness change fixes this. Try a different color for ${ck.role}.`); return }
+                    edit('contrast fix', next)
+                    showToast('Fixed ' + ck.label.toLowerCase(), currentRoles(next)[ck.role], undoAction())
+                  }}>Fix</button>
+                ) : <span className="grade">{checkFails(ck) ? 'Fails' : lvl}</span>}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+  const otherChecks = contrastChecks(otherRoles)
   const report = (
         <div className="report">
           <div className="report-head">
             <h2 className="label">Contrast check</h2>
             {anyFail && <button className="btn tiny attention" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
-          <p className="hint report-sub"><Term id="wcag">WCAG ratio</Term> and <Term id="lc">APCA Lc</Term> for each pairing{compare && <> in the {themeName(p.theme).toLowerCase()} version. Choose {themeName(otherTheme)} above to check the other.</>}</p>
-          <table className="contrast mono" id="contrastTable">
-            <tbody>
-              {checks.map(ck => {
-                const ratio = Color.contrast(ck.fg, ck.bg), lvl = Color.wcagLevel(ratio, ck.large)
-                return (
-                  <tr key={ck.label}>
-                    <td>{ck.label}{ck.large && <span className="hint"> (large/UI)</span>}</td>
-                    <td><span className="pair" aria-hidden="true" style={{ background: sim(ck.bg), color: sim(ck.fg) }}>Aa</span></td>
-                    <td>
-                      {Color.formatRatio(ratio)}:1
-                      {(() => { const lc = Color.apca(ck.fg, ck.bg); return <span className="lc" title={`APCA (a proposed method): ${Color.apcaUse(lc).toLowerCase()}`}>Lc {Math.round(Math.abs(lc))}</span> })()}
-                    </td>
-                    <td>
-                      {checkFails(ck) ? (
-                        <button className="btn fix" title={`Adjust the ${ck.role} color's lightness just enough to pass`} onClick={() => {
-                          const next = fixCheck(p, ck)
-                          if (!next) { showToast(`No lightness change fixes this. Try a different color for ${ck.role}.`); return }
-                          edit('contrast fix', next)
-                          showToast('Fixed ' + ck.label.toLowerCase(), currentRoles(next)[ck.role], undoAction())
-                        }}>Fix</button>
-                      ) : <span className="grade">{lvl}</span>}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <p className="hint report-sub"><Term id="wcag">WCAG ratio</Term> and <Term id="lc">APCA Lc</Term> for each pairing{compare && <> in the {themeName(p.theme).toLowerCase()} version you're editing. The {themeName(otherTheme).toLowerCase()} version follows below.</>}</p>
+          {contrastTable(checks, true, 'contrastTable')}
+          {compare && (
+            <>
+              <h3 className="label other-theme-title">{themeName(otherTheme)} version</h3>
+              <p className="hint report-sub">Worked out from your colors. {otherChecks.some(checkFails) ? `Choose ${themeName(otherTheme)} above to fix what fails.` : 'Every pair passes.'}</p>
+              {contrastTable(otherChecks, false, 'contrastTableOther')}
+            </>
+          )}
           <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1. Borders and focus rings need 3:1 against whatever is behind them, cards included (WCAG 1.4.11). <WhyLink id="wcag" onShowEntry={onShowEntry}>Why these numbers?</WhyLink></p>
           <p className="hint">Lc is APCA, a proposed contrast method that isn't part of any standard yet: about 75 for body text, 60 for large or bold text. It judges thin text and dark mode more realistically. Shown for comparison only; pass and fail follow WCAG 2.2. <WhyLink id="apca" onShowEntry={onShowEntry}>About APCA</WhyLink></p>
           <h2 className="label">Balance</h2>

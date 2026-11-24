@@ -11,6 +11,7 @@ import type { MoodId } from '../lib/moods'
 import type { NeutralsId } from '../lib/neutrals'
 import { cleanPalette, MAX_PALETTES } from './backup'
 import { keepStorage } from './storage'
+import { WHATS_NEW } from '../lib/whatsnew'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
@@ -99,6 +100,10 @@ interface State {
   groundCustom: Hex
   /** First-visit tips: shown at all (the Show tips switch), and the ones already dismissed. */
   tipsOn: boolean
+  /** The What's new note last dismissed (its ISO date). A first visit counts as seen. */
+  seenNews: string | null
+  /** The footer's What's new link reopened the note. */
+  newsOpen: boolean
   /** When Back up all last ran (ISO time), so Saved can say which palettes aren't in a backup yet. */
   backupAt: string | null
   /** How a swatch's Copy writes its color: #hex, rgb(), hsl(), or oklch(). */
@@ -116,6 +121,8 @@ interface State {
   /** The palette last worked on in another tab (a base color, an edit, a pick). Opening the
       Preview tab shows it, once; the Preview tab's own edits stay until there's a newer one. */
   previewNext: Hex[] | null
+  /** New saves this visit; the header's count pops when it changes (not on load or a delete). */
+  saveTick: number
   /** How many pages this visit can step back through (tab changes made here). Shows the Back button. */
   navDepth: number
   saved: SavedPalette[]
@@ -202,7 +209,7 @@ function previewColors(colors: Hex[]): Hex[] {
     and then deleting one palette would delete both. */
 const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
-type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundPicked' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'copyFormat' | 'backupAt' | 'saved'>>
+type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundPicked' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'copyFormat' | 'backupAt' | 'seenNews' | 'saved'>>
 
 /** The stored fields that are valid, each checked on its own. Storage can hold anything (a
     hand edit, another version of the app), and one bad value such as a base that isn't a hex
@@ -226,6 +233,7 @@ export function cleanPersisted(raw: unknown): Persisted {
   if (typeof r.tipsOn === 'boolean') out.tipsOn = r.tipsOn
   if (COLOR_FORMATS.includes(r.copyFormat as ColorFormat)) out.copyFormat = r.copyFormat as ColorFormat
   if (typeof r.backupAt === 'string' && !Number.isNaN(Date.parse(r.backupAt))) out.backupAt = r.backupAt
+  if (typeof r.seenNews === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.seenNews)) out.seenNews = r.seenNews
   if (Array.isArray(r.tipsSeen)) out.tipsSeen = TIP_IDS.filter(t => (r.tipsSeen as unknown[]).includes(t))
   if (Array.isArray(r.saved)) {
     const saved = r.saved.map(cleanPalette).filter((p): p is SavedPalette => !!p)
@@ -255,6 +263,8 @@ export const useStore = create<State>()(persist((set, get) => ({
   tipsOn: true,
   copyFormat: 'hex',
   backupAt: null,
+  seenNews: null,
+  newsOpen: false,
   tipsSeen: [],
   mood: 'calm',
   seed: 1,
@@ -266,6 +276,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   preview: { colors: ['#2F6FB0', '#C2711B', '#7FA7D6'], theme: 'light', neutrals: 'tinted', cvd: 'none', overrides: {}, layout: 'website' },
   previewNext: null,
   navDepth: 0,
+  saveTick: 0,
   gen: { brand: null, feel: 'any', seed: 0 },
   saved: [],
   toast: null,
@@ -332,7 +343,7 @@ export const useStore = create<State>()(persist((set, get) => ({
       } else get().showToast('Already saved')
       return
     }
-    set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString(), ...(mockup ? { mockup } : {}) }, ...s.saved] }))
+    set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString(), ...(mockup ? { mockup } : {}) }, ...s.saved], saveTick: s.saveTick + 1 }))
     get().showToast('Saved to Saved palettes', colors[0])
     void keepStorage()
   },
@@ -371,12 +382,17 @@ export const useStore = create<State>()(persist((set, get) => ({
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
-  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ...(s.groundPicked ? { ground: s.ground, groundPicked: true } : {}), groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, copyFormat: s.copyFormat, backupAt: s.backupAt, saved: s.saved }),
+  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ...(s.groundPicked ? { ground: s.ground, groundPicked: true } : {}), groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, copyFormat: s.copyFormat, backupAt: s.backupAt, seenNews: s.seenNews, saved: s.saved }),
   // Version 1 adds the checks in merge; the stored values themselves didn't change, so
   // version 0 state (and the ground a returning visitor chose) is kept as it is.
   version: 1,
   migrate: persisted => persisted as Persisted,
-  merge: (persisted, current) => ({ ...current, ...cleanPersisted(persisted) }),
+  // A first visit (nothing stored yet) has nothing new to catch up on: the What's new note is for
+  // people who used Swatchbench before.
+  merge: (persisted, current) => {
+    const clean = cleanPersisted(persisted)
+    return { ...current, ...clean, seenNews: clean.seenNews ?? (persisted ? null : WHATS_NEW.date) }
+  },
 }))
 
 // Each open tab keeps its own copy of the saved palettes and writes all of it back on the next

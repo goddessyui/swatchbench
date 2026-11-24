@@ -59,5 +59,51 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/harmony",
+      "destination": "/harmony.html"
+    },
+    {
+      "source": "/mood",
+      "destination": "/mood.html"
+    },
+    {
+      "source": "/image",
+      "destination": "/image.html"
+    },
+    {
+      "source": "/preview",
+      "destination": "/preview.html"
+    },
+    {
+      "source": "/theory",
+      "destination": "/theory.html"
+    },
+    {
+      "source": "/whites",
+      "destination": "/whites.html"
+    },
+    {
+      "source": "/blacks",
+      "destination": "/blacks.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/accessibility",
+      "destination": "/accessibility.html"
+    },
+    {
+      "source": "/licenses",
+      "destination": "/licenses.html"
+    },
+    {
+      "source": "/((?!assets/|icons/|screenshots/|\\.well-known/|sw\\.js$|manifest\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|og\\.png$|favicon).*)",
+      "destination": "/index.html"
+    }
   ]
 }

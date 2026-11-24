@@ -9,7 +9,8 @@ const test = base.extend<{ errors: string[]; tips: boolean }>({
   tips: [false, { option: true }],
   errors: async ({ page, tips, browserName }, use) => {
     if (!tips) await page.addInitScript(() => {
-      if (!localStorage.getItem('swatchbench:v2')) localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false }, version: 1 }))
+      // What's new counts as seen, too: it shows only to people returning after an update.
+      if (!localStorage.getItem('swatchbench:v2')) localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false, seenNews: '9999-12-31' }, version: 1 }))
     })
     const errors: string[] = []
     page.on('pageerror', e => errors.push('pageerror: ' + e.message))
@@ -114,7 +115,7 @@ test('a copied swatch says so on the swatch itself', async ({ page, errors }) =>
 test('Home: the site opens on it, the logo returns to it, and its cards start each tool', async ({ page, errors }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: 'Pick colors with reasons, not guesses.' })).toBeVisible()
-  await expect(page).toHaveURL(/#home$/)
+  await expect(page).toHaveURL(/\/$/)
   await expect(page).toHaveTitle(/^Home · Swatchbench/)
   // Home is the logo, so no section link is current; the tools come first.
   await expect(page.locator('header .tabs [aria-current="page"]')).toHaveCount(0)
@@ -326,7 +327,7 @@ test('Save and links keep the Mockups settings', async ({ page, errors }) => {
   await page.locator('#pvNeutrals').selectOption('warm')
   await page.locator('button[data-layout="branding"]').click()
   // The address bar carries the settings, so it can be shared as is.
-  await expect(page).toHaveURL(/#preview\/2F6FB0-CC7A22-7FA7D6\?theme=dark&neutrals=warm&layout=branding/)
+  await expect(page).toHaveURL(/\/preview\/2F6FB0-CC7A22-7FA7D6\?theme=dark&neutrals=warm&layout=branding$/)
   await page.locator('#pvSave').click()
   // A fresh visit to a plain link, then the saved palette brings the settings back.
   await page.goto('/#preview/111111-EEEEEE')
@@ -960,7 +961,8 @@ test('a link straight to a section has no Back until you move @phone', async ({ 
   await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
   const back = page.getByRole('button', { name: 'Back', exact: true })
   await expect(back).toHaveCount(0)
-  expect(page.url()).toMatch(/#harmony$/)
+  // The old #harmony link is tidied to the section's path.
+  expect(page.url()).toMatch(/\/harmony$/)
   await page.locator('.bottom-nav').getByRole('link', { name: 'Mood' }).click()
   await back.click()
   await expect(page.getByRole('region', { name: 'Color wheel' })).toBeVisible()
@@ -1597,5 +1599,69 @@ test('Privacy explains what the feedback form collects and who handles it', asyn
   await expect(section).toBeVisible()
   await expect(page.locator('.info-page')).toContainText('Formspree')
   await expect(page.locator('.info-page').getByRole('link', { name: 'privacy policy', exact: true })).toHaveAttribute('href', /\/privacy$/)
+  void errors
+})
+
+test("What's new shows once to returning visitors, never on a first visit, and the footer brings it back", async ({ page, errors }) => {
+  // Someone who used Swatchbench before the latest note.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('seeded')) return
+    localStorage.setItem('seeded', '1')
+    localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false, seenNews: '2026-01-01' }, version: 1 }))
+  })
+  await page.goto('/#home')
+  const news = page.locator('#whatsNew')
+  await expect(news).toContainText('New in Swatchbench')
+  await news.getByRole('button', { name: 'Got it' }).click()
+  await expect(news).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.hero')).toBeVisible()
+  await expect(page.locator('#whatsNew')).toHaveCount(0)
+  await page.locator('.site-footer').getByRole('button', { name: "What's new" }).click()
+  await expect(page.locator('#whatsNew')).toBeVisible()
+  void errors
+})
+
+test.describe("What's new on a first visit", () => {
+  test.use({ tips: true })
+  test('is not shown: there is nothing to catch up on', async ({ page, errors }) => {
+    await page.goto('/#home')
+    await expect(page.locator('.hero')).toBeVisible()
+    await expect(page.locator('#whatsNew')).toHaveCount(0)
+    void errors
+  })
+})
+
+test('each section has its own address and page: paths, old # links, Back, and in-app links', async ({ page, errors }) => {
+  // A section's own page, as search engines see it before the app runs.
+  const res = await page.request.get('/theory')
+  const html = await res.text()
+  expect(html).toContain('<title>Theory · Swatchbench')
+  expect(html).toContain('<link rel="canonical" href="https://swatchbench.vercel.app/theory" />')
+  // The app opens it.
+  await page.goto('/theory')
+  await expect(page.locator('#panel-theory .entry').first()).toBeVisible()
+  await expect(page).toHaveTitle(/^Theory · Swatchbench/)
+  // An in-app link changes the path without loading the page again.
+  await page.evaluate(() => { (window as unknown as { stayed: boolean }).stayed = true })
+  await page.locator('.site-footer').getByRole('link', { name: 'Off-whites' }).click()
+  await expect(page).toHaveURL(/\/whites$/)
+  expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true)
+  // Back returns to Theory.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/theory$/)
+  await expect(page.locator('#panel-theory')).toBeVisible()
+  // A shared Mockups link by path.
+  await page.goto('/preview/C2272D-F2C14E')
+  await expect(page.locator('.pv-swatch')).toHaveCount(2)
+  void errors
+})
+
+test('the sitemap lists every public section, and robots.txt points to it', async ({ page, errors }) => {
+  const sitemap = await (await page.request.get('/sitemap.xml')).text()
+  for (const path of ['', 'harmony', 'mood', 'image', 'preview', 'theory', 'whites', 'blacks', 'privacy', 'accessibility', 'licenses'])
+    expect(sitemap).toContain(`<loc>https://swatchbench.vercel.app/${path}</loc>`)
+  expect(sitemap).not.toContain('/saved<')
+  expect(await (await page.request.get('/robots.txt')).text()).toContain('Sitemap: https://swatchbench.vercel.app/sitemap.xml')
   void errors
 })

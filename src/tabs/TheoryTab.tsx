@@ -1,6 +1,32 @@
 import { LIBRARY, SHORT, SOURCES, type Evidence } from '../lib/library'
 import { TheoryFigure } from '../components/TheoryFigure'
 import { GLOSSARY } from '../lib/glossary'
+import { TRY_IT, type TryIt } from '../lib/tryit'
+import { useStore } from '../state/store'
+
+/** Opens the tool with the entry's setting, then brings the part that shows it into view. */
+function runTryIt(t: TryIt) {
+  const { set, setPreview, showToast } = useStore.getState()
+  set({ tab: t.tab, ...(t.model ? { model: t.model } : {}), ...(t.sort ? { sort: t.sort } : {}), ...(t.vary !== undefined ? { vary: t.vary } : {}) })
+  if (t.cvd) {
+    setPreview({ cvd: t.cvd })
+    showToast('Simulating red-green color blindness (deuteranopia). Set it back under Color vision.')
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const started = performance.now()
+  // The tool may still be loading or showing: look for the part for up to two seconds.
+  const find = () => {
+    const el = t.focus ? document.getElementById(t.focus) : null
+    if (!el || !el.offsetParent) {
+      if (t.focus && performance.now() - started < 2000) { requestAnimationFrame(find); return }
+      window.scrollTo(0, 0); document.getElementById('main')?.focus(); return
+    }
+    if (!el.matches('a, button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1')
+    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+    el.focus({ preventScroll: true })
+  }
+  requestAnimationFrame(find)
+}
 
 const CATS = ['All', 'Models', 'Harmony', 'Emotion', 'Branding', 'Practice'] as const
 export type TheoryCat = typeof CATS[number]
@@ -50,6 +76,7 @@ export function TheoryTab({ filter, onFilter }: { filter: TheoryCat; onFilter: (
             <TheoryFigure id={e.id} />
             <details className="more"><summary>Read more</summary><p>{e.body}</p></details>
             <p className="use"><span className="sr-only">In this app: </span>{e.use}</p>
+            {TRY_IT[e.id] && <p className="try-it"><button type="button" className="link" onClick={() => runTryIt(TRY_IT[e.id])}>Try it: {TRY_IT[e.id].label}</button></p>}
             {SOURCES[e.id] && (
               <p className="sources">Source: {SOURCES[e.id].map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}</p>
             )}

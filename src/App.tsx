@@ -166,8 +166,8 @@ export default function App() {
       <ScrollButtons />
       <main id="main" tabIndex={-1}>
         {(Object.entries({
-          home: <HomeTab />, harmony: <HarmonyTab />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
-          preview: <PreviewTab />, saved: <SavedTab />, whites: <AlternativesTab kind="white" />, blacks: <AlternativesTab kind="black" />,
+          home: <HomeTab />, harmony: <HarmonyTab onShowEntry={showEntry} />, mood: <MoodTab onShowEntry={showEntry} />, image: <ImageTab />,
+          preview: <PreviewTab onShowEntry={showEntry} />, saved: <SavedTab />, whites: <AlternativesTab kind="white" />, blacks: <AlternativesTab kind="black" />,
           theory: <TheoryTab filter={theoryFilter} onFilter={setTheoryFilter} />,
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>

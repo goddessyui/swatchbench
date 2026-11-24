@@ -1539,3 +1539,63 @@ test('Send feedback opens the contact form, from the footer and the Learn menu',
   await expect(page.locator('#learnMenu').getByRole('link', { name: 'Send feedback' })).toHaveAttribute('href', /\/contact$/)
   void errors
 })
+
+test('Theory "Try it" opens the tool with the setting that shows the idea', async ({ page, errors }) => {
+  await page.goto('/#theory')
+  await page.locator('#entry-hsl').getByRole('button', { name: /^Try it: Use the screen wheel/ }).click()
+  await expect(page.locator('#panel-harmony')).toBeVisible()
+  await expect(page.getByLabel('Wheel', { exact: true })).toHaveValue('hsl')
+  await expect(page.locator('#wheel')).toBeFocused()
+  await page.goto('/#theory')
+  await page.locator('#entry-cvd').getByRole('button', { name: /^Try it/ }).click()
+  await expect(page.locator('#pvCvd')).toHaveValue('deuteranopia')
+  await expect(page.locator('#pvCvd')).toBeFocused()
+  void errors
+})
+
+test('"Why?" links in the tools open their Theory entry', async ({ page, errors }) => {
+  await page.goto('/#preview')
+  await page.getByRole('button', { name: 'Why these numbers?' }).click()
+  await expect(page.locator('#panel-theory')).toBeVisible()
+  await expect(page.locator('#entry-wcag')).toBeInViewport()
+  await page.goto('/#harmony')
+  await page.getByRole('button', { name: 'About this wheel' }).click()
+  await expect(page.locator('#entry-ryb')).toBeInViewport()
+  void errors
+})
+
+test('Mockups shows light and dark side by side with Both, and goes back to one', async ({ page, errors }) => {
+  await page.goto('/#preview')
+  const seg = page.getByRole('group', { name: 'Theme' })
+  await seg.getByRole('button', { name: 'Both' }).click()
+  await expect(seg.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.site-pair .site')).toHaveCount(2)
+  await expect(page.locator('.site-pair figcaption').first()).toContainText("Light, the one you're editing")
+  // The dark version has its own, darker background.
+  const bg = (sel: string) => page.locator(sel).evaluate(el => getComputedStyle(el).getPropertyValue('--s-bg').trim())
+  expect(await bg('#site')).not.toBe(await bg('#siteOther'))
+  await seg.getByRole('button', { name: 'Dark' }).click()
+  await expect(page.locator('.site-pair')).toHaveCount(0)
+  await expect(seg.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+  void errors
+})
+
+test('Pick from screen sets the base color, where the browser can pick', async ({ page, errors }) => {
+  // Stand in for the browser's screen picker, which needs a person to click.
+  await page.addInitScript(() => {
+    (window as unknown as { EyeDropper: unknown }).EyeDropper = class { open() { return Promise.resolve({ sRGBHex: '#c2272d' }) } }
+  })
+  await page.goto('/#harmony')
+  await page.getByRole('button', { name: 'Pick from screen' }).click()
+  await expect(page.getByLabel('Hex', { exact: true })).toHaveValue('#C2272D')
+  void errors
+})
+
+test('Privacy explains what the feedback form collects and who handles it', async ({ page, errors }) => {
+  await page.goto('/#privacy')
+  const section = page.getByRole('heading', { name: 'If you send feedback' })
+  await expect(section).toBeVisible()
+  await expect(page.locator('.info-page')).toContainText('Formspree')
+  await expect(page.locator('.info-page').getByRole('link', { name: 'privacy policy', exact: true })).toHaveAttribute('href', /\/privacy$/)
+  void errors
+})

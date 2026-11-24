@@ -25,7 +25,12 @@ createServer(async (req, res) => {
   for (const rule of vercel.headers) if (matches(rule.source, path)) for (const h of rule.headers) res.setHeader(h.key, localValue(h))
   let file = normalize(join(root, path))
   if (!file.startsWith(root)) { res.writeHead(403).end(); return }
-  try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html') } catch { file = join(root, 'index.html') }
+  // As Vercel does: the file if there is one, else the first rewrite that matches (vercel.json).
+  try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html') }
+  catch {
+    const rw = (vercel.rewrites ?? []).find(r => new RegExp('^' + r.source + '$').test(path))
+    file = join(root, rw ? rw.destination : 'index.html')
+  }
   try {
     const body = await readFile(file)
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' }).end(body)

@@ -64,7 +64,7 @@ export function StoredData() {
         <button type="button" className="btn ghost" onClick={() => setConfirming(true)}>Delete everything on this device</button>
       ) : (
         <div className="stored-confirm" role="group" aria-label="Confirm delete">
-          <p>This deletes your saved palettes, your settings, and the offline copy, then reloads the page. It can't be undone.{Array.isArray(stored.state.saved) && stored.state.saved.length > 0 && <> Back up your palettes on <a href="#saved">Saved</a> first if you want to keep them.</>}</p>
+          <p>This deletes your saved palettes, your settings, and the offline copy, then reloads the page. It can't be undone.{Array.isArray(stored.state.saved) && stored.state.saved.length > 0 && <> Back up your palettes on <a href="/saved">Saved</a> first if you want to keep them.</>}</p>
           <button type="button" className="btn" onClick={deleteEverything}>Yes, delete everything</button>
           <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>Cancel</button>
         </div>

@@ -1,0 +1,12 @@
+/* What changed lately, for people who used Swatchbench before. Bump DATE (ISO) when adding items:
+   anyone who dismissed an older note sees the new one on Home once. */
+export const WHATS_NEW = {
+  date: '2026-11-24',
+  items: [
+    'Light and dark side by side: choose Both in Mockups, with the contrast check for each.',
+    'Pick from screen, in Chrome and Edge: take any color on your screen as the base color.',
+    'Theory and the tools link both ways: Try it opens the tool behind an idea, and Why? links lead back.',
+    'Redo (Ctrl+Shift+Z), a keyboard shortcut list (press ?), and copying colors as RGB, HSL, or OKLCH.',
+    'The background follows your device’s dark mode, there’s an Install app button, and Saved reminds you to back up.',
+  ],
+}

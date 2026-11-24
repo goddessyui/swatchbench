@@ -26,7 +26,7 @@ export async function copy(text: string, hex?: Hex): Promise<boolean> {
 export const slug = (s: string, fallback = 'palette') =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
 
-// ---------- Share links: #preview/2F6FB0-E59A3A-7FA7D6 ----------
+// ---------- Share links: /preview/2F6FB0-E59A3A-7FA7D6 ----------
 /** A Mockups link: the colors, then any settings that differ from the defaults, e.g.
     preview/2F6FB0-CC7A22?theme=dark&neutrals=warm&layout=branding&bg=F0EEE9 */
 export function paletteHash(colors: Hex[], mockup?: MockupSettings): string {
@@ -68,8 +68,8 @@ export function typedHex(text: string, final: boolean): Hex | null {
   return Color.normalizeHex(digits)
 }
 
-/** Decodes a URL hash. A malformed one (#%E0%A4%A) reads as empty: decodeURIComponent would
-    throw, and since a reload keeps the hash, the app would crash on every load. */
+/** Decodes part of an address. A malformed one (%E0%A4%A) reads as empty: decodeURIComponent
+    would throw, and since a reload keeps the address, the app would crash on every load. */
 export function readHash(raw: string): string {
   try { return decodeURIComponent(raw) } catch { return '' }
 }
@@ -81,7 +81,7 @@ export function parsePaletteHash(hash: string): Hex[] | null {
   const cols = [...new Set(m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h))].slice(0, 6)
   return cols.length ? cols : null
 }
-const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.href.split('#')[0] + '#' + paletteHash(colors, mockup)
+const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.origin + '/' + paletteHash(colors, mockup)
 export function copyShareLink(colors: Hex[], mockup?: MockupSettings) {
   const { showToast } = useStore.getState()
   navigator.clipboard.writeText(shareLink(colors, mockup)).then(

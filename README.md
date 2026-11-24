@@ -107,4 +107,6 @@ node scripts/install-images.mjs   # after a build: the maskable icon and install
 
 `BASE_URL=https://swatchbench.vercel.app npm run test:e2e` runs the end-to-end tests against the live site.
 
-The build uses relative paths, so `dist/` can be hosted at a domain root or under a subpath. It's deployed on Vercel, which builds every push to `main`; `vercel.json` sets the security headers (strict CSP, no framing, no tracking).
+Each section has its own address (`/theory`, `/mood`, and `/preview/2F6FB0-E59A3A` for a shared Mockups view); older `/#theory` links still work and are tidied to the path. After the build, `scripts/prerender.mjs` writes a page per section with its own title, description, and canonical address, plus `sitemap.xml`, so search engines index each section. The site belongs at a domain root: set `SITE_URL=https://your.domain` when building for another domain.
+
+It's deployed on Vercel, which builds every push to `main`. `vercel.json` sets the security headers (strict CSP, no framing, no tracking) and sends each section's address to its page; `scripts/serve.mjs` does the same locally for the end-to-end tests.

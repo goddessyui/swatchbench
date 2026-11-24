@@ -125,7 +125,7 @@ export function HarmonyTab() {
     return sort === 'harmony' ? [...list].sort((a, b) => b.score - a.score) : list
   }, [base, model, vary, sort])
   const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
-  // Sort orders the schemes, so on phones it sits just above them rather than first on the page.
+  // On phones Sort joins the wheel settings below the wheel, beside Wheel, rather than leading the page.
   const phone = useMedia(PHONE)
   const sortField = (
     <label className="field inline">Sort
@@ -204,7 +204,7 @@ export function HarmonyTab() {
           <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.formatRatio(Color.contrast(base, '#000000'))}:1</dd></div>
         </dl>
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
-          {moreValues ? 'Fewer values' : 'More values'}
+          Values
         </button>
       </div>
       <p className="hint" id="hexHint" hidden={!hexInvalid}>Use 3 or 6 hex digits, like #2F6FB0.</p>
@@ -215,6 +215,7 @@ export function HarmonyTab() {
             {Object.entries(Theory.MODELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
+        {phone && sortField}
         {/* The words open their definition, so the box carries its own name. */}
         <span className="check">
           <input type="checkbox" checked={vary} aria-label="Vary lightness" aria-describedby="varyHint" onChange={e => set({ vary: e.target.checked })} />
@@ -225,7 +226,6 @@ export function HarmonyTab() {
       </div>
       <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>
-      {phone && <div className="sort-row">{sortField}</div>}
       <div className="cards two" id="schemeCards">
         {schemes.map(({ s, colors }) => (
           <SchemeCard key={s.id} id={s.id} name={s.name} blurb={s.blurb} colors={colors} base={base} onFocus={() => { if (focusScheme !== s.id) set({ focusScheme: s.id }) }} />

@@ -10,6 +10,7 @@ import { MODELS, rotate, type ModelId, type Roles, type SchemeId } from '../lib/
 import type { MoodId } from '../lib/moods'
 import type { NeutralsId } from '../lib/neutrals'
 import { cleanPalette, MAX_PALETTES } from './backup'
+import { keepStorage } from './storage'
 
 /** The custom background before anyone picks one; the swatch shows a hue ring until then. */
 export const DEFAULT_GROUND_CUSTOM: Hex = '#F3EAD8'
@@ -98,6 +99,8 @@ interface State {
   groundCustom: Hex
   /** First-visit tips: shown at all (the Show tips switch), and the ones already dismissed. */
   tipsOn: boolean
+  /** When Back up all last ran (ISO time), so Saved can say which palettes aren't in a backup yet. */
+  backupAt: string | null
   /** How a swatch's Copy writes its color: #hex, rgb(), hsl(), or oklch(). */
   copyFormat: ColorFormat
   tipsSeen: TipId[]
@@ -199,7 +202,7 @@ function previewColors(colors: Hex[]): Hex[] {
     and then deleting one palette would delete both. */
 const nextId = (saved: SavedPalette[]) => Math.max(Date.now(), ...saved.map(p => p.id + 1))
 
-type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundPicked' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'copyFormat' | 'saved'>>
+type Persisted = Partial<Pick<State, 'base' | 'model' | 'vary' | 'ground' | 'groundPicked' | 'groundCustom' | 'tipsOn' | 'tipsSeen' | 'copyFormat' | 'backupAt' | 'saved'>>
 
 /** The stored fields that are valid, each checked on its own. Storage can hold anything (a
     hand edit, another version of the app), and one bad value such as a base that isn't a hex
@@ -222,6 +225,7 @@ export function cleanPersisted(raw: unknown): Persisted {
   }
   if (typeof r.tipsOn === 'boolean') out.tipsOn = r.tipsOn
   if (COLOR_FORMATS.includes(r.copyFormat as ColorFormat)) out.copyFormat = r.copyFormat as ColorFormat
+  if (typeof r.backupAt === 'string' && !Number.isNaN(Date.parse(r.backupAt))) out.backupAt = r.backupAt
   if (Array.isArray(r.tipsSeen)) out.tipsSeen = TIP_IDS.filter(t => (r.tipsSeen as unknown[]).includes(t))
   if (Array.isArray(r.saved)) {
     const saved = r.saved.map(cleanPalette).filter((p): p is SavedPalette => !!p)
@@ -250,6 +254,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   groundCustom: DEFAULT_GROUND_CUSTOM,
   tipsOn: true,
   copyFormat: 'hex',
+  backupAt: null,
   tipsSeen: [],
   mood: 'calm',
   seed: 1,
@@ -329,6 +334,7 @@ export const useStore = create<State>()(persist((set, get) => ({
     }
     set(s => ({ saved: [{ id: nextId(s.saved), name: name || 'Palette', tags: [], colors: [...colors], at: new Date().toISOString(), ...(mockup ? { mockup } : {}) }, ...s.saved] }))
     get().showToast('Saved to Saved palettes', colors[0])
+    void keepStorage()
   },
   updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
   importSaved: items => {
@@ -365,7 +371,7 @@ export const useStore = create<State>()(persist((set, get) => ({
 }), {
   name: STORAGE_KEY,
   storage: createJSONStorage(() => safeStorage),
-  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ...(s.groundPicked ? { ground: s.ground, groundPicked: true } : {}), groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, copyFormat: s.copyFormat, saved: s.saved }),
+  partialize: (s): Persisted => ({ base: s.base, model: s.model, vary: s.vary, ...(s.groundPicked ? { ground: s.ground, groundPicked: true } : {}), groundCustom: s.groundCustom, tipsOn: s.tipsOn, tipsSeen: s.tipsSeen, copyFormat: s.copyFormat, backupAt: s.backupAt, saved: s.saved }),
   // Version 1 adds the checks in merge; the stored values themselves didn't change, so
   // version 0 state (and the ground a returning visitor chose) is kept as it is.
   version: 1,

@@ -55,7 +55,7 @@ Suggestions come from published color research. The **Theory** tab explains each
 - **React 19 + TypeScript** (strict) with **Vite**
 - **zustand** for app state, persisted to `localStorage`; undo is a stack of restore closures
 - **Vitest** unit tests for the color logic, generator, roles, links, and backups; **oxlint** for linting
-- **Playwright** end-to-end tests on desktop and phone sizes, run against the production build under the live site's Content Security Policy, plus **axe-core** accessibility audits (WCAG 2.2 A/AA) of every tab
+- **Playwright** end-to-end tests in Chrome, WebKit (Safari's engine, which every iPhone and iPad browser uses), and Firefox, on desktop and phone sizes (including an iPhone), run against the production build under the live site's Content Security Policy, plus **axe-core** accessibility audits (WCAG 2.2 A/AA) of every tab
 - A token check (`scripts/check-tokens.mjs`) fails the build when spacing or type sizes drift off the design scale
 - An unused-code check (`scripts/check-unused.mjs`) fails lint on exports no other file uses, files nothing imports, packages nothing uses, and CSS the app never uses
 - **GitHub Actions** runs lint, type-check, unit tests, build, and end-to-end tests on every push

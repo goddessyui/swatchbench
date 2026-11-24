@@ -7,13 +7,19 @@ import { readFile } from 'node:fs/promises'
 // the page down, which tests about layout and position would otherwise have to allow for.
 const test = base.extend<{ errors: string[]; tips: boolean }>({
   tips: [false, { option: true }],
-  errors: async ({ page, tips }, use) => {
+  errors: async ({ page, tips, browserName }, use) => {
     if (!tips) await page.addInitScript(() => {
       if (!localStorage.getItem('swatchbench:v2')) localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false }, version: 1 }))
     })
     const errors: string[] = []
     page.on('pageerror', e => errors.push('pageerror: ' + e.message))
-    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+    page.on('console', m => {
+      if (m.type() !== 'error') return
+      // Playwright's WebKit styles each <select> menu with inline CSS of its own, which the site's
+      // style-src rule then reports. The menus still work; nothing in the app causes it.
+      if (browserName === 'webkit' && /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/.test(m.text())) return
+      errors.push('console: ' + m.text())
+    })
     await use(errors)
     expect(errors, 'no errors or CSP violations').toEqual([])
   },
@@ -38,6 +44,17 @@ const tab = async (page: Page, name: string) => {
 }
 const cardHexes = (page: Page, scope: string) => page.locator(`${scope} .card`).first().locator('.chip-hex').allTextContents()
 const undo = (page: Page) => page.keyboard.press('Control+z')
+/** Records clipboard writes in window.copied, so copy tests run in every browser (Playwright can
+    grant clipboard permission only in Chromium). Returns a reader for the last text written. */
+const captureClipboard = async (page: Page) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { copied: string[] }
+    w.copied = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { w.copied.push(t) }, readText: async () => w.copied.at(-1) ?? '' } })
+  })
+  return () => page.evaluate(() => (window as unknown as { copied: string[] }).copied.at(-1) ?? '')
+}
+const copyCount = (page: Page) => page.evaluate(() => (window as unknown as { copied: string[] }).copied.length)
 
 test('harmony schemes follow the base color', async ({ page, errors }) => {
   await page.goto('/#harmony')
@@ -71,8 +88,8 @@ test('the hex field waits for a full code and explains a wrong one', async ({ pa
   void errors
 })
 
-test('a copied swatch says so on the swatch itself', async ({ page, context, errors }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('a copied swatch says so on the swatch itself', async ({ page, errors }) => {
+  await captureClipboard(page)
   // Paused, so the "still confirmed" check below can't be pushed past by real time on a busy machine.
   await page.clock.install({ time: new Date('2026-11-22T09:00:00') })
   await page.clock.pauseAt(new Date('2026-11-22T09:01:00'))
@@ -84,9 +101,8 @@ test('a copied swatch says so on the swatch itself', async ({ page, context, err
   await page.clock.runFor(600)
   // A second copy restarts the timer: still confirmed 900ms after it, though 1500ms after the first.
   await chip.click({ position: { x: 10, y: 40 } })
-  // The label already says Copied from the first click, so wait for the second clipboard write
-  // itself: Chrome handles clipboard calls in order, so this read resolves after it.
-  await page.evaluate(() => navigator.clipboard.readText())
+  // The label already says Copied from the first click, so wait for the second write itself.
+  await expect.poll(() => copyCount(page)).toBe(2)
   await expect(label).toHaveText('Copied ✓')
   await page.clock.runFor(900)
   await expect(label).toHaveText('Copied ✓')
@@ -556,7 +572,7 @@ test('phones get a bottom bar with every section in reach @phone', async ({ page
   await expect(sheet).toHaveCount(0)
   await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
   // Phones get no floating scroll buttons: they covered content there.
-  await page.mouse.wheel(0, 3000)
+  await page.evaluate(() => window.scrollBy(0, 3000))
   await expect(page.locator('.scroll-btns')).toBeHidden()
   void errors
 })
@@ -1025,9 +1041,11 @@ test('no horizontal scrolling at 320px, phone width and 200% zoom @phone', async
   void errors
 })
 
-test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page, errors }) => {
+test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page, errors, browserName }) => {
+  // Safari moves between links with Option+Tab; Tab alone skips them unless a Safari setting is on.
+  const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.goto('/#harmony')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
@@ -1035,7 +1053,7 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
   // The sections are links in Tab order; Learn opens with Enter and closes with Escape.
   const nav = page.locator('header .tabs')
   await nav.getByRole('link', { name: 'Color wheel' }).focus()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tabKey)
   await expect(nav.getByRole('link', { name: 'Mood' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(nav.getByRole('link', { name: 'Mood' })).toHaveAttribute('aria-current', 'page')
@@ -1171,7 +1189,10 @@ test.describe('accessibility (axe, WCAG 2.2 A/AA)', () => {
 test('the first scheme shows on the first screen of a phone @phone', async ({ page, errors }) => {
   await page.goto('/#harmony')
   const box = await page.locator('#schemeCards .card .strip').first().boundingBox()
-  expect(box!.y + 40, 'first strip starts on screen').toBeLessThan(page.viewportSize()!.height)
+  // Phones have a bottom bar over the screen's last 60px; wider screens don't.
+  const bar = await page.locator('.bottom-nav').boundingBox()
+  const visibleBottom = bar && bar.height > 0 ? bar.y : page.viewportSize()!.height
+  expect(box!.y + 40, 'at least 40px of the first strip shows above the bottom bar').toBeLessThan(visibleBottom)
   void errors
 })
 
@@ -1263,6 +1284,7 @@ test.describe('first-visit tips', () => {
 
 test('redo: Ctrl+Shift+Z, Ctrl+Y, and the Redo button bring back what Undo took', async ({ page, errors }) => {
   await page.goto('/#mood')
+  await expect(page.locator('#moodCards .card').first()).toBeVisible()
   const first = () => cardHexes(page, '#moodCards')
   const before = await first()
   await page.locator('#shuffleMood').click()
@@ -1323,8 +1345,10 @@ test('"?" and the Learn menu open the keyboard shortcuts', async ({ page, errors
 
 test.describe('dark mode', () => {
   test.use({ colorScheme: 'dark' })
-  test('the background follows the system until one is picked', async ({ page, errors }) => {
+  test('the background follows the system until one is picked', async ({ page, errors, browserName }) => {
     await page.goto('/#harmony')
+    // Playwright's Firefox ignores a color scheme set before the page opens; switching works.
+    if (browserName === 'firefox') await page.emulateMedia({ colorScheme: 'dark' })
     await expect(page.locator('html')).toHaveAttribute('data-ground', 'dark')
     await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', /^#29292a$/i)
     await page.emulateMedia({ colorScheme: 'light' })
@@ -1339,10 +1363,9 @@ test.describe('dark mode', () => {
   })
 })
 
-test('Copy colors as: swatches and the Color wheel values copy in CSS syntax', async ({ page, context, errors }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('Copy colors as: swatches and the Color wheel values copy in CSS syntax', async ({ page, errors }) => {
+  const clip = await captureClipboard(page)
   await page.goto('/#harmony')
-  const clip = () => page.evaluate(() => navigator.clipboard.readText())
   await page.locator('#baseValues').getByRole('button', { name: /copy oklch\(/ }).click()
   await expect.poll(clip).toMatch(/^oklch\(53\.\d% 0\.12\d 25\d\)$/)
   await page.locator('header').getByRole('button', { name: 'Learn' }).click()
@@ -1357,7 +1380,7 @@ test('Copy colors as: swatches and the Color wheel values copy in CSS syntax', a
   void errors
 })
 
-test('on a phone, Sort sits just above the schemes @phone', async ({ page, errors, isMobile }) => {
+test('on a phone, Sort sits with the wheel settings, below the wheel and above the schemes @phone', async ({ page, errors, isMobile }) => {
   test.skip(!isMobile, 'a touch phone (the phone project) only')
   await page.goto('/#harmony')
   const sort = await page.getByLabel('Sort').boundingBox(), wheel = await page.locator('#wheel').boundingBox()
@@ -1385,7 +1408,8 @@ test.describe('loading on demand', () => {
 })
 
 test.describe('Install app', () => {
-  test('Chrome and Edge: the button opens the browser prompt, and shows only while installing is offered', async ({ page, errors }) => {
+  test('Chrome and Edge: the button opens the browser prompt, and shows only while installing is offered', async ({ page, errors, browserName }) => {
+    test.skip(browserName === 'webkit', "Safari has no install prompt: its Install app button shows the steps (tested in 'Install app on an iPhone')")
     await page.goto('/#home')
     const learn = page.locator('header').getByRole('button', { name: 'Learn' })
     await learn.click()
@@ -1466,5 +1490,52 @@ test('security.txt says how to report a problem', async ({ page, errors }) => {
   const res = await page.request.get('/.well-known/security.txt')
   expect(res.ok()).toBe(true)
   expect(await res.text()).toMatch(/^Contact: https:\/\//m)
+  void errors
+})
+
+test('Saved reminds you to back up from three palettes on, until you do', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('seeded')) return
+    localStorage.setItem('seeded', '1')
+    const p = (id: number, c: string) => ({ id, name: 'P' + id, tags: [], colors: [c, '#E59A3A'], at: '2026-11-20T00:00:00.000Z' })
+    localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false, saved: [p(1, '#2F6FB0'), p(2, '#7FA7D6'), p(3, '#1E3A5F')] }, version: 1 }))
+  })
+  await page.goto('/#saved')
+  const note = page.locator('.backup-note')
+  await expect(note).toContainText('None of your 3 palettes are in a backup yet.')
+  const download = page.waitForEvent('download')
+  await note.getByRole('button', { name: 'Back up all' }).click()
+  await download
+  await expect(note).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('#savedCards .card')).toHaveCount(3)
+  await expect(page.locator('.backup-note'), 'the backup time is remembered').toHaveCount(0)
+  void errors
+})
+
+test('the first save asks the browser to keep this storage, once', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { persistCalls: number }
+    w.persistCalls = 0
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persisted: async () => false, persist: async () => { w.persistCalls++; return true } } })
+  })
+  await page.goto('/#preview/2F6FB0-E59A3A-7FA7D6')
+  await page.locator('#pvSave').click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { persistCalls: number }).persistCalls)).toBe(1)
+  // A second, different palette on the same page: no second request.
+  await page.locator('#pvGenerate').click()
+  await page.locator('#pvSave').click()
+  await expect(page.locator('.toast')).toContainText('Saved to Saved palettes')
+  expect(await page.evaluate(() => (window as unknown as { persistCalls: number }).persistCalls)).toBe(1)
+  void errors
+})
+
+test('Send feedback opens the contact form, from the footer and the Learn menu', async ({ page, errors }) => {
+  await page.goto('/#harmony')
+  const footer = page.locator('.site-footer').getByRole('link', { name: 'Send feedback' })
+  await expect(footer).toHaveAttribute('href', /\/contact$/)
+  await expect(footer).toHaveAttribute('target', '_blank')
+  await page.locator('header').getByRole('button', { name: 'Learn' }).click()
+  await expect(page.locator('#learnMenu').getByRole('link', { name: 'Send feedback' })).toHaveAttribute('href', /\/contact$/)
   void errors
 })

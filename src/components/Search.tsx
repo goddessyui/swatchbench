@@ -6,10 +6,12 @@ import type { SearchAction, SearchResult } from '../lib/search'
 import { useStore } from '../state/store'
 
 /** Scroll to an element and flash it, as Theory links do. */
-function reveal(id: string) {
+/** Scrolls to and highlights a part of a tab. Tabs that load on demand (Theory, Mockups) may not be
+    there yet, so it looks for up to two seconds. */
+function reveal(id: string, started = performance.now()) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const node = document.getElementById(id)
-    if (!node) return
+    if (!node || !node.offsetParent) { if (performance.now() - started < 2000) reveal(id, started); return }
     node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
     if (node.matches('button, input, select, a, [tabindex]')) node.focus({ preventScroll: true })
     node.classList.add('flash')
@@ -26,6 +28,10 @@ function run(action: SearchAction, onShowEntry: (id: string) => void) {
     case 'mood': set({ mood: action.mood, seed: 1, tab: 'mood' }); window.scrollTo(0, 0); return
     case 'entry': onShowEntry(action.id); return
     case 'glossary': set({ tab: 'theory' }); reveal('glossary-' + action.id); return
+    case 'palette': useStore.getState().openPreview(action.colors); return
+    case 'info': set({ info: action.page }); window.scrollTo(0, 0); return
+    case 'shortcuts': set({ shortcutsOpen: true }); return
+    case 'news': set({ tab: 'home', newsOpen: true }); reveal('whatsNew'); return
   }
 }
 

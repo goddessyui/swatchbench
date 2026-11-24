@@ -3,6 +3,7 @@
 export const WHATS_NEW = {
   date: '2026-11-24',
   items: [
+    '14 starter palettes on Home, for brands, illustration, websites, and print, each checked for contrast and color blindness.',
     'A warning on any palette with colors that look alike to color-blind viewers, with a Fix.',
     'Import swatch files from Procreate, Adobe, and GIMP on Saved, and Gradient in each palette’s More menu.',
     'For print: approximate CMYK values, an As printed view in Mockups, Print-safe options, and CMYK swatches for InDesign and Illustrator.',

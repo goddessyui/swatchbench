@@ -123,7 +123,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           <span className="mini-chip" style={{ background: base }} />
         </label>
         <label className="check" title="Only colors likely to print well on coated paper (an estimate)">
-          <input type="checkbox" checked={printSafe} onChange={e => set({ printSafe: e.target.checked })} />
+          <input type="checkbox" id="printSafe" checked={printSafe} onChange={e => set({ printSafe: e.target.checked })} />
           <span>Print-safe colors</span>
         </label>
       </div>

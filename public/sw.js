@@ -12,6 +12,9 @@
    its scripts and stylesheets, is deleted. VERSION only needs a bump when this file's caching
    scheme changes; deploys are handled by the pruning. */
 const VERSION = 'swatchbench-v7'
+// Offline before the app was ever saved here, or a page load cut short: say so instead of failing.
+const OFFLINE = () => new Response('<!doctype html><meta charset="utf-8"><title>Swatchbench is offline</title><p>Swatchbench needs a connection the first time it opens. Connect once, and it works offline after that.</p>',
+  { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
 const PAGE = '/index.html'
 const STATIC = ['/manifest.webmanifest', '/icons/icon.svg']
 
@@ -119,7 +122,7 @@ self.addEventListener('fetch', e => {
         keepAlive(e, caches.open(VERSION).then(c => c.put(PAGE, copy)).then(prune))
       }
       return res
-    }).catch(() => caches.match(PAGE)))
+    }).catch(async () => (await caches.match(PAGE)) ?? OFFLINE()))
     return
   }
   if (url.origin !== location.origin) return

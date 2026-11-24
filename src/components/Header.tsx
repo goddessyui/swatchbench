@@ -3,7 +3,8 @@ import { useStore, NAV_TOOLS, NAV_LEARN, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
-import { TAB_ICONS, LearnIcon, KeyboardIcon, FeedbackIcon } from './icons'
+import { LearnIcon, KeyboardIcon, FeedbackIcon } from './icons'
+import { TAB_ICONS } from './tabIcons'
 import { CONTACT_URL } from '../lib/links'
 import { TipsSwitch, CopyFormatPicker } from './Tip'
 import { InstallButton } from './InstallDialog'
@@ -55,10 +56,9 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
   }, [groundOpen])
 
-  // The count pops only when it goes up (a new save), not on page load or a delete.
-  const prevCount = useRef(savedCount)
-  const bump = savedCount > prevCount.current
-  useEffect(() => { prevCount.current = savedCount })
+  // The count pops on a new save only (the store counts saves), not on page load or a delete.
+  const saveTick = useStore(s => s.saveTick)
+  const bump = saveTick > 0
 
   const groundName = ground === 'custom' ? 'Custom ' + groundCustom : GROUNDS.find(g => g.id === ground)?.name ?? ''
 
@@ -79,9 +79,9 @@ export function Header({ onShowEntry }: { onShowEntry: (id: string) => void }) {
           const cur = !info && tab === t
           const Icon = TAB_ICONS[t]!
           return (
-            <a key={t} href={'#' + t} data-tab={t} className={'tab' + (cur ? ' is-current' : '')} aria-current={cur ? 'page' : undefined}
+            <a key={t} href={'/' + t} data-tab={t} className={'tab' + (cur ? ' is-current' : '')} aria-current={cur ? 'page' : undefined}
               onClick={e => { e.preventDefault(); set({ tab: t }) }}>
-              <Icon on={cur} /><span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={savedCount} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
+              <Icon on={cur} /><span className="tab-label" data-text={TAB_LABELS[t]}>{TAB_LABELS[t]}</span>{t === 'saved' && <span key={saveTick} className={'count' + (bump ? ' bump' : '')} aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
             </a>
           )
         })}
@@ -151,7 +151,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
             const Icon = TAB_ICONS[t]!
             return (
               <li key={t}>
-                <a href={'#' + t} aria-current={current === t ? 'page' : undefined}
+                <a href={'/' + t} aria-current={current === t ? 'page' : undefined}
                   onClick={e => { e.preventDefault(); setOpen(false); onPick(t) }}><Icon on={current === t} />{TAB_LABELS[t]}</a>
               </li>
             )

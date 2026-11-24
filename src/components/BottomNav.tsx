@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { useStore, NAV_LEARN, TAB_LABELS, type TabId } from '../state/store'
-import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, FeedbackIcon, TAB_ICONS } from './icons'
+import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, FeedbackIcon } from './icons'
+import { TAB_ICONS } from './tabIcons'
 import { CONTACT_URL } from '../lib/links'
 import { GroundPicker } from './Header'
 import { TipsSwitch, CopyFormatPicker } from './Tip'
@@ -40,7 +41,7 @@ export function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Sections">
       {BAR.map(([t, label, Icon]) => (
-        <a key={t} href={'#' + t} aria-current={!info && tab === t ? 'page' : undefined}
+        <a key={t} href={'/' + t} aria-current={!info && tab === t ? 'page' : undefined}
           onClick={e => { e.preventDefault(); go(t) }}><Icon on={!info && tab === t} /><span>{label}</span></a>
       ))}
       <button ref={btn} type="button" aria-label="More sections" aria-expanded={open} aria-controls="moreSheet" data-current={moreCurrent ? 'true' : undefined}
@@ -52,7 +53,7 @@ export function BottomNav() {
           <ul>
             {IN_MORE.map(t => { const Icon = TAB_ICONS[t]!; return (
               <li key={t}>
-                <a href={'#' + t} aria-current={!info && tab === t ? 'page' : undefined} onClick={e => { e.preventDefault(); go(t) }}>
+                <a href={'/' + t} aria-current={!info && tab === t ? 'page' : undefined} onClick={e => { e.preventDefault(); go(t) }}>
                   <Icon on={!info && tab === t} /><span className="more-label">{TAB_LABELS[t]}</span>{t === 'saved' && <span className="count" aria-label={`, ${savedCount} saved`}>{savedCount}</span>}
                 </a>
               </li>

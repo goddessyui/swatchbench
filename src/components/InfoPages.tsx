@@ -51,7 +51,7 @@ function Privacy() {
       </ul>
       <p>Palettes and settings are kept in your browser's local storage, which only this site can read. When you first save a palette, Swatchbench asks your browser to keep this storage rather than clear it to free space. Safari, which every browser on iPhone and iPad uses, still removes it after about seven days of use without a visit, unless Swatchbench is on your Home Screen, so back up palettes you want to keep. Here's what's stored, read live:</p>
       <StoredData />
-      <p>You can also delete palettes one by one on <a href="#saved">Saved</a>, or clear this site's data in your browser's settings. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
+      <p>You can also delete palettes one by one on <a href="/saved">Saved</a>, or clear this site's data in your browser's settings. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
       <p>An installed copy of Swatchbench on an iPhone, an iPad, or a Mac (through Safari) keeps its own separate storage, so the steps above apply to it on its own.</p>
 
       <h2>What leaves your device</h2>

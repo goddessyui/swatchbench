@@ -1573,3 +1573,10 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .try-it { margin: var(--s-2) 0 0; border-left: 2px solid transparent; padding-left: var(--s-3); font-size: var(--text-ui); }
 .try-it .link::after { content: " \2192"; }
 .why-link { font-size: var(--text-ui); color: var(--ink-2); white-space: nowrap; }
+.report .other-theme-title { margin: var(--s-6) 0 var(--s-1); }
+
+/* ========== What's new (WhatsNew.tsx) ========== */
+.news { margin: 0 0 var(--space-field); padding: var(--s-4); border: 1px solid var(--rule-strong); border-radius: var(--r); animation: rise var(--dur-slow) var(--ease) both; }
+.news .label { margin-bottom: var(--s-2); }
+.news-date { font-weight: 400; color: var(--ink-3); font-size: var(--text-ui); margin-left: var(--s-2); }
+.news ul { margin: 0 0 var(--s-3); padding-left: 1.2em; display: grid; gap: var(--s-1); font-size: var(--text-ui); color: var(--ink); max-width: 80ch; }

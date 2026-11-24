@@ -31,10 +31,10 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   const shown = draft && draft.from === hex ? draft.value : hex
   // "Copied ✓" replaces the hex for a moment, right where the click happened. Only after the
   // clipboard accepted it: a blocked copy keeps the hex and the toast explains.
-  const [copied, setCopied] = useState(false)
+  const [copiedHex, setCopiedHex] = useState<Hex | null>(null)
+  const copied = copiedHex === hex
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  useEffect(() => { setCopied(false); window.clearTimeout(timer.current) }, [hex])
   // Touch screens have no hover, so a tap opens the swatch's tools (copy, edit, lock) and a tap
   // anywhere else closes them. Closed, the swatch shows its code instead of its buttons.
   const [open, setOpen] = useState(false)
@@ -51,8 +51,8 @@ function Chip({ hex, locked, lockable, onEdit, onToggleLock, share }: ChipProps)
   const copyHex = async () => {
     if (await copy(text, hex)) {
       window.clearTimeout(timer.current)
-      setCopied(true)
-      timer.current = window.setTimeout(() => setCopied(false), 1200)
+      setCopiedHex(hex)
+      timer.current = window.setTimeout(() => setCopiedHex(null), 1200)
     }
   }
   return (

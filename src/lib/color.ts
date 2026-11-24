@@ -6,11 +6,11 @@ export type Hex = string;
 export interface RGB { r: number; g: number; b: number }
 export interface HSL { h: number; s: number; l: number }
 export interface Oklab { L: number; a: number; b: number }
-export interface Oklch { L: number; C: number; H: number }
-export interface Lab { L: number; a: number; b: number }
+interface Oklch { L: number; C: number; H: number }
+interface Lab { L: number; a: number; b: number }
 export interface Lch { L: number; C: number; h: number; a: number; b: number }
-export type CvdType = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
-export type WcagLevel = 'AAA' | 'AA' | 'AA large' | 'Fail';
+type CvdType = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+type WcagLevel = 'AAA' | 'AA' | 'AA large' | 'Fail';
 
 export const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 export const mod = (a: number, n: number): number => ((a % n) + n) % n;
@@ -40,7 +40,7 @@ const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055)
 const fromLinear = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 
 // ---------- HSL ----------
-export function rgbToHsl({ r, g, b }: RGB): HSL {
+function rgbToHsl({ r, g, b }: RGB): HSL {
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
   const l = (max + min) / 2;
   let h = 0, s = 0;
@@ -54,7 +54,7 @@ export function rgbToHsl({ r, g, b }: RGB): HSL {
   }
   return { h, s, l };
 }
-export function hslToRgb({ h, s, l }: HSL): RGB {
+function hslToRgb({ h, s, l }: HSL): RGB {
   h = mod(h, 360);
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
@@ -92,7 +92,7 @@ function oklabToRgbRaw({ L, a, b }: Oklab): RGB {
     b: fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s),
   };
 }
-export function rgbToOklch(rgb: RGB): Oklch {
+function rgbToOklch(rgb: RGB): Oklch {
   const { L, a, b } = rgbToOklab(rgb);
   const C = Math.hypot(a, b);
   return { L, C, H: C < 1e-4 ? 0 : mod(Math.atan2(b, a) / DEG, 360) };
@@ -119,7 +119,7 @@ export function oklchToHex(L: number, C: number, H: number): Hex {
 export const hexToOklch = (hex: Hex): Oklch => rgbToOklch(rgbOf(hex));
 
 // ---------- CIELAB (D65) ----------
-export function rgbToLab(rgb: RGB): Lab {
+function rgbToLab(rgb: RGB): Lab {
   const r = toLinear(rgb.r), g = toLinear(rgb.g), b = toLinear(rgb.b);
   const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const Y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
@@ -141,6 +141,12 @@ export function luminance(hex: Hex): number {
 export function contrast(hexA: Hex, hexB: Hex): number {
   const a = luminance(hexA), b = luminance(hexB);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+/** A contrast ratio for display, rounded down: WCAG says a ratio may not be rounded up to pass
+    (4.499:1 fails 4.5:1), so 4.499 shows as 4.49, never 4.50. A hair of slack absorbs float noise. */
+export function formatRatio(ratio: number, digits = 2): string {
+  const f = 10 ** digits
+  return (Math.floor(ratio * f + 1e-9) / f).toFixed(digits)
 }
 export function wcagLevel(ratio: number, large = false): WcagLevel {
   if (large) return ratio >= 4.5 ? 'AAA' : ratio >= 3 ? 'AA' : 'Fail';

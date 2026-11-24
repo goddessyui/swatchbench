@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/facts.mjs",
     "preview": "vite preview",
-    "lint": "oxlint && node scripts/check-tokens.mjs",
+    "lint": "oxlint && node scripts/check-tokens.mjs && node scripts/check-unused.mjs",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",

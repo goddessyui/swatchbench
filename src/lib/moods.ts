@@ -10,7 +10,7 @@ export type MoodId = 'calm' | 'trust' | 'energetic' | 'luxury' | 'playful' | 'na
   | 'fresh' | 'tech' | 'minimal' | 'rugged' | 'dramatic' | 'retro' | 'friendly' | 'appetite';
 type Range = [number, number];
 /** Schemes the generator knows; a subset of theory's SchemeId plus its own offset tables. */
-export type MoodScheme = 'analogous' | 'monochrome' | 'complementary' | 'split' | 'triadic' | 'tetradic' | 'square';
+type MoodScheme = 'analogous' | 'monochrome' | 'complementary' | 'split' | 'triadic' | 'tetradic' | 'square';
 export interface Mood {
   id: MoodId;
   name: string;
@@ -76,7 +76,7 @@ export const MOODS: Mood[] = [
     src: ['valdez', 'myths'] },
 ];
 
-export type Rng = () => number;
+type Rng = () => number;
 // Small seeded PRNG so "Shuffle" is reproducible per seed.
 export function rng(seed: number): Rng {
   let t = seed >>> 0;

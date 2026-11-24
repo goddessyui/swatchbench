@@ -1572,7 +1572,7 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
    the Theory entry (tryit.ts, WhyLink.tsx). */
 .try-it { margin: var(--s-2) 0 0; border-left: 2px solid transparent; padding-left: var(--s-3); font-size: var(--text-ui); }
 .try-it .link::after { content: " \2192"; }
-.why-link { font-size: var(--text-ui); color: var(--ink-2); white-space: nowrap; }
+.why-link { font-size: var(--text-ui); color: var(--ink-2); }
 .report .other-theme-title { margin: var(--s-6) 0 var(--s-1); }
 
 /* ========== What's new (WhatsNew.tsx) ========== */
@@ -1599,3 +1599,19 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .print-list i { display: inline-block; width: 20px; height: 20px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); }
 .cmyk-values { margin-top: var(--s-3); font-size: var(--text-ui); }
 .cmyk-values summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ========== Home: starter palettes (lib/starters.ts) ========== */
+.starters { margin-top: var(--space-cards); }
+.starters-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); margin-bottom: var(--s-4); }
+.starters-head .label { margin: 0; }
+.starter-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--s-5) var(--s-4); }
+.starter { display: grid; gap: var(--s-1); width: 100%; padding: 0; background: none; border: 0; border-radius: var(--chip-r); text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.starter-strip { display: flex; height: 72px; margin-bottom: var(--s-1); border-radius: var(--chip-r); overflow: hidden; box-shadow: var(--swatch-edge); transition: transform var(--dur-fast) var(--ease); }
+.starter-strip i { flex: 1; }
+.starter:hover .starter-strip { transform: translateY(-2px); }
+.starter:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.starter-name { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); font-size: var(--text-body); font-weight: 600; }
+.starter-group { font-family: var(--mono); font-size: var(--text-mono); font-weight: 400; color: var(--ink-3); }
+.starter-note { font-size: var(--text-ui); color: var(--ink-2); }
+@media (max-width: 640px) { .starter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); } .starter-strip { height: 56px; } .starter-group { display: none; } }
+

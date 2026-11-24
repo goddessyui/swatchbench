@@ -136,6 +136,8 @@ interface State {
   scalesDialog: { colors: Hex[]; names: string[] } | null
   sheetOpen: boolean
   shortcutsOpen: boolean
+  /** The Gradient dialog's palette (GradientDialog.tsx). */
+  gradientDialog: { colors: Hex[] } | null
   /** The install steps for Safari, which has no install prompt (InstallDialog.tsx). */
   installHelp: boolean
 
@@ -286,6 +288,7 @@ export const useStore = create<State>()(persist((set, get) => ({
   scalesDialog: null,
   sheetOpen: false,
   shortcutsOpen: false,
+  gradientDialog: null,
   installHelp: false,
 
   // Choosing a tab always leaves a footer page.

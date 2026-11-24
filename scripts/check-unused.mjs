@@ -25,7 +25,8 @@ for (const f of tracked.filter(isSource)) {
 }
 
 // Files: every source file except the entry point is imported somewhere.
-for (const f of tracked.filter(isSource).filter(f => f !== 'src/main.tsx')) {
+// Entry points: main.tsx (the app) and entry-home.tsx (the build-time Home screen, package.json postbuild).
+for (const f of tracked.filter(isSource).filter(f => f !== 'src/main.tsx' && f !== 'src/entry-home.tsx')) {
   const base = f.split('/').pop().replace(/\.tsx?$/, '')
   if (!tracked.some(o => o !== f && new RegExp(`['"][./\\w-]*/${base}['"]`).test(text[o]))) problems.push(`${f}: nothing imports this file`)
 }

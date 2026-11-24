@@ -758,8 +758,10 @@ test('offline: the service worker keeps one copy of the page and serves it for a
   await page.goto('/#harmony')
   await page.evaluate(() => navigator.serviceWorker.ready)
   // A second load runs through the now-active worker.
-  await page.goto('/?from=link')
+  const viaWorker = await page.goto('/?from=link')
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  // The worker hands out the page without the first-visit Home screen, and keeps it that way.
+  expect(await viaWorker!.text()).not.toContain('<!--home-->')
   const keys = async () => page.evaluate(async () => {
     const all: string[] = []
     for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) all.push(new URL(r.url).pathname + new URL(r.url).search)
@@ -767,6 +769,9 @@ test('offline: the service worker keeps one copy of the page and serves it for a
   })
   await expect.poll(keys).toContain('/index.html')
   expect((await keys()).filter(k => k.includes('?'))).toEqual([])
+  const kept = await page.evaluate(async () => (await (await caches.match('/index.html'))!.text()))
+  expect(kept).toContain('<div id="root">')
+  expect(kept).not.toContain('<!--home-->')
   // A file left from an earlier deploy is pruned on the next page load; the current ones stay.
   await page.evaluate(async () => (await caches.open((await caches.keys())[0])).put('./assets/index-OldDeploy.js', new Response('old')))
   await page.reload()
@@ -901,6 +906,7 @@ async function dropTestImage(page: Page) {
 
 test('a fully transparent image says it has no colors instead of an empty palette', async ({ page, errors }) => {
   await page.goto('/#image')
+  await page.locator('#drop').waitFor({ state: 'attached' })
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 40; c.height = 40
     const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!)))
@@ -915,6 +921,7 @@ test('a fully transparent image says it has no colors instead of an empty palett
 
 test('a very long, thin image still loads', async ({ page, errors }) => {
   await page.goto('/#image')
+  await page.locator('#drop').waitFor({ state: 'attached' })
   await page.evaluate(async () => {
     // Scaled to fit 1400px, a 3000×1 image rounds to 0px tall.
     const c = document.createElement('canvas'); c.width = 3000; c.height = 1
@@ -1662,6 +1669,31 @@ test.describe("What's new on a first visit", () => {
     await expect(page.locator('#whatsNew')).toHaveCount(0)
     void errors
   })
+})
+
+test('a first visit to / shows Home before the script runs, matching the app, and other addresses never show it', async ({ page, browser, errors }, info) => {
+  // The page itself carries the Home screen; section pages and shared links don't.
+  expect(await (await page.request.get('/')).text()).toContain('<!--home-->')
+  for (const path of ['/harmony', '/preview/2F6FB0-E59A3A', '/theory']) expect(await (await page.request.get(path)).text(), path).not.toContain('<!--home-->')
+  // With no script at all, Home is there, styled by the site's own stylesheet (no blocked inline styles).
+  const bare = await browser.newContext({ baseURL: info.project.use.baseURL, javaScriptEnabled: false, viewport: { width: 1280, height: 900 } })
+  const still = await bare.newPage()
+  const problems: string[] = []
+  still.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
+  await still.goto('/')
+  await expect(still.getByRole('heading', { level: 1, name: /Pick colors with reasons/ })).toBeVisible()
+  await expect(still.locator('.hero-strip i').first()).toHaveCSS('background-color', 'rgb(47, 111, 176)')
+  await expect(still.locator('#whatsNew')).toHaveCount(0)
+  expect(problems).toEqual([])
+  const before = await still.locator('#main').boundingBox()
+  await bare.close()
+  // The app then draws the same screen in its place.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('[data-ss]')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: /Pick colors with reasons/ })).toBeVisible()
+  expect(await page.locator('#main').boundingBox()).toEqual(before)
+  void errors
 })
 
 test('each section has its own address and page: paths, old # links, Back, and in-app links', async ({ page, errors }) => {

@@ -9,6 +9,8 @@ export function useMedia(query: string): boolean {
       return () => mq.removeEventListener('change', notify)
     },
     () => matchMedia(query).matches,
+    // Build-time render of Home (entry-home.tsx): no screen to measure, so nothing matches.
+    () => false,
   )
 }
 

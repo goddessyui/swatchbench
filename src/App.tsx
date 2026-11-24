@@ -9,20 +9,22 @@ import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
+import { GradientDialog } from './components/GradientDialog'
 import { InstallDialog } from './components/InstallDialog'
 import { CONTACT_URL, PORTFOLIO } from './lib/links'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
 import { ImageTab } from './tabs/ImageTab'
-import { PreviewTab } from './tabs/PreviewTab'
 import { SavedTab } from './tabs/SavedTab'
 import type { TheoryCat } from './tabs/TheoryTab'
-// Theory (its text, sources, and pictures) and the Off-whites and Off-blacks pages load the first
+// Theory (its text, sources, and pictures), the Off-whites and Off-blacks pages, and Mockups load the first
 // time they open, so the first visit downloads less. The service worker still caches them up
 // front for offline use (public/sw.js).
 const TheoryTab = lazy(() => import('./tabs/TheoryTab').then(m => ({ default: m.TheoryTab })))
 const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(m => ({ default: m.AlternativesTab })))
+// Mockups (its sample sites, role picker, and generator) loads the first time it opens too.
+const PreviewTab = lazy(() => import('./tabs/PreviewTab').then(m => ({ default: m.PreviewTab })))
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -253,6 +255,7 @@ export default function App() {
       <ScalesDialog />
       <SheetDialog />
       <ShortcutsDialog />
+      <GradientDialog />
       <InstallDialog />
       <Toast />
     </>

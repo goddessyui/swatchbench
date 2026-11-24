@@ -16,7 +16,11 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 - **Color wheel:** eight classic schemes on the painter's wheel (RYB), a perceptual wheel (OKLCH), or the screen wheel (HSL). Every scheme gets a light and a dark color so it's usable for text.
 - **Mood:** 16 moods, each with the research behind it, built around your base color by default. Lock the colors you like and reroll the rest.
 - **Image:** pick colors from any image with a magnifier, or drag a box to get the palette of just one area. Study views: grayscale value, 3- and 5-value bands (notan), and a warm/cool map.
-- **Swatch files:** palettes export as Procreate (`.swatches`), Adobe / Affinity / Clip Studio (`.ase`), and Krita / GIMP / Aseprite (`.gpl`) files.
+- **Swatch files:** palettes export as Procreate (`.swatches`), Adobe / Affinity / Clip Studio (`.ase`), and Krita / GIMP / Aseprite (`.gpl`) files, and Saved imports the same three.
+- **Color-blind check:** any palette whose colors look alike to color-blind viewers says so, with a Fix that adjusts lightness.
+- **Gradients:** a smooth blend through any palette, mixed in OKLab, with CSS to copy.
+- **For print:** Export flags colors likely to print duller in CMYK (an estimate for coated paper) and suggests the nearest printable color; approximate CMYK values appear in Export, the Color wheel values, and the brand sheet; Export also writes CMYK swatches (`.ase`) for InDesign and Illustrator; Mockups has an As printed view; and Mood and the website generator have a Print-safe option.
+- **Sharing:** on phones, Share opens the device's share sheet, and pictures shared to the installed app from other apps open in Image.
 
 **For brands and websites**
 - **Mockups:** see a palette on a website (a pretend studio, Puspin Creatives, with four pages), a brand board, a shop, a phone app, a social post, packaging, and a poster.
@@ -25,7 +29,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 - **Neutrals:** tinted, warm, neutral, cool, or pure white and black backgrounds and text.
 - **Contrast check:** ten WCAG 2 checks, including borders and focus rings on cards, with APCA Lc as a second opinion. **Fix** nudges a color's lightness just enough to pass. Color-vision simulation shows how the palette looks with color blindness.
 - **Off-whites and Off-blacks:** 2026 alternatives to pure white and black, with sources, shown as posters in your colors.
-- **Export:** CSS, SCSS, Tailwind, and JSON, with light and dark tokens. Exporting from Mockups carries the roles exactly as you tuned them.
+- **Export:** CSS, SCSS, Tailwind, JSON, and W3C design tokens, with light and dark themes. Exporting from Mockups carries the roles exactly as you tuned them.
 - **Tints & shades** (50–950 scales) and a one-page **brand sheet** (PNG or PDF).
 
 **Everywhere**

@@ -3,6 +3,7 @@ import { useStore, newPal, type SavedPalette } from '../state/store'
 import { backupJson, MAX_BACKUP_CHARS, MAX_NAME_CHARS, MAX_PALETTES, parseBackup, parseTags } from '../state/backup'
 import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
+import { readSwatchFile } from '../lib/swatchimport'
 
 function matches(s: SavedPalette, query: string, tag: string | null) {
   if (tag && !s.tags.includes(tag)) return false
@@ -60,6 +61,20 @@ export function SavedTab() {
   const activeTag = tag && allTags.includes(tag) ? tag : null
   const list = saved.filter(s => matches(s, query, activeTag))
   const fileRef = useRef<HTMLInputElement>(null)
+  const swatchRef = useRef<HTMLInputElement>(null)
+  // A Procreate, Adobe, or GIMP swatch file becomes saved palettes, tagged "imported".
+  const importSwatches = async (file?: File) => {
+    if (!file) return
+    try {
+      const palettes = await readSwatchFile(file)
+      const at = new Date().toISOString()
+      const { added, skipped } = useStore.getState().importSaved(palettes.map(p => ({ id: 0, name: p.name, tags: ['imported'], colors: p.colors, at })))
+      const plural = (n: number) => `${n} palette${n === 1 ? '' : 's'}`
+      showToast(added ? `Imported ${plural(added)} from ${file.name}` + (skipped ? `. ${skipped} didn't fit.` : '') : 'Those colors are already saved')
+    } catch (e) {
+      showToast((e as Error).message)
+    }
+  }
   const { showToast, importSaved } = useStore.getState()
   const backup = () => {
     download(new Blob([backupJson(saved)], { type: 'application/json' }), `swatchbench-palettes-${new Date().toISOString().slice(0, 10)}.json`)
@@ -99,6 +114,9 @@ export function SavedTab() {
             </label>
             <button className="btn ghost" onClick={saved.length ? backup : () => showToast('Nothing to back up yet. Save a palette first.')}>Back up all</button>
             <button className="btn ghost" onClick={() => fileRef.current?.click()}>Restore from backup</button>
+            <button className="btn ghost" title="Open a palette from Procreate (.swatches), Adobe, Affinity, or Clip Studio (.ase), or GIMP, Krita, or Aseprite (.gpl)" onClick={() => swatchRef.current?.click()}>Import swatch file</button>
+            <input ref={swatchRef} type="file" accept=".swatches,.ase,.gpl" hidden aria-label="Swatch file"
+              onChange={e => { void importSwatches(e.target.files?.[0]); e.target.value = '' }} />
             <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Backup file"
               onChange={e => { restore(e.target.files?.[0]); e.target.value = '' }} />
           </div>

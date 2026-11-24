@@ -7,7 +7,8 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import { useStore, clonePal, undoAction, type Pal, type MockupSettings } from '../state/store'
-import { copy } from '../state/helpers'
+import { copy, canShare, sharePalette } from '../state/helpers'
+import { cvdClashes, fixCvdClashes } from '../lib/cvd'
 import { CopyIcon, EditIcon, LockIcon, UnlockIcon } from './icons'
 import { ColorInput } from './ColorInput'
 import { MoreMenu, type MoreItem } from './MoreMenu'
@@ -177,6 +178,17 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
   }
 
   const shares = showProps ? Theory.proportions(pal.colors) : undefined
+  // Colors that merge for color-blind viewers, with a Fix that moves the least lightness it can.
+  const clashes = cvdClashes(pal.colors)
+  const clash = clashes.find(c => c.kind === 'red-green') ?? clashes[0]
+  const fixClashes = () => {
+    const fixed = fixCvdClashes(pal.colors, pal.locked)
+    if (fixed.join() === pal.colors.join()) { showToast('No lightness change separates them without moving a locked color. Try a different color.'); return }
+    const next = clonePal(pal)
+    next.colors = fixed
+    next.edited = true
+    if (change(next, 'color-blind fix in ' + name)) showToast('Adjusted lightness so the colors stay apart', fixed[0], undoAction())
+  }
 
   return (
     // A click anywhere on the card picks it for Preview. Capture runs before the card's own
@@ -207,6 +219,8 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
             <MoreMenu
               items={[
                 { label: 'Export', onSelect: () => set({ exportDialog: { colors: [...pal.colors], name } }) },
+                { label: 'Gradient', title: 'A smooth blend through these colors, with CSS', onSelect: () => set({ gradientDialog: { colors: [...pal.colors] } }) },
+                ...(canShare ? [{ label: 'Share', title: "Send this palette's link with your device's share sheet", onSelect: () => { void sharePalette(pal.colors, mockup) } }] : []),
                 { label: 'Tints & shades', title: 'Tint and shade scales (50 to 950) for each color', onSelect: () => {
                   const colors = [...new Set(pal.colors)]
                   set({ scalesDialog: { colors, names: colors.map((_, i) => 'color-' + (i + 1)) } })
@@ -217,6 +231,18 @@ export function PaletteCard({ title, name, blurb, pal, onChange, onReroll, meta,
           </div>
         </div>
         {meta}
+        {clash && (
+          <p className="cvd-note">
+            <span className="cvd-pair" aria-hidden="true"><i style={{ background: clash.a }} /><i style={{ background: clash.b }} /></span>
+            <span>
+              <b>{Color.describe(clash.a)}</b> and <b>{Color.describe(clash.b)}</b> look alike with {clash.kind === 'red-green'
+                ? <><Term id="cvd">red-green color blindness</Term> (about 1 in 12 men)</>
+                : <><Term id="cvd">blue-yellow color blindness</Term> (rare)</>}
+              {clashes.length > 1 && `, and ${clashes.length - 1} more ${clashes.length > 2 ? 'pairs' : 'pair'}`}.{' '}
+              <button type="button" className="link" onClick={fixClashes}>Fix</button>
+            </span>
+          </p>
+        )}
         {blurb && <p className="card-blurb">{blurb}{pal.edited && ' (edited)'}</p>}
       </div>
       {showPad && <PadBars colors={pal.colors} />}

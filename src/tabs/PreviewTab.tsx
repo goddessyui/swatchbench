@@ -3,7 +3,7 @@ import * as Color from '../lib/color'
 import * as Theory from '../lib/theory'
 import type { Hex } from '../lib/color'
 import { useStore, undoAction, type CvdId, type LayoutId, type PreviewState, type RoleKey } from '../state/store'
-import { checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, mockupOf, typedHex } from '../state/helpers'
+import { canShare, sharePalette, checkFails, contrastChecks, copyShareLink, currentRoles, fixAll, fixCheck, mockupOf, typedHex } from '../state/helpers'
 import { generateSite, brandNote } from '../lib/sitegen'
 import { MOODS, type MoodId } from '../lib/moods'
 import { ColorInput } from '../components/ColorInput'
@@ -14,6 +14,7 @@ import { RolePicker } from '../components/RolePicker'
 import { rolesFor } from '../lib/roles'
 import { Term } from '../components/Term'
 import { Tip } from '../components/Tip'
+import { asPrinted } from '../lib/print'
 import { WhyLink } from '../components/WhyLink'
 import { useMedia, PHONE } from '../components/useMedia'
 
@@ -48,8 +49,12 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
   const [trial, setTrial] = useState<{ role: RoleKey; hex: Hex } | null>(null)
   // Both: the theme being edited beside the other one, worked out from the same colors.
   const [compare, setCompare] = useState(false)
+  const printSafe = useStore(s => s.printSafe)
+  // As printed: the mockups show each color as it would likely print (lib/print.ts). A preview, not
+  // a proof; the contrast check stays on the screen colors.
+  const [asPrintedOn, setAsPrintedOn] = useState(false)
   const shown = trial ? { ...roles, [trial.role]: trial.hex } : roles
-  const sim = (h: Hex) => Color.simulateCvd(h, p.cvd)
+  const sim = (h: Hex) => Color.simulateCvd(asPrintedOn ? asPrinted(h) : h, p.cvd)
 
   // Every edit goes through here so it can be undone.
   const edit = (label: string, next: PreviewState) => {
@@ -102,7 +107,7 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
 
   const runGenerate = () => {
     const g = useStore.getState().gen
-    const r = generateSite({ brand: g.brand, feel: g.feel, dark: p.theme === 'dark', neutrals: p.neutrals, seed: g.seed })
+    const r = generateSite({ brand: g.brand, feel: g.feel, dark: p.theme === 'dark', neutrals: p.neutrals, seed: g.seed, printSafe: useStore.getState().printSafe })
     edit('generated palette', { ...p, colors: r.colors, overrides: g.brand ? { primary: g.brand } : {} })
     setGen({ seed: g.seed + 1 })
     showToast(!r.passed ? 'No palette passed every check. This is the closest; the contrast table shows what still fails.'
@@ -154,6 +159,10 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
               {MOODS.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
+          <label className="check" title="Only colors likely to print well on coated paper (an estimate)">
+            <input type="checkbox" checked={printSafe} onChange={e => { set({ printSafe: e.target.checked }); setGen({ seed: 0 }) }} />
+            <span>Print-safe</span>
+          </label>
           <button type="button" className="btn ghost" id="pvGenerate" onClick={runGenerate}>Generate</button>
         </div>
         {brandNotes.length > 0 && <ul className="sf-notes">{brandNotes.map(n => <li key={n}>{n}</li>)}</ul>}
@@ -218,6 +227,10 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
           <WhyLink id="cvd" onShowEntry={onShowEntry}>About color blindness</WhyLink>
+          <label className="check" title="How the colors would likely look printed on coated paper: duller where ink can't match the screen, on paper-white. An estimate, not a proof.">
+            <input type="checkbox" id="pvAsPrinted" checked={asPrintedOn} onChange={e => setAsPrintedOn(e.target.checked)} />
+            <span>As printed</span>
+          </label>
         </div>
   )
   const actions = (
@@ -231,6 +244,8 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
             } },
             { label: 'Brand sheet', id: 'pvSheet', onSelect: () => set({ sheetOpen: true }) },
             { label: 'Copy link', id: 'pvShare', onSelect: () => copyShareLink(p.colors, mockupOf(p)) },
+            ...(canShare ? [{ label: 'Share', id: 'pvShareSheet', onSelect: () => { void sharePalette(p.colors, mockupOf(p)) } }] : []),
+            { label: 'Gradient', id: 'pvGradient', onSelect: () => set({ gradientDialog: { colors: [...p.colors] } }) },
             { label: 'Export', id: 'pvExport', onSelect: () => {
               // This theme exactly as tuned; the other theme worked out from the palette and Neutrals,
               // keeping only the brand color (a pick made for one theme would break the other).

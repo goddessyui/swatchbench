@@ -5,6 +5,7 @@ import * as Theory from '../lib/theory'
 import { rolesFor } from '../lib/roles'
 import { LIBRARY_COUNT } from '../lib/glossary'
 import { useStore } from '../state/store'
+import { focusWhenReady } from '../state/helpers'
 import { InstallButton } from '../components/InstallDialog'
 import { WhatsNew } from '../components/WhatsNew'
 
@@ -38,7 +39,7 @@ export function HomeTab() {
           <p className="hero-lede">Start from one color, a feeling, or a photo. Swatchbench builds palettes from color research, shows them on real mockups, and checks that every pair is easy to read.</p>
           <div className="hero-ctas">
             <button type="button" className="btn" onClick={() => set({ tab: 'harmony' })}>Start from a color</button>
-            <button type="button" className="btn ghost" onClick={() => { set({ tab: 'preview' }); requestAnimationFrame(() => document.getElementById('pvGenerate')?.focus()) }}>Make a website palette</button>
+            <button type="button" className="btn ghost" onClick={() => { set({ tab: 'preview' }); focusWhenReady('pvGenerate') }}>Make a website palette</button>
           </div>
           <ul className="hero-proof">
             <li><b>{LIBRARY_COUNT}</b> studies and theories, each with sources</li>

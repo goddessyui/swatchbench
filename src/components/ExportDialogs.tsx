@@ -9,6 +9,7 @@ import type { Roles } from '../lib/theory'
 import { useStore } from '../state/store'
 import { copy, copyShareLink, currentRoles, slug } from '../state/helpers'
 import { Dialog } from './Dialog'
+import { printCheck, cmykText, toCmyk } from '../lib/print'
 
 const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
 
@@ -31,6 +32,20 @@ const FORMATS: Record<string, { ext: string; build: (c: Hex[], roles: Roles, dar
       (Object.keys(dark) as (keyof Roles)[]).map(k => `  '${k}-dark': '${dark[k]}',`).join('\n') + '\n}\n'
   } },
   JSON: { ext: 'json', build: (c, roles, dark) => JSON.stringify({ palette: c, roles, rolesDark: dark, scales: Object.fromEntries(c.map(h => [h, scaleObj(h)])) }, null, 2) + '\n' },
+  // W3C Design Tokens (DTCG 2025.10): read by Figma plugins, Style Dictionary, and design-system tools.
+  'Design tokens': { ext: 'tokens.json', build: (c, roles, dark) => {
+    const token = (hex: Hex) => {
+      const { r, g, b } = Color.hexToRgb(hex)!
+      return { $type: 'color', $value: { colorSpace: 'srgb', components: [r, g, b].map(v => Math.round(v * 10000) / 10000), hex: hex.toLowerCase() } }
+    }
+    const group = (o: Record<string, Hex>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, token(v)]))
+    return JSON.stringify({
+      $description: 'A Swatchbench palette in the W3C Design Tokens format: the palette, then light and dark roles.',
+      palette: group(Object.fromEntries(c.map((h, i) => ['color-' + (i + 1), h]))),
+      light: group(roles as unknown as Record<string, Hex>),
+      dark: group(dark as unknown as Record<string, Hex>),
+    }, null, 2) + '\n'
+  } },
   'Hex list': { ext: 'txt', build: c => c.join('\n') + '\n' },
 }
 
@@ -49,10 +64,11 @@ export function ExportDialog() {
     return FORMATS[fmt].build(colors, light, dark)
   }, [colors, fmt, state])
   const file = slug(name)
-  const art = (kind: 'procreate' | 'ase' | 'gpl') => {
+  const art = (kind: 'procreate' | 'ase' | 'ase-cmyk' | 'gpl') => {
     const names = colors.map(c => `${Color.describe(c)} ${c}`)
     const [blob, ext] = kind === 'procreate' ? [SwatchFiles.procreate(colors, name), '.swatches']
-      : kind === 'ase' ? [SwatchFiles.ase(colors, names), '.ase'] : [SwatchFiles.gpl(colors, name, names), '.gpl']
+      : kind === 'ase' ? [SwatchFiles.ase(colors, names), '.ase']
+      : kind === 'ase-cmyk' ? [SwatchFiles.ase(colors, names, toCmyk), '-cmyk.ase'] : [SwatchFiles.gpl(colors, name, names), '.gpl']
     SwatchFiles.download(blob, file + ext)
     showToast('Downloaded ' + file + ext)
   }
@@ -75,6 +91,7 @@ export function ExportDialog() {
         <button type="button" className="btn ghost" onClick={() => art('gpl')}><span className="name">Krita / GIMP / Aseprite</span> <span>.gpl</span></button>
       </div>
       <p className="hint">Procreate: open the file from Files and it lands in your palettes. Photoshop: Swatches panel → Import Swatches. Krita: Palette docker → Import.</p>
+      <PrintCheck colors={colors} onCmykFile={() => art('ase-cmyk')} />
       <div className="export-actions"><button type="button" className="btn ghost" onClick={() => set({ exportDialog: null })}>Close</button></div>
     </Dialog>
   )
@@ -178,5 +195,44 @@ export function SheetDialog() {
         <button type="button" className="btn ghost" onClick={() => set({ sheetOpen: false })}>Close</button>
       </div>
     </Dialog>
+  )
+}
+
+/** For print: colors that likely print duller in CMYK, each with the closest printable version.
+    An estimate for coated paper (lib/print.ts); the hint says to ask for a proof. */
+function PrintCheck({ colors, onCmykFile }: { colors: Hex[]; onCmykFile: () => void }) {
+  const flagged = colors.map(printCheck).filter(p => !p.printable)
+  return (
+    <section className="print-check" aria-labelledby="printTitle">
+      <h2 className="label" id="printTitle">For print</h2>
+      <p className="hint">
+        {flagged.length
+          ? `${flagged.length === colors.length ? 'All' : flagged.length} of these colors will likely print duller in CMYK than on screen. The closest printable version is beside each.`
+          : 'These colors should print close to how they look on screen.'}{' '}
+        An estimate for coated paper; ask your printer for a proof before a big run.
+      </p>
+      {flagged.length > 0 && (
+        <ul className="print-list" id="printFlagged">
+          {flagged.map(p => (
+            <li key={p.hex}>
+              <i style={{ background: p.hex }} aria-hidden="true" /><span className="mono">{p.hex}</span>
+              <span aria-hidden="true">→</span>
+              <i style={{ background: p.closest }} aria-hidden="true" /><span className="mono">{p.closest}</span>
+              <button type="button" className="btn tiny ghost" aria-label={'Copy ' + p.closest} onClick={() => copy(p.closest, p.closest)}>Copy</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="cmyk-values">
+        <summary>Approximate CMYK values</summary>
+        <ul className="print-list">
+          {colors.map(c => (
+            <li key={c}><i style={{ background: c }} aria-hidden="true" /><span className="mono">{c}</span><span className="mono">{cmykText(c)}</span>
+              <button type="button" className="btn tiny ghost" aria-label={'Copy CMYK for ' + c} onClick={() => copy(cmykText(c))}>Copy</button></li>
+          ))}
+        </ul>
+        <p className="hint">A plain conversion without your printer's profile, so treat these as a starting point. For InDesign or Illustrator, <button type="button" className="link" onClick={onCmykFile}>download CMYK swatches (.ase)</button>.</p>
+      </details>
+    </section>
   )
 }

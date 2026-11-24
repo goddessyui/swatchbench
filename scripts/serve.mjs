@@ -15,9 +15,14 @@ const TYPES = {
 // Vercel source patterns here are simple "/prefix/(.*)" globs.
 const matches = (source, path) => new RegExp('^' + source.replace(/\(\.\*\)/g, '.*') + '$').test(path)
 
+// This server speaks plain HTTP on localhost. "upgrade-insecure-requests" would send every file
+// request to https://localhost, which nothing serves: Chrome exempts localhost, WebKit doesn't.
+// The live site is HTTPS-only, so there the directive changes nothing; it's dropped here alone.
+const localValue = h => h.key === 'Content-Security-Policy' ? h.value.replace(/;\s*upgrade-insecure-requests/, '') : h.value
+
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-  for (const rule of vercel.headers) if (matches(rule.source, path)) for (const h of rule.headers) res.setHeader(h.key, h.value)
+  for (const rule of vercel.headers) if (matches(rule.source, path)) for (const h of rule.headers) res.setHeader(h.key, localValue(h))
   let file = normalize(join(root, path))
   if (!file.startsWith(root)) { res.writeHead(403).end(); return }
   try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html') } catch { file = join(root, 'index.html') }

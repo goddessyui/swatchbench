@@ -1212,10 +1212,24 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
   #wheel { width: 170px; height: 170px; }
   .base-opts .hint { display: none; }
   .wheel-cap { margin-top: var(--s-1); }
-  .base-area { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "strip" "hint" "wheel" "opts"; align-items: start; row-gap: var(--s-4); }
-  .readout { order: 5; flex-basis: 100%; grid-template-columns: repeat(2, auto auto); }
-  .readout:not([data-open="true"]) .extra { display: none; }
-  .more-values { display: inline-flex; order: 6; }
+  /* A column: the base color, the hex hint (only when shown, so it leaves no empty gap), the wheel,
+     then its settings. */
+  .base-area { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-4); }
+  .base-area #hexHint { order: 1; }
+  .base-area .wheel-wrap { order: 2; }
+  .base-area .base-opts { order: 3; }
+  /* The values open from a Values button in the base color's row, so they don't push the first
+     scheme below the fold on shorter phones (an iPhone shows about 660px). */
+  .readout { order: 7; flex-basis: 100%; grid-template-columns: repeat(2, auto auto); }
+  .readout:not([data-open="true"]) { display: none; }
+  .more-values { display: inline-flex; order: 3; }
+  .base-area { padding-bottom: var(--s-4); margin-bottom: var(--s-4); }
+  /* Wheel and Sort side by side with their labels above, Vary lightness under them. */
+  .base-opts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-2) var(--s-3); margin-top: 0; }
+  .base-opts .field.inline select { padding-inline: var(--s-2); }
+  .base-opts .field.inline { display: grid; gap: var(--s-1); align-items: start; justify-items: start; }
+  .base-opts .field.inline select { width: 100%; }
+  .base-opts .check { grid-column: 1 / -1; }
   /* Mood chips scroll sideways instead of stacking ten rows deep. */
   .mood-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--space-gutter)); padding: var(--space-hairline) var(--space-gutter) var(--s-1); }
   .mood-list .pill { flex: none; }
@@ -1492,7 +1506,6 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .more-tips .copy-format { font-size: var(--text-body); }
 .readout-copy { padding: 0; background: none; border: 0; border-bottom: 1px dashed transparent; color: inherit; font: inherit; cursor: copy; }
 .readout-copy:hover, .readout-copy:focus-visible { border-bottom-color: currentColor; }
-.sort-row { margin-bottom: var(--s-4); }
 /* Wide enough for the four copy formats on one row and the shortcuts entry on one line. */
 .learn-menu { min-width: 17rem; }
 .learn-item { white-space: nowrap; }
@@ -1521,3 +1534,9 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .stored-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .stored-confirm p { flex-basis: 100%; margin: 0; font-size: var(--text-ui); }
 @media (max-width: 640px) { .stored-list { grid-template-columns: minmax(0, 1fr); gap: 0; } .stored-list dd { margin-bottom: var(--s-2); } }
+
+/* ========== Saved: the backup reminder ==========
+   Shown from three palettes on while some aren't in a backup yet (SavedTab.tsx). */
+.backup-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); margin: 0 0 var(--space-field); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule-strong); border-radius: var(--r); }
+.backup-note p { margin: 0; font-size: var(--text-ui); color: var(--ink); }
+.learn-menu a.learn-item, .more-sheet a.more-item { text-decoration: none; }

@@ -109,6 +109,11 @@ describe('stored state from older versions or other hands', () => {
       .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundPicked: true, groundCustom: '#112233' })
   })
 
+  it('keeps a valid last-backup time only', () => {
+    expect(cleanPersisted({ backupAt: '2026-11-24T10:00:00.000Z' })).toEqual({ backupAt: '2026-11-24T10:00:00.000Z' })
+    expect(cleanPersisted({ backupAt: 'yesterday-ish' })).toEqual({})
+  })
+
   it('keeps a known copy format only', () => {
     expect(cleanPersisted({ copyFormat: 'oklch' })).toEqual({ copyFormat: 'oklch' })
     expect(cleanPersisted({ copyFormat: 'cmyk' })).toEqual({})

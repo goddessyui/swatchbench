@@ -30,6 +30,7 @@ export const LearnIcon = nav(P.GraduationCap, P.GraduationCapFill)
 export const MoreIcon = () => <Svg>{P.DotsThreeBold}</Svg>
 export const KeyboardIcon = () => <Svg>{P.Keyboard}</Svg>
 export const InstallIcon = () => <Svg>{P.DownloadSimple}</Svg>
+export const FeedbackIcon = () => <Svg>{P.ChatCircleText}</Svg>
 
 export const TAB_ICONS: Partial<Record<TabId, NavIconC>> = {
   harmony: WheelIcon, mood: MoodIcon, image: ImageIcon, preview: MockupsIcon, saved: SavedIcon,

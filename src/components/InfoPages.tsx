@@ -4,14 +4,14 @@ import type { ReactNode } from 'react'
 import { LICENSES } from '../generated/licenses'
 import type { InfoId } from '../state/store'
 import { StoredData } from './StoredData'
+import { CONTACT_URL } from '../lib/links'
 
 const UPDATED = 'October 27, 2026'
 /** The Privacy page has its own date: it lists its changes at the end. */
 const PRIVACY_UPDATED = 'November 24, 2026'
-const PORTFOLIO = 'https://tzarinapaula-it.vercel.app'
 
 const Contact = () => (
-  <>use the <a href={`${PORTFOLIO}/contact`} target="_blank" rel="noreferrer">contact form</a></>
+  <>use the <a href={CONTACT_URL} target="_blank" rel="noreferrer">contact form</a></>
 )
 
 function Page({ title, updated = UPDATED, children }: { title: string; updated?: string; children: ReactNode }) {
@@ -45,11 +45,11 @@ function Privacy() {
       <h2>What stays on your device</h2>
       <ul>
         <li><strong>Saved palettes:</strong> their colors, names, tags, and the date you saved them, and for palettes saved from Mockups, their theme, neutrals, layout, and role picks.</li>
-        <li><strong>Settings:</strong> your base color, color wheel, lightness option, background (and whether you picked it or it follows your device), the format colors copy in, and whether tips are on and which ones you've dismissed.</li>
+        <li><strong>Settings:</strong> your base color, color wheel, lightness option, background (and whether you picked it or it follows your device), the format colors copy in, whether tips are on and which ones you've dismissed, and when you last backed up your palettes.</li>
         <li><strong>Images you open.</strong> They're analyzed inside your browser and never uploaded. They aren't stored: close the tab and they're gone.</li>
         <li><strong>An offline copy of the app</strong> (its own code, styles, and fonts), so it loads quickly and works without a connection.</li>
       </ul>
-      <p>Palettes and settings are kept in your browser's local storage, which only this site can read. Here's what's in it, read live:</p>
+      <p>Palettes and settings are kept in your browser's local storage, which only this site can read. When you first save a palette, Swatchbench asks your browser to keep this storage rather than clear it to free space. Safari, which every browser on iPhone and iPad uses, still removes it after about seven days of use without a visit, unless Swatchbench is on your Home Screen, so back up palettes you want to keep. Here's what's stored, read live:</p>
       <StoredData />
       <p>You can also delete palettes one by one on <a href="#saved">Saved</a>, or clear this site's data in your browser's settings. Backup files are ordinary files you download, so they're yours to keep or delete.</p>
       <p>An installed copy of Swatchbench on an iPhone, an iPad, or a Mac (through Safari) keeps its own separate storage, so the steps above apply to it on its own.</p>
@@ -74,6 +74,7 @@ function Privacy() {
 
       <h2>Changes to this page</h2>
       <ul>
+        <li><strong>November 24, 2026 (later):</strong> noted Safari's seven-day rule, the request to keep storage, and the last-backup time.</li>
         <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, explained who sees a visit, and replaced the email address with a contact form.</li>
         <li><strong>October 27, 2026:</strong> first version.</li>
       </ul>

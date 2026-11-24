@@ -3,7 +3,8 @@ import { useStore, NAV_TOOLS, NAV_LEARN, TAB_LABELS, DEFAULT_GROUND_CUSTOM, type
 import { ColorInput } from './ColorInput'
 import { Search } from './Search'
 import { BrandMark } from './BrandMark'
-import { TAB_ICONS, LearnIcon, KeyboardIcon } from './icons'
+import { TAB_ICONS, LearnIcon, KeyboardIcon, FeedbackIcon } from './icons'
+import { CONTACT_URL } from '../lib/links'
 import { TipsSwitch, CopyFormatPicker } from './Tip'
 import { InstallButton } from './InstallDialog'
 
@@ -158,6 +159,7 @@ function LearnMenu({ current, onPick }: { current: TabId | null; onPick: (t: Tab
           <li className="learn-tips"><TipsSwitch /></li>
           <li><CopyFormatPicker /></li>
           <li><InstallButton variant="menu" onDone={() => setOpen(false)} /></li>
+          <li><a className="learn-item" href={CONTACT_URL} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><FeedbackIcon />Send feedback</a></li>
           <li><button type="button" className="learn-item" aria-keyshortcuts="Shift+?" onClick={() => { setOpen(false); useStore.getState().set({ shortcutsOpen: true }) }}>
             <KeyboardIcon />Keyboard shortcuts<kbd>?</kbd></button></li>
         </ul>

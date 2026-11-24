@@ -38,7 +38,7 @@ export function contrastChecks(roles: Roles): ContrastCheck[] {
 export const checkFails = (ck: ContrastCheck) => Color.contrast(ck.fg, ck.bg) < (ck.large ? 3 : 4.5)
 
 // ---------- Role picker checks ----------
-export interface RoleCheck { ratio: number; need: number; against: string }
+interface RoleCheck { ratio: number; need: number; against: string }
 /** How a candidate color for one role reads against its partner, and the WCAG 2 level it needs. */
 export function roleCheck(role: RoleId, hex: Hex, roles: Roles): RoleCheck {
   switch (role) {

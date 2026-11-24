@@ -29,7 +29,7 @@ export const TAB_LABELS: Record<TabId, string> = {
 }
 /** The one-time tips (components/Tip.tsx), one per tool. */
 export type TipId = 'harmony' | 'mood' | 'image' | 'preview'
-export const TIP_IDS: TipId[] = ['harmony', 'mood', 'image', 'preview']
+const TIP_IDS: TipId[] = ['harmony', 'mood', 'image', 'preview']
 export type GroundId = 'white' | 'light' | 'mid' | 'dark' | 'custom'
 /** The background that matches the system setting: dark for dark mode, white otherwise. */
 export const systemGround = (): GroundId =>
@@ -77,11 +77,11 @@ export interface PreviewState {
   layout: LayoutId
 }
 
-export interface ToastAction { label: string; run: () => void }
+interface ToastAction { label: string; run: () => void }
 export interface Toast { id: number; msg: string; hex?: Hex; action?: ToastAction }
 /** How to redo a step after it's undone, and (when it differs from the undo check) whether
     the redo still applies. Steps without one can be undone but not redone. */
-export interface RedoOpts { redo: () => void; valid?: () => boolean }
+interface RedoOpts { redo: () => void; valid?: () => boolean }
 interface UndoStep { label: string; restore: () => void; valid?: () => boolean; redo?: RedoOpts }
 
 interface State {

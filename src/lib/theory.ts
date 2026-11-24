@@ -18,8 +18,8 @@ export interface Scheme {
 }
 export interface Roles { bg: Hex; surface: Hex; text: Hex; muted: Hex; primary: Hex; secondary: Hex; accent: Hex }
 export type RoleId = keyof Roles;
-export interface ScaleStep { step: number; hex: Hex; source: boolean }
-export interface Pad { pleasure: number; arousal: number; dominance: number }
+interface ScaleStep { step: number; hex: Hex; source: boolean }
+interface Pad { pleasure: number; arousal: number; dominance: number }
 
 // ---------- RYB (artists') wheel ----------
 // Piecewise map from RYB wheel angle to RGB/HSL hue, the same table Adobe Kuler used
@@ -39,7 +39,7 @@ function interp(table: [number, number][], x: number, from: 0 | 1, to: 0 | 1): n
   return x;
 }
 export const rybToHue = (a: number): number => interp(RYB_TABLE, a, 0, 1);
-export const hueToRyb = (h: number): number => interp(RYB_TABLE, h, 1, 0);
+const hueToRyb = (h: number): number => interp(RYB_TABLE, h, 1, 0);
 
 // ---------- Harmony schemes ----------
 export const SCHEMES: Scheme[] = [
@@ -219,14 +219,14 @@ export function harmony(hexes: Hex[]): number {
 // saturated colors pull ratings down. Subtracting saturation beyond an allowance raised agreement
 // to 0.53 on palettes the settings were never chosen on. A style that asks for saturation (the
 // bold moods) raises the allowance, so those palettes are judged against what they're meant to be.
-export const SATURATION_ALLOWANCE = 0.12; // OKLCH chroma
+const SATURATION_ALLOWANCE = 0.12; // OKLCH chroma
 const SATURATION_PENALTY = 8;
 export function paletteScore(hexes: Hex[], { allowChroma = SATURATION_ALLOWANCE }: { allowChroma?: number } = {}): number {
   const maxC = Math.max(...hexes.map(h => hexToOklch(h).C));
   return harmony(hexes) - SATURATION_PENALTY * Math.max(0, maxC - Math.max(SATURATION_ALLOWANCE, allowChroma));
 }
 
-export type HarmonyLabel = 'Very harmonious' | 'Harmonious' | 'Neutral' | 'Tense' | 'Clashing';
+type HarmonyLabel = 'Very harmonious' | 'Harmonious' | 'Neutral' | 'Tense' | 'Clashing';
 /** Labels for paletteScore. Cutoffs are the 10/35/65/90% points of the score on the rated
     palettes above, rounded; the mean human rating rises at every step. */
 export function harmonyLabel(score: number): HarmonyLabel {
@@ -307,7 +307,7 @@ export function onColor(fill: Hex, roles: Pick<Roles, 'text' | 'bg'>): Hex {
 // The 50–950 ladder design systems use. Lightness targets follow the curve of Tailwind's
 // default palette in OKLCH; chroma tapers toward white and black. The step nearest the
 // source color is replaced by the source itself, so the brand color is always in the scale.
-export const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const SCALE_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 const SCALE_L = [0.975, 0.945, 0.89, 0.815, 0.72, 0.63, 0.54, 0.46, 0.39, 0.33, 0.25];
 export function scale(hex: Hex): ScaleStep[] {
   const { L, C, H } = hexToOklch(hex);

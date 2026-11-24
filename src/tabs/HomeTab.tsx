@@ -53,13 +53,13 @@ export function HomeTab() {
             <span style={{ color: hero.r.muted }}>Checked for contrast, ready for your site.</span>
             <span className="hero-site-row">
               <i style={{ background: hero.r.primary, color: Theory.onColor(hero.r.primary, hero.r) }}>Get started</i>
-              <em className="mono">{hero.ratio >= 7 ? 'AAA' : hero.ratio >= 4.5 ? 'AA' : 'Fails'} {hero.ratio.toFixed(1)}:1</em>
+              <em className="mono">{hero.ratio >= 7 ? 'AAA' : hero.ratio >= 4.5 ? 'AA' : 'Fails'} {Color.formatRatio(hero.ratio, 1)}:1</em>
             </span>
           </div>
         </div>
       </header>
 
-      <h2 className="label home-start-title">Three ways to start</h2>
+      <h2 className="label">Three ways to start</h2>
 
       <div className="start-cards">
         <button type="button" className="start-card" data-start="harmony" onClick={() => set({ tab: 'harmony' })}>

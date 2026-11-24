@@ -9,8 +9,8 @@ export interface ExtractedColor { hex: Hex; share: number }
 export interface Extraction { dominant: ExtractedColor[]; harmonious: ExtractedColor[] }
 /** The part of ImageData these functions read; real ImageData satisfies it. */
 export interface PixelData { data: Uint8ClampedArray; width: number; height: number }
-export type StudyMode = 'value' | 'notan3' | 'notan5' | 'temp';
-export interface TempCounts { warm: number; cool: number; neutral: number }
+type StudyMode = 'value' | 'notan3' | 'notan5' | 'temp';
+interface TempCounts { warm: number; cool: number; neutral: number }
 export interface Region { x: number; y: number; w: number; h: number }
 
 type Point = [number, number, number, RGB];

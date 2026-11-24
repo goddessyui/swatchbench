@@ -6,7 +6,7 @@ import type { Hex } from '../lib/color'
 import type { Roles } from '../lib/theory'
 import { rolesFor } from '../lib/roles'
 import { contrastChecks, checkFails, type ContrastCheck } from '../lib/contrast'
-export { contrastChecks, checkFails, roleCheck, roleGrade, type ContrastCheck, type RoleCheck } from '../lib/contrast'
+export { contrastChecks, checkFails, roleCheck, roleGrade, type ContrastCheck } from '../lib/contrast'
 import { useStore, type MockupSettings, type PreviewState, type RoleKey } from './store'
 import { cleanMockup } from './backup'
 
@@ -81,7 +81,7 @@ export function parsePaletteHash(hash: string): Hex[] | null {
   const cols = [...new Set(m[1].split('-').map(h => Color.normalizeHex(h)).filter((h): h is Hex => !!h))].slice(0, 6)
   return cols.length ? cols : null
 }
-export const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.href.split('#')[0] + '#' + paletteHash(colors, mockup)
+const shareLink = (colors: Hex[], mockup?: MockupSettings) => location.href.split('#')[0] + '#' + paletteHash(colors, mockup)
 export function copyShareLink(colors: Hex[], mockup?: MockupSettings) {
   const { showToast } = useStore.getState()
   navigator.clipboard.writeText(shareLink(colors, mockup)).then(
@@ -163,7 +163,7 @@ export const GROUND_VARS = ['--ground', '--panel', '--panel-2', '--signature', '
 export const currentRoles = (p: PreviewState): Roles => rolesFor(p.colors, p.theme, p.neutrals, p.overrides)
 
 /** Replace a role's color everywhere it's used, so fixes carry into Save and Export. */
-export function withRoleColor(p: PreviewState, role: RoleKey, hex: Hex, roles: Roles): PreviewState {
+function withRoleColor(p: PreviewState, role: RoleKey, hex: Hex, roles: Roles): PreviewState {
   const old = roles[role]
   const colors = p.colors.map(c => (c === old ? hex : c))
   const overrides: PreviewState['overrides'] = {}

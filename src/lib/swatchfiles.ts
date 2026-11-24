@@ -49,7 +49,7 @@ export function crc32(bytes: Uint8Array): number {
   for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
-export interface ZipEntry { name: string; data: Uint8Array }
+interface ZipEntry { name: string; data: Uint8Array }
 export function zip(files: ZipEntry[]): Blob {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [], central: Uint8Array[] = [];

@@ -6,8 +6,8 @@
    heuristic  — practitioner rule of thumb; useful, not tested as a law */
 
 export type Evidence = 'standard' | 'empirical' | 'mixed' | 'heuristic';
-export type LibraryCategory = 'Models' | 'Harmony' | 'Emotion' | 'Branding' | 'Practice';
-export interface LibraryEntry {
+type LibraryCategory = 'Models' | 'Harmony' | 'Emotion' | 'Branding' | 'Practice';
+interface LibraryEntry {
   id: string;
   cat: LibraryCategory;
   year: number | null;

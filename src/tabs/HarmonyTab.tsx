@@ -199,9 +199,9 @@ export function HarmonyTab() {
         <dl className="readout mono" id="baseValues" data-open={moreValues}>
           <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{val('rgb', [r, g, b].map(v => Math.round(v * 255)).join(' '))}</dd></div>
           <div><dt><Term id="oklch">OKLCH</Term></dt><dd>{val('oklch', `${(ok.L * 100).toFixed(1)}% ${ok.C.toFixed(3)} ${Math.round(ok.H)}°`)}</dd></div>
-          <div><dt><Term id="contrast">On white</Term></dt><dd>{Color.contrast(base, '#FFFFFF').toFixed(2)}:1</dd></div>
+          <div><dt><Term id="contrast">On white</Term></dt><dd>{Color.formatRatio(Color.contrast(base, '#FFFFFF'))}:1</dd></div>
           <div className="extra"><dt><Term id="hsl">HSL</Term></dt><dd>{val('hsl', `${Math.round(hsl.h)}° ${pct(hsl.s)} ${pct(hsl.l)}`)}</dd></div>
-          <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.contrast(base, '#000000').toFixed(2)}:1</dd></div>
+          <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.formatRatio(Color.contrast(base, '#000000'))}:1</dd></div>
         </dl>
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>
           {moreValues ? 'Fewer values' : 'More values'}

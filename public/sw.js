@@ -10,12 +10,23 @@
    the worker is installed. After each deploy the old fingerprinted assets stay cached until
    pruned: anything under /assets/ that the cached page no longer reaches, directly or through
    its scripts and stylesheets, is deleted. VERSION only needs a bump when this file's caching
-   scheme changes; deploys are handled by the pruning. */
-const VERSION = 'swatchbench-v7'
+   scheme changes; deploys are handled by the pruning.
+   The page at / carries a picture of the Home screen for first visits (scripts/prerender.mjs).
+   Every page this worker serves or keeps has it taken out: a returning visitor's saved palettes
+   and background may differ from it, and other addresses shouldn't flash Home. */
+const VERSION = 'swatchbench-v8'
 // Offline before the app was ever saved here, or a page load cut short: say so instead of failing.
 const OFFLINE = () => new Response('<!doctype html><meta charset="utf-8"><title>Swatchbench is offline</title><p>Swatchbench needs a connection the first time it opens. Connect once, and it works offline after that.</p>',
   { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
 const PAGE = '/index.html'
+const SNAPSHOT = /<!--home-->[\s\S]*?<!--\/home-->/
+/** The page without the first-visit Home screen. */
+async function withoutSnapshot(res) {
+  const html = await res.text()
+  const headers = new Headers(res.headers)
+  headers.delete('content-length'); headers.delete('content-encoding')
+  return new Response(html.replace(SNAPSHOT, ''), { status: res.status, statusText: res.statusText, headers })
+}
 const STATIC = ['/manifest.webmanifest', '/icons/icon.svg']
 
 // Entry files a page loads: "./assets/index-BbFmVsSi.js".
@@ -24,8 +35,9 @@ const entriesOf = html => [...html.matchAll(/assets\/([^"'?#)\s]+)/g)].map(m => 
 /** Caches the page only once its script and stylesheet are cached, so a cached page always runs. */
 async function precache() {
   const cache = await caches.open(VERSION)
-  const res = await fetch(PAGE, { cache: 'no-cache' })
-  if (!res.ok) throw new Error('page ' + res.status)
+  const got = await fetch(PAGE, { cache: 'no-cache' })
+  if (!got.ok) throw new Error('page ' + got.status)
+  const res = await withoutSnapshot(got)
   const html = await res.clone().text()
   const entries = entriesOf(html).filter(n => /\.(js|css)$/.test(n))
   await cache.addAll(entries.map(n => '/assets/' + n))
@@ -115,13 +127,15 @@ self.addEventListener('fetch', e => {
   if (req.method === 'POST' && url.origin === location.origin && url.pathname === '/share-target') { e.respondWith(receiveShare(req)); return }
   if (req.method !== 'GET') return
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req).then(async got => {
       // Only the app's own page: not a redirect, an error page, or a file opened directly (/og.png).
-      if (res.ok && res.type === 'basic' && (res.headers.get('content-type') || '').includes('text/html')) {
+      if (got.ok && got.type === 'basic' && (got.headers.get('content-type') || '').includes('text/html')) {
+        const res = await withoutSnapshot(got)
         const copy = res.clone()
         keepAlive(e, caches.open(VERSION).then(c => c.put(PAGE, copy)).then(prune))
+        return res
       }
-      return res
+      return got
     }).catch(async () => (await caches.match(PAGE)) ?? OFFLINE()))
     return
   }

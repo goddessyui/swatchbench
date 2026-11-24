@@ -47,7 +47,9 @@ function currentWay(): InstallWay {
   return null
 }
 
-export const useInstallWay = () => useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, currentWay)
+export const useInstallWay = () => useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, currentWay,
+  // Build-time render of Home: no browser, so no install button until the app runs.
+  () => null)
 
 /** The Install app button: the browser's prompt where there is one, otherwise the steps. */
 export async function startInstall() {

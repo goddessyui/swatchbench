@@ -49,7 +49,9 @@ export function HomeTab() {
             <li><b>10</b> readability checks on every palette</li>
             <li><b>Free</b>, no sign-up, nothing leaves your browser</li>
           </ul>
-          <InstallButton variant="link" />
+          {/* The slot keeps its height whether or not the browser can install, so the link appearing
+              (Safari at once, Chrome when it offers) doesn't move the page. */}
+          <div className="install-slot"><InstallButton variant="link" /></div>
         </div>
         <div className="home-art" aria-hidden="true">
           <div className="hero-strip">{hero.colors.map(c => <i key={c} style={{ background: c, color: Color.bestText(c) }}><span>{c}</span></i>)}</div>

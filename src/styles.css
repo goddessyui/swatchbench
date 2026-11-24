@@ -1540,3 +1540,36 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .backup-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); margin: 0 0 var(--space-field); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule-strong); border-radius: var(--r); }
 .backup-note p { margin: 0; font-size: var(--text-ui); color: var(--ink); }
 .learn-menu a.learn-item, .more-sheet a.more-item { text-decoration: none; }
+
+/* Short phones (an iPhone SE shows about 570px): the first scheme should still start above the
+   bottom bar. The page title sits closer, the wheel is 160px (still easy to drag), the gaps are
+   tighter, and the "Drag the ring" caption goes; the handle dot and the wheel's label still say
+   it turns. */
+@media (max-width: 640px) and (max-height: 620px) {
+  #tab-harmony .page-head { margin-bottom: var(--s-4); }
+  #wheel { width: 160px; height: 160px; }
+  .base-area { gap: var(--s-3); padding-bottom: var(--s-3); margin-bottom: var(--s-3); }
+  .wheel-cap { display: none; }
+}
+/* At 320px two menus side by side would cut off their text: stack them. Readable beats the fold. */
+@media (max-width: 359px) {
+  .base-opts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ========== Mockups: light and dark side by side ==========
+   Both (PreviewTab.tsx): the mockups take the full width, side by side where each still gets a
+   desktop-sized column, stacked otherwise; the contrast check moves below them. */
+.preview-grid.compare { grid-template-columns: minmax(0, 1fr); }
+.preview-grid.compare .report { position: static; }
+.site-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+@media (min-width: 1200px) { .site-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); } }
+.site-fig { margin: 0; display: grid; gap: var(--s-2); align-content: start; }
+.site-fig figcaption { font-size: var(--text-ui); color: var(--ink-2); }
+.site-fig figcaption b { color: var(--ink); font-weight: 600; }
+
+/* ========== Theory to tools and back ==========
+   Theory's "Try it" opens the tool with the setting that shows the idea; tools' "Why?" links open
+   the Theory entry (tryit.ts, WhyLink.tsx). */
+.try-it { margin: var(--s-2) 0 0; padding-left: calc(var(--s-3) + 2px); font-size: var(--text-ui); }
+.try-it .link::after { content: " \2192"; }
+.why-link { font-size: var(--text-ui); color: var(--ink-2); white-space: nowrap; }

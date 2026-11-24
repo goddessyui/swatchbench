@@ -14,6 +14,7 @@ import { RolePicker } from '../components/RolePicker'
 import { rolesFor } from '../lib/roles'
 import { Term } from '../components/Term'
 import { Tip } from '../components/Tip'
+import { WhyLink } from '../components/WhyLink'
 import { useMedia, PHONE } from '../components/useMedia'
 
 const ROLES: [RoleKey, string][] = [
@@ -28,7 +29,7 @@ const CVDS: [CvdId, string][] = [
   ['tritanopia', 'Blue-blind (tritanopia)'], ['achromatopsia', 'No color at all (achromatopsia)'],
 ]
 
-export function PreviewTab() {
+export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const p = useStore(s => s.preview)
   const phone = useMedia(PHONE)
   const { set, setPreview, pushUndo, showToast, savePalette } = useStore.getState()
@@ -45,6 +46,8 @@ export function PreviewTab() {
   // The role picker: which panel is open, and the color being previewed on the mockup (not kept yet).
   const [openRole, setOpenRole] = useState<RoleKey | null>(null)
   const [trial, setTrial] = useState<{ role: RoleKey; hex: Hex } | null>(null)
+  // Both: the theme being edited beside the other one, worked out from the same colors.
+  const [compare, setCompare] = useState(false)
   const shown = trial ? { ...roles, [trial.role]: trial.hex } : roles
   const sim = (h: Hex) => Color.simulateCvd(h, p.cvd)
 
@@ -75,12 +78,20 @@ export function PreviewTab() {
     drag.current = { i, after, end }
   }
 
-  const vars: Record<string, Hex> = {
-    bg: shown.bg, surface: shown.surface, text: shown.text, muted: shown.muted,
-    primary: shown.primary, secondary: shown.secondary, accent: shown.accent,
-    'on-primary': Theory.onColor(shown.primary, shown), 'on-secondary': Theory.onColor(shown.secondary, shown), 'on-accent': Theory.onColor(shown.accent, shown),
+  // The mockup's colors as CSS variables, through the color-vision simulation.
+  const styleFor = (r: Theory.Roles) => {
+    const vars: Record<string, Hex> = {
+      bg: r.bg, surface: r.surface, text: r.text, muted: r.muted,
+      primary: r.primary, secondary: r.secondary, accent: r.accent,
+      'on-primary': Theory.onColor(r.primary, r), 'on-secondary': Theory.onColor(r.secondary, r), 'on-accent': Theory.onColor(r.accent, r),
+    }
+    return Object.fromEntries(Object.entries(vars).map(([k, v]) => ['--s-' + k, sim(v)])) as React.CSSProperties
   }
-  const siteStyle = Object.fromEntries(Object.entries(vars).map(([k, v]) => ['--s-' + k, sim(v)])) as React.CSSProperties
+  const siteStyle = styleFor(shown)
+  // The other theme, as Export builds it: from the palette and Neutrals, keeping only the brand
+  // color (a pick made for one theme would break the other).
+  const otherTheme = p.theme === 'light' ? 'dark' : 'light'
+  const otherRoles = rolesFor(p.colors, otherTheme, p.neutrals, gen.brand && p.overrides.primary === gen.brand ? { primary: gen.brand } : {})
   const checks = contrastChecks(roles)
   const anyFail = checks.some(checkFails)
   const dark = p.theme === 'dark'
@@ -173,14 +184,16 @@ export function PreviewTab() {
   const themeSeg = (
         <div className="seg" role="group" aria-label="Theme">
           {(['light', 'dark'] as const).map(t => (
-            <button key={t} data-theme={t} aria-pressed={p.theme === t}
+            <button key={t} data-theme={t} aria-pressed={!compare && p.theme === t}
               onClick={() => {
+                setCompare(false)
                 if (p.theme === t) return
                 // A brand color from the generator stays the primary.
                 edit('theme switch', { ...p, theme: t, overrides: gen.brand && p.overrides.primary === gen.brand ? { primary: gen.brand } : {} })
                 setGen({ seed: 0 })
               }}>{t === 'light' ? 'Light' : 'Dark'}</button>
           ))}
+          <button data-theme="both" aria-pressed={compare} title="Light and dark side by side" onClick={() => setCompare(true)}>Both</button>
         </div>
   )
   const neutralsField = (
@@ -195,6 +208,7 @@ export function PreviewTab() {
             {NEUTRALS.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
           <a className="link sf-use-base" href="#whites">Samples</a>
+          <WhyLink id="neutral" onShowEntry={onShowEntry}>Why tint?</WhyLink>
         </div>
   )
   const cvdField = (
@@ -203,6 +217,7 @@ export function PreviewTab() {
           <select id="pvCvd" aria-label="Color vision" value={p.cvd} onChange={e => setPreview({ cvd: e.target.value as CvdId })}>
             {CVDS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
+          <WhyLink id="cvd" onShowEntry={onShowEntry}>About color blindness</WhyLink>
         </div>
   )
   const actions = (
@@ -241,18 +256,36 @@ export function PreviewTab() {
         ))}
       </div>
   )
-  const site = (
+  const mainSite = (
         <div className="site" id="site" data-layout={p.layout} style={siteStyle}>
           <PreviewLayouts />
         </div>
   )
+  const themeName = (t: 'light' | 'dark') => (t === 'light' ? 'Light' : 'Dark')
+  const site = compare ? (
+        <div className="site-pair">
+          {(['light', 'dark'] as const).map(t => t === p.theme ? (
+            <figure className="site-fig" key={t}>
+              <figcaption><b>{themeName(t)}</b>, the one you're editing</figcaption>
+              {mainSite}
+            </figure>
+          ) : (
+            <figure className="site-fig" key={t}>
+              <figcaption><b>{themeName(t)}</b>, worked out from your colors. Choose {themeName(t)} above to edit it.</figcaption>
+              <div className="site" id="siteOther" data-layout={p.layout} style={styleFor(otherRoles)} aria-label={themeName(t) + ' version'}>
+                <PreviewLayouts />
+              </div>
+            </figure>
+          ))}
+        </div>
+  ) : mainSite
   const report = (
         <div className="report">
           <div className="report-head">
             <h2 className="label">Contrast check</h2>
             {anyFail && <button className="btn tiny attention" id="fixAll" onClick={runFixAll}>Fix all</button>}
           </div>
-          <p className="hint report-sub"><Term id="wcag">WCAG ratio</Term> and <Term id="lc">APCA Lc</Term> for each pairing</p>
+          <p className="hint report-sub"><Term id="wcag">WCAG ratio</Term> and <Term id="lc">APCA Lc</Term> for each pairing{compare && <> in the {themeName(p.theme).toLowerCase()} version. Choose {themeName(otherTheme)} above to check the other.</>}</p>
           <table className="contrast mono" id="contrastTable">
             <tbody>
               {checks.map(ck => {
@@ -280,13 +313,14 @@ export function PreviewTab() {
               })}
             </tbody>
           </table>
-          <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1. Borders and focus rings need 3:1 against whatever is behind them, cards included (WCAG 1.4.11).</p>
-          <p className="hint">Lc is APCA, a proposed contrast method that isn't part of any standard yet: about 75 for body text, 60 for large or bold text. It judges thin text and dark mode more realistically. Shown for comparison only; pass and fail follow WCAG 2.2.</p>
+          <p className="hint">AA needs 4.5:1 for body text and 3:1 for large text and UI controls. AAA needs 7:1. Borders and focus rings need 3:1 against whatever is behind them, cards included (WCAG 1.4.11). <WhyLink id="wcag" onShowEntry={onShowEntry}>Why these numbers?</WhyLink></p>
+          <p className="hint">Lc is APCA, a proposed contrast method that isn't part of any standard yet: about 75 for body text, 60 for large or bold text. It judges thin text and dark mode more realistically. Shown for comparison only; pass and fail follow WCAG 2.2. <WhyLink id="apca" onShowEntry={onShowEntry}>About APCA</WhyLink></p>
           <h2 className="label">Balance</h2>
           <div className="balance">{parts.map(([c, w], i) => <i key={i} style={{ background: sim(c), width: w + '%' }} title={`${c} · ${w}%`} />)}</div>
           <p className="hint">
             Roughly 60% neutral background, 30% secondary surfaces, 10% primary and accent. Itten's proportions for your raw colors:{' '}
-            {p.colors.map((c, i) => `${c} ${Math.round(prop[i] * 100)}%`).join(', ')}.
+            {p.colors.map((c, i) => `${c} ${Math.round(prop[i] * 100)}%`).join(', ')}.{' '}
+            <WhyLink id="sixty" onShowEntry={onShowEntry}>About 60-30-10</WhyLink> · <WhyLink id="extension" onShowEntry={onShowEntry}>About Itten's proportions</WhyLink>
           </p>
         </div>
   )
@@ -314,7 +348,7 @@ export function PreviewTab() {
       {startFrom}
       <div className="preview-controls">{palette}{layoutSeg}{themeSeg}{neutralsField}{cvdField}{actions}</div>
       {rolesRow}
-      <div className="preview-grid">{site}{report}</div>
+      <div className={'preview-grid' + (compare ? ' compare' : '')}>{site}{report}</div>
     </section>
   )
 }

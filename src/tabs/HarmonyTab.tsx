@@ -11,8 +11,12 @@ import { ColorInput } from '../components/ColorInput'
 import { Term } from '../components/Term'
 import { SCHEME_TERM } from '../lib/glossary'
 import { Tip } from '../components/Tip'
+import { WhyLink } from '../components/WhyLink'
 import { useMedia, PHONE } from '../components/useMedia'
 import { copy } from '../state/helpers'
+
+/** Whether this browser can pick a color from anywhere on the screen (Chrome and Edge on computers). */
+const canPickFromScreen = typeof window !== 'undefined' && 'EyeDropper' in window
 
 const MODEL_HINTS: Record<ModelId, string> = {
   ryb: "The painter's wheel. Red↔green, blue↔orange, and yellow↔violet are complements: the pairs artists have been taught for centuries.",
@@ -113,7 +117,7 @@ function SchemeCard({ id, name, blurb, colors, base, onFocus }: { id: string; na
     undoKey={() => keyRef.current} onActivate={onFocus} />
 }
 
-export function HarmonyTab() {
+export function HarmonyTab({ onShowEntry }: { onShowEntry: (id: string) => void }) {
   const { base, model, vary, sort, focusScheme, set } = useStore(useShallow(s => ({ base: s.base, model: s.model, vary: s.vary, sort: s.sort, focusScheme: s.focusScheme, set: s.set })))
   const [moreValues, setMoreValues] = useState(false)
   const [hexDraft, setHexDraft] = useState<string | null>(null)
@@ -125,6 +129,15 @@ export function HarmonyTab() {
     return sort === 'harmony' ? [...list].sort((a, b) => b.score - a.score) : list
   }, [base, model, vary, sort])
   const focused = schemes.find(x => x.s.id === focusScheme) ?? schemes[0]
+  // Chrome and Edge on computers can pick a color from anywhere on the screen (the EyeDropper API).
+  // Elsewhere the button isn't shown. Canceling the pick (Esc) leaves the base color as it was.
+  const pickFromScreen = async () => {
+    try {
+      const picked = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open()
+      const hex = Color.normalizeHex(picked.sRGBHex)
+      if (hex) setBase(hex)
+    } catch { /* canceled */ }
+  }
   // On phones Sort joins the wheel settings below the wheel, beside Wheel, rather than leading the page.
   const phone = useMedia(PHONE)
   const sortField = (
@@ -195,6 +208,7 @@ export function HarmonyTab() {
               onBlur={finishHex} />
           </label>
           <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
+          {canPickFromScreen && <button className="btn ghost" title="Pick any color on your screen, in this window or another" onClick={pickFromScreen}>Pick from screen</button>}
         </div>
         <dl className="readout mono" id="baseValues" data-open={moreValues}>
           <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{val('rgb', [r, g, b].map(v => Math.round(v * 255)).join(' '))}</dd></div>
@@ -222,7 +236,7 @@ export function HarmonyTab() {
           <Term id="vary">Vary lightness</Term>
           <span className="sr-only" id="varyHint">Hues at one lightness have no light–dark contrast, which lowers harmony in the studies. Turn this off to see the pure scheme.</span>
         </span>
-        <p className="hint">{MODEL_HINTS[model]}</p>
+        <p className="hint">{MODEL_HINTS[model]} <WhyLink id={model} onShowEntry={onShowEntry}>About this wheel</WhyLink></p>
       </div>
       <Wheel colors={focused.colors} base={base} model={model} schemeName={focused.s.name} onHue={onHue} />
       </div>

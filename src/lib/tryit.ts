@@ -39,4 +39,6 @@ export const TRY_IT: Record<string, TryIt> = {
   apca: { label: 'See Lc beside each ratio in Mockups', tab: 'preview', focus: 'contrastTable' },
   cvd: { label: 'Simulate color blindness in Mockups', tab: 'preview', cvd: 'deuteranopia', focus: 'pvCvd' },
   neutral: { label: 'Change the neutrals in Mockups', tab: 'preview', focus: 'pvNeutrals' },
+  cvdcheck: { label: 'Browse palettes on the Color wheel', tab: 'harmony', focus: 'schemeCards' },
+  printgamut: { label: 'Preview As printed in Mockups', tab: 'preview', focus: 'pvAsPrinted' },
 }

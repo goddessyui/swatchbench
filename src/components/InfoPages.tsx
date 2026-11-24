@@ -97,20 +97,43 @@ function Privacy() {
 
 function Accessibility() {
   return (
-    <Page title="Accessibility">
-      <p className="lede">I want Swatchbench to work for everyone, including people who use a keyboard, a screen reader, zoom, or who see color differently.</p>
+    <Page title="Accessibility" updated="November 24, 2026">
+      <p className="lede">Swatchbench should work for everyone, including people who use a keyboard, a screen reader, zoom, or who see color differently.</p>
 
       <h2>Standard</h2>
       <p>The target is WCAG 2.2 level AA.</p>
 
-      <h2>What's in place</h2>
+      <h2>Keyboard</h2>
       <ul>
-        <li>Every section works with a keyboard: Tab, arrow keys between tabs, arrow keys to turn the color wheel, Esc to close dialogs, and a “Skip to content” link.</li>
-        <li>Text meets AA contrast on every background option, including the custom one.</li>
-        <li>The layout works from 320px wide and at 200% zoom without scrolling sideways, and respects reduced-motion settings.</li>
-        <li>The Mockups tab checks your own palettes against WCAG contrast and can simulate four kinds of color-vision deficiency.</li>
-        <li>An automated accessibility audit of every section runs on every change, alongside keyboard and layout tests.</li>
+        <li>Every section works with a keyboard: Tab, arrow keys between tabs, arrow keys to turn the color wheel (Shift for bigger steps), Esc to close menus and dialogs, and a “Skip to content” link.</li>
+        <li>Search finds any color, tool, or Theory entry: press Ctrl+K or / (Cmd+K on a Mac).</li>
+        <li>Undo and redo work everywhere with Ctrl+Z and Ctrl+Shift+Z (Ctrl+Y also redoes), and every toast that offers Undo can be reached by keyboard.</li>
+        <li>Press ? for the full list of shortcuts, also linked in the footer.</li>
       </ul>
+
+      <h2>Seeing color differently</h2>
+      <ul>
+        <li>Every palette is checked for colors that look alike with red-blind, green-blind, or blue-blind vision. The card says so and offers a Fix that changes only lightness. Theory explains how the check decides.</li>
+        <li>Mockups shows your palette as four kinds of color-vision deficiency see it.</li>
+        <li>Colors are always named and given a hex code, so nothing depends on telling hues apart.</li>
+      </ul>
+
+      <h2>Reading and contrast</h2>
+      <ul>
+        <li>Text meets AA contrast on every background option, including the custom one.</li>
+        <li>Mockups checks your palette against WCAG contrast, shows the APCA score beside each ratio, and can show the light and dark versions side by side.</li>
+        <li>The layout works from 320px wide and at 200% zoom without scrolling sideways.</li>
+      </ul>
+
+      <h2>Touch, motion, and help</h2>
+      <ul>
+        <li>Buttons and links are at least 44px tall on touch screens.</li>
+        <li>Animations stop when your device asks for reduced motion.</li>
+        <li>One-time tips explain each tool the first time you open it. Turn them off or back on from the Learn menu (More, on a phone).</li>
+      </ul>
+
+      <h2>How it's checked</h2>
+      <p>An automated accessibility audit of every section runs on every change, in Chrome, Safari's engine, and Firefox, alongside keyboard, phone, and layout tests.</p>
 
       <h2>Known limitations</h2>
       <ul>
@@ -120,7 +143,7 @@ function Accessibility() {
       </ul>
 
       <h2>Problems or suggestions</h2>
-      <p>If something gets in your way, please tell me: <Contact />. Mention what you were trying to do and which browser or assistive technology you use.</p>
+      <p>If something gets in your way, please say so: <Contact />. Mention what you were trying to do and which browser or assistive technology you use.</p>
     </Page>
   )
 }

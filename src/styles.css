@@ -1570,6 +1570,6 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 /* ========== Theory to tools and back ==========
    Theory's "Try it" opens the tool with the setting that shows the idea; tools' "Why?" links open
    the Theory entry (tryit.ts, WhyLink.tsx). */
-.try-it { margin: var(--s-2) 0 0; padding-left: calc(var(--s-3) + 2px); font-size: var(--text-ui); }
+.try-it { margin: var(--s-2) 0 0; border-left: 2px solid transparent; padding-left: var(--s-3); font-size: var(--text-ui); }
 .try-it .link::after { content: " \2192"; }
 .why-link { font-size: var(--text-ui); color: var(--ink-2); white-space: nowrap; }

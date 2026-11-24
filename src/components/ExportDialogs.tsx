@@ -9,7 +9,7 @@ import type { Roles } from '../lib/theory'
 import { useStore } from '../state/store'
 import { copy, copyShareLink, currentRoles, slug } from '../state/helpers'
 import { Dialog } from './Dialog'
-import { printCheck } from '../lib/print'
+import { printCheck, cmykText, toCmyk } from '../lib/print'
 
 const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
 
@@ -64,10 +64,11 @@ export function ExportDialog() {
     return FORMATS[fmt].build(colors, light, dark)
   }, [colors, fmt, state])
   const file = slug(name)
-  const art = (kind: 'procreate' | 'ase' | 'gpl') => {
+  const art = (kind: 'procreate' | 'ase' | 'ase-cmyk' | 'gpl') => {
     const names = colors.map(c => `${Color.describe(c)} ${c}`)
     const [blob, ext] = kind === 'procreate' ? [SwatchFiles.procreate(colors, name), '.swatches']
-      : kind === 'ase' ? [SwatchFiles.ase(colors, names), '.ase'] : [SwatchFiles.gpl(colors, name, names), '.gpl']
+      : kind === 'ase' ? [SwatchFiles.ase(colors, names), '.ase']
+      : kind === 'ase-cmyk' ? [SwatchFiles.ase(colors, names, toCmyk), '-cmyk.ase'] : [SwatchFiles.gpl(colors, name, names), '.gpl']
     SwatchFiles.download(blob, file + ext)
     showToast('Downloaded ' + file + ext)
   }
@@ -90,7 +91,7 @@ export function ExportDialog() {
         <button type="button" className="btn ghost" onClick={() => art('gpl')}><span className="name">Krita / GIMP / Aseprite</span> <span>.gpl</span></button>
       </div>
       <p className="hint">Procreate: open the file from Files and it lands in your palettes. Photoshop: Swatches panel → Import Swatches. Krita: Palette docker → Import.</p>
-      <PrintCheck colors={colors} />
+      <PrintCheck colors={colors} onCmykFile={() => art('ase-cmyk')} />
       <div className="export-actions"><button type="button" className="btn ghost" onClick={() => set({ exportDialog: null })}>Close</button></div>
     </Dialog>
   )
@@ -199,7 +200,7 @@ export function SheetDialog() {
 
 /** For print: colors that likely print duller in CMYK, each with the closest printable version.
     An estimate for coated paper (lib/print.ts); the hint says to ask for a proof. */
-function PrintCheck({ colors }: { colors: Hex[] }) {
+function PrintCheck({ colors, onCmykFile }: { colors: Hex[]; onCmykFile: () => void }) {
   const flagged = colors.map(printCheck).filter(p => !p.printable)
   return (
     <section className="print-check" aria-labelledby="printTitle">
@@ -211,7 +212,7 @@ function PrintCheck({ colors }: { colors: Hex[] }) {
         An estimate for coated paper; ask your printer for a proof before a big run.
       </p>
       {flagged.length > 0 && (
-        <ul className="print-list">
+        <ul className="print-list" id="printFlagged">
           {flagged.map(p => (
             <li key={p.hex}>
               <i style={{ background: p.hex }} aria-hidden="true" /><span className="mono">{p.hex}</span>
@@ -222,6 +223,16 @@ function PrintCheck({ colors }: { colors: Hex[] }) {
           ))}
         </ul>
       )}
+      <details className="cmyk-values">
+        <summary>Approximate CMYK values</summary>
+        <ul className="print-list">
+          {colors.map(c => (
+            <li key={c}><i style={{ background: c }} aria-hidden="true" /><span className="mono">{c}</span><span className="mono">{cmykText(c)}</span>
+              <button type="button" className="btn tiny ghost" aria-label={'Copy CMYK for ' + c} onClick={() => copy(cmykText(c))}>Copy</button></li>
+          ))}
+        </ul>
+        <p className="hint">A plain conversion without your printer's profile, so treat these as a starting point. For InDesign or Illustrator, <button type="button" className="link" onClick={onCmykFile}>download CMYK swatches (.ase)</button>.</p>
+      </details>
     </section>
   )
 }

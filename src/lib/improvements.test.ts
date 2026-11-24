@@ -91,3 +91,30 @@ describe('color names', () => {
     for (const [hex, word] of cases) expect(nameOf(hex), hex).toMatch(new RegExp(`(^| )${word}$`))
   })
 })
+
+describe('print: CMYK, as printed, print-safe', async () => {
+  const { toCmyk, cmykText, asPrinted, printCheck: check } = await import('./print')
+  const { generateSite } = await import('./sitegen')
+  it('converts to approximate CMYK percentages', () => {
+    expect(toCmyk('#FFFFFF')).toEqual([0, 0, 0, 0])
+    expect(toCmyk('#000000')).toEqual([0, 0, 0, 100])
+    expect(toCmyk('#FF0000')).toEqual([0, 100, 100, 0])
+    expect(cmykText('#00FFFF')).toBe('C 100 M 0 Y 0 K 0')
+  })
+  it('as printed: screen white turns to paper, bright colors dull, printable colors stay', () => {
+    expect(asPrinted('#FFFFFF')).not.toBe('#FFFFFF')
+    expect(hexToOklch(asPrinted('#00FF00')).C).toBeLessThan(hexToOklch('#00FF00').C)
+    expect(asPrinted('#9C8B6E')).toBe('#9C8B6E')
+  })
+  it('the CMYK Adobe file reads back as close colors', async () => {
+    const [p] = parseAse(await SwatchFiles.ase(['#2F6FB0', '#C2711B'], [], toCmyk).arrayBuffer(), 'x')
+    expect(p.colors).toHaveLength(2)
+    p.colors.forEach((c, i) => expect(Math.abs(hexToOklch(c).L - hexToOklch(['#2F6FB0', '#C2711B'][i]).L)).toBeLessThan(0.02))
+  })
+  it('the website generator gives only printable colors when asked (the brand color aside)', () => {
+    for (const feel of ['any', 'energetic', 'playful'] as const) {
+      const r = generateSite({ brand: null, feel, dark: false, neutrals: 'tinted', seed: 0, printSafe: true })
+      expect(r.colors.filter(c => !check(c).printable), feel).toEqual([])
+    }
+  })
+})

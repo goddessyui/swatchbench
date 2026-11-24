@@ -1728,8 +1728,14 @@ test('Gradient, design tokens, and the print check', async ({ page, errors }) =>
   expect(tokens.palette['color-1'].$value.hex).toBe('#00ff00')
   expect(tokens.dark.bg.$type).toBe('color')
   // Screen green can't print as bright; the muted tan can.
-  await expect(exp.locator('.print-list li')).toHaveCount(1)
-  await expect(exp.locator('.print-list')).toContainText('#00FF00')
+  await expect(exp.locator('#printFlagged li')).toHaveCount(1)
+  await expect(exp.locator('#printFlagged')).toContainText('#00FF00')
+  // Every color has approximate CMYK values, and a CMYK swatch file for InDesign and Illustrator.
+  await exp.getByText('Approximate CMYK values').click()
+  await expect(exp.locator('.cmyk-values')).toContainText('C 100 M 0 Y 100 K 0')
+  const file = page.waitForEvent('download')
+  await exp.getByRole('button', { name: 'download CMYK swatches (.ase)' }).click()
+  expect((await file).suggestedFilename()).toMatch(/-cmyk\.ase$/)
   void errors
 })
 
@@ -1765,5 +1771,26 @@ test('an image shared to the installed app opens in Image', async ({ page, error
   await expect(page.locator('#imageResults .card').first()).toBeVisible()
   await expect(page.locator('#imageResults .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
   expect(await page.evaluate(async () => !!(await (await caches.open('swatchbench-share')).match('/shared-image')))).toBe(false)
+  void errors
+})
+
+test('for print: CMYK values, As printed in Mockups, and print-safe Mood palettes', async ({ page, errors }) => {
+  await page.goto('/harmony')
+  await expect(page.locator('#baseValues')).toContainText('C 73 M 37 Y 0 K 31')
+  // As printed: the mockup's background turns to paper tone; the contrast check stays on screen colors.
+  await page.goto('/preview/00FF00-2F6FB0')
+  const bg = () => page.locator('#site').evaluate(el => getComputedStyle(el).getPropertyValue('--s-bg').trim())
+  const before = await bg()
+  await page.getByLabel('As printed').check()
+  expect(await bg()).not.toBe(before)
+  // Print-safe Mood palettes only use printable colors.
+  await page.goto('/mood')
+  await page.getByRole('radio', { name: /Energetic/ }).click()
+  const chips = page.locator('#moodCards .card .chip-hex')
+  await expect(chips.first()).toBeVisible()
+  const screen = await chips.allTextContents()
+  await page.getByLabel('Print-safe colors').check()
+  // Energetic's bright colors don't all print: some palettes change, toward duller versions.
+  await expect.poll(async () => (await chips.allTextContents()).join()).not.toBe(screen.join())
   void errors
 })

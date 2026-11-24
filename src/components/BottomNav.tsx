@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react'
 import { useStore, NAV_LEARN, TAB_LABELS, type TabId } from '../state/store'
-import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, TAB_ICONS } from './icons'
+import { WheelIcon, MoodIcon, ImageIcon, MockupsIcon, MoreIcon, FeedbackIcon, TAB_ICONS } from './icons'
+import { CONTACT_URL } from '../lib/links'
 import { GroundPicker } from './Header'
 import { TipsSwitch, CopyFormatPicker } from './Tip'
 import { InstallButton } from './InstallDialog'
@@ -61,7 +62,8 @@ export function BottomNav() {
             <span>Background behind the colors</span>
             <GroundPicker className="in-sheet" open />
           </div>
-          <div className="more-tips"><TipsSwitch /><CopyFormatPicker /><InstallButton variant="sheet" onDone={() => setOpen(false)} /></div>
+          <div className="more-tips"><TipsSwitch /><CopyFormatPicker /><InstallButton variant="sheet" onDone={() => setOpen(false)} />
+            <a className="more-item" href={CONTACT_URL} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><FeedbackIcon />Send feedback</a></div>
         </div>
       )}
     </nav>

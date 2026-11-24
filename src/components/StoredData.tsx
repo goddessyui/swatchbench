@@ -19,6 +19,7 @@ function describe(state: Record<string, unknown>): [string, string][] {
   if (typeof state.copyFormat === 'string') rows.push(['Copy colors as', state.copyFormat.toUpperCase()])
   if ('tipsOn' in state) rows.push(['Show tips', yesNo(state.tipsOn)])
   if (Array.isArray(state.tipsSeen)) rows.push(['Tips dismissed', state.tipsSeen.length ? state.tipsSeen.join(', ') : 'none'])
+  rows.push(['Last backup', typeof state.backupAt === 'string' ? new Date(state.backupAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'])
   return rows
 }
 

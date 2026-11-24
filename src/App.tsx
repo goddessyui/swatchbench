@@ -10,6 +10,7 @@ import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { InstallDialog } from './components/InstallDialog'
+import { CONTACT_URL, PORTFOLIO } from './lib/links'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
@@ -199,12 +200,13 @@ export default function App() {
               <li><a href="#accessibility">Accessibility</a></li>
               <li><a href="#licenses">Credits and licenses</a></li>
               <li><button type="button" className="link footer-btn" onClick={() => useStore.getState().set({ shortcutsOpen: true })}>Keyboard shortcuts</button></li>
+              <li><a href={CONTACT_URL} target="_blank" rel="noreferrer">Send feedback</a></li>
             </ul>
           </nav>
           <div className="footer-made">
             <h2>Made by</h2>
             <p>
-              <a href="https://tzarinapaula-it.vercel.app" target="_blank" rel="noreferrer">Tzarina Paula</a>
+              <a href={PORTFOLIO} target="_blank" rel="noreferrer">Tzarina Paula</a>
               <span className="footer-role">Freelance Nerd</span>
               <span className="footer-role-phone">, Freelance Nerd.</span>
             </p>

@@ -8,7 +8,7 @@ const ICONS = {
   Palette: ['regular', 'fill'], Smiley: ['regular', 'fill'], Image: ['regular', 'fill'], Layout: ['regular', 'fill'],
   BookmarkSimple: ['regular', 'fill'], Sun: ['regular', 'fill'], Moon: ['regular', 'fill'],
   BookOpenText: ['regular', 'fill'], GraduationCap: ['regular', 'fill'], DotsThree: ['bold'],
-  Keyboard: ['regular'], DownloadSimple: ['regular'], Copy: ['bold'], PencilSimple: ['bold'], LockSimple: ['bold'], LockSimpleOpen: ['bold'],
+  Keyboard: ['regular'], ChatCircleText: ['regular'], DownloadSimple: ['regular'], Copy: ['bold'], PencilSimple: ['bold'], LockSimple: ['bold'], LockSimpleOpen: ['bold'],
 }
 
 const require = createRequire(import.meta.url)

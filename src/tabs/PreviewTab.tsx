@@ -202,7 +202,7 @@ export function PreviewTab({ onShowEntry }: { onShowEntry: (id: string) => void 
                 setGen({ seed: 0 })
               }}>{t === 'light' ? 'Light' : 'Dark'}</button>
           ))}
-          <button data-theme="both" aria-pressed={compare} title="Light and dark side by side" onClick={() => setCompare(true)}>Both</button>
+          <button data-theme="both" id="pvBoth" aria-pressed={compare} title="Light and dark side by side" onClick={() => setCompare(true)}>Both</button>
         </div>
   )
   const neutralsField = (

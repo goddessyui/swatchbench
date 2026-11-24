@@ -209,7 +209,7 @@ export function HarmonyTab({ onShowEntry }: { onShowEntry: (id: string) => void 
               onBlur={finishHex} />
           </label>
           <button className="btn ghost" onClick={() => setBase(Color.oklchToHex(0.45 + Math.random() * 0.35, 0.06 + Math.random() * 0.14, Math.random() * 360))}>Random</button>
-          {canPickFromScreen && <button className="btn ghost" title="Pick any color on your screen, in this window or another" onClick={pickFromScreen}>Pick from screen</button>}
+          {canPickFromScreen && <button className="btn ghost" id="pickFromScreen" title="Pick any color on your screen, in this window or another" onClick={pickFromScreen}>Pick from screen</button>}
         </div>
         <dl className="readout mono" id="baseValues" data-open={moreValues}>
           <div className="extra"><dt><Term id="rgb">RGB</Term></dt><dd>{val('rgb', [r, g, b].map(v => Math.round(v * 255)).join(' '))}</dd></div>

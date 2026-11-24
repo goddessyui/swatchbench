@@ -10,6 +10,7 @@ import { useStore } from '../state/store'
 import { copy, copyShareLink, currentRoles, slug } from '../state/helpers'
 import { Dialog } from './Dialog'
 import { printCheck, cmykText, toCmyk } from '../lib/print'
+import { Term } from './Term'
 
 const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
 
@@ -204,7 +205,7 @@ function PrintCheck({ colors, onCmykFile }: { colors: Hex[]; onCmykFile: () => v
   const flagged = colors.map(printCheck).filter(p => !p.printable)
   return (
     <section className="print-check" aria-labelledby="printTitle">
-      <h2 className="label" id="printTitle">For print</h2>
+      <h2 className="label" id="printTitle">For print <Term id="gamut">what can print?</Term></h2>
       <p className="hint">
         {flagged.length
           ? `${flagged.length === colors.length ? 'All' : flagged.length} of these colors will likely print duller in CMYK than on screen. The closest printable version is beside each.`
@@ -224,7 +225,7 @@ function PrintCheck({ colors, onCmykFile }: { colors: Hex[]; onCmykFile: () => v
         </ul>
       )}
       <details className="cmyk-values">
-        <summary>Approximate CMYK values</summary>
+        <summary>Approximate <Term id="cmyk">CMYK</Term> values</summary>
         <ul className="print-list">
           {colors.map(c => (
             <li key={c}><i style={{ background: c }} aria-hidden="true" /><span className="mono">{c}</span><span className="mono">{cmykText(c)}</span>

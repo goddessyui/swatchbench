@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import * as Color from '../lib/color'
 import * as Moods from '../lib/moods'
 import * as Theory from '../lib/theory'
@@ -8,6 +8,7 @@ import { useStore } from '../state/store'
 import { focusWhenReady } from '../state/helpers'
 import { InstallButton } from '../components/InstallDialog'
 import { WhatsNew } from '../components/WhatsNew'
+import { STARTERS, STARTER_GROUPS, type StarterGroup } from '../lib/starters'
 
 /* Home: a hero that says what Swatchbench does and why to trust it, with a picture built live
    from the base color (a palette, and a small website card using it with its real contrast);
@@ -21,6 +22,8 @@ export function HomeTab() {
   const { set, openPreview } = useStore.getState()
   const moodDots = useMemo(() => MOOD_SAMPLES.map(id => Moods.generate(id, { seed: 3, count: 1 })[0].colors.slice(0, 3)), [])
   const recent = saved.slice(0, 3)
+  // Starter palettes, filtered by what they're for.
+  const [group, setGroup] = useState<StarterGroup | 'All'>('All')
   // The hero picture: a split-complementary palette from the base color, and the roles a
   // website would give it.
   const hero = useMemo(() => {
@@ -83,6 +86,29 @@ export function HomeTab() {
           <span className="start-text">Pull a palette from a photo or artwork, or pick colors right off it. It never leaves your device.</span>
         </button>
       </div>
+
+      <section className="starters" aria-labelledby="startersTitle">
+        <div className="starters-head">
+          <h2 className="label" id="startersTitle">Or start from a palette</h2>
+          <div className="filter-tabs" role="group" aria-label="Kind of palette">
+            {(['All', ...STARTER_GROUPS] as const).map(g => <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}
+          </div>
+        </div>
+        <ul className="starter-grid">
+          {STARTERS.filter(st => group === 'All' || st.group === group).map(st => (
+            <li key={st.name}>
+              {/* The visible text is the name; "Open in Mockups" is added for screen readers only, so
+                  what voice control hears matches what's on screen (WCAG 2.5.3). */}
+              <button type="button" className="starter" onClick={() => openPreview(st.colors)}>
+                <span className="starter-strip" aria-hidden="true">{st.colors.map(c => <i key={c} style={{ background: c }} />)}</span>
+                <span className="starter-name">{st.name}{group === 'All' && <span className="starter-group">{st.group}</span>}</span>
+                <span className="starter-note">{st.note}</span>
+                <span className="sr-only"> Open in Mockups</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <ul className="home-next">
         <li><button type="button" className="link" onClick={() => set({ tab: 'preview' })}>Mockups</button><span>See it on a website, packaging, or poster</span></li>

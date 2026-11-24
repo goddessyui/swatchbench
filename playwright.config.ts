@@ -19,9 +19,9 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], ...(process.env.CI ? {} : { channel: 'chrome' }) } },
     { name: 'phone', use: { ...devices['Pixel 7'], ...(process.env.CI ? {} : { channel: 'chrome' }) }, grep: /@phone/ },
-    // Safari's engine (every iPhone and iPad browser, and Safari on Mac) and Firefox. Opt-in while
-    // features are still being built: ALL_BROWSERS=1 npm run test:e2e (they run about four times longer).
-    ...(process.env.ALL_BROWSERS ? [
+    // Safari's engine (every iPhone and iPad browser, and Safari on Mac) and Firefox. For a quick
+    // Chrome-only run while working: CHROME_ONLY=1 npm run test:e2e.
+    ...(!process.env.CHROME_ONLY ? [
       { name: 'webkit', use: { ...devices['Desktop Safari'] } },
       { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
       { name: 'iphone', use: { ...devices['iPhone 15'] }, grep: /@phone/ },

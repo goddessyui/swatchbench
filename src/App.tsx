@@ -5,7 +5,6 @@ import { Header } from './components/Header'
 import { ScrollButtons } from './components/ScrollButtons'
 import { BottomNav } from './components/BottomNav'
 import { BrandMark } from './components/BrandMark'
-import { InfoPage } from './components/InfoPages'
 import { Toast } from './components/Toast'
 import { ExportDialog, ScalesDialog, SheetDialog } from './components/ExportDialogs'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
@@ -15,7 +14,6 @@ import { CONTACT_URL, PORTFOLIO } from './lib/links'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
-import { ImageTab } from './tabs/ImageTab'
 import { SavedTab } from './tabs/SavedTab'
 import type { TheoryCat } from './tabs/TheoryTab'
 // Theory (its text, sources, and pictures), the Off-whites and Off-blacks pages, and Mockups load the first
@@ -25,6 +23,11 @@ const TheoryTab = lazy(() => import('./tabs/TheoryTab').then(m => ({ default: m.
 const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(m => ({ default: m.AlternativesTab })))
 // Mockups (its sample sites, role picker, and generator) loads the first time it opens too.
 const PreviewTab = lazy(() => import('./tabs/PreviewTab').then(m => ({ default: m.PreviewTab })))
+// Image (its extraction and pixel tools) loads just after the first paint: it stays mounted to
+// hear pasted images, but doesn't need to hold up the first screen. The footer pages (with the
+// full license texts) load when opened.
+const ImageTab = lazy(() => import('./tabs/ImageTab').then(m => ({ default: m.ImageTab })))
+const InfoPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.InfoPage })))
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -207,7 +210,7 @@ export default function App() {
             {visited.has(t) || t === 'image' ? <Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense> : null}
           </div>
         ))}
-        {info && <InfoPage id={info} />}
+        {info && <Suspense fallback={<p className="hint loading">Loading…</p>}><InfoPage id={info} /></Suspense>}
       </main>
       <footer className="site-footer">
         <div className="footer-map">

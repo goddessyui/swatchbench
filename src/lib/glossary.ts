@@ -64,4 +64,4 @@ export const SCHEME_TERM: Record<string, TermId> = {
 
 /** How many entries Theory has (lib/library.ts), for Home. Kept here so Home doesn't load the
     whole library; a test checks it matches. */
-export const LIBRARY_COUNT = 29
+export const LIBRARY_COUNT = 31

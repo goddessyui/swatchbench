@@ -109,6 +109,11 @@ describe('stored state from older versions or other hands', () => {
       .toEqual({ base: '#C2272D', model: 'oklch', vary: false, ground: 'custom', groundPicked: true, groundCustom: '#112233' })
   })
 
+  it("keeps a What's new date only in ISO form, and a first visit counts as seen", () => {
+    expect(cleanPersisted({ seenNews: '2026-11-24' })).toEqual({ seenNews: '2026-11-24' })
+    expect(cleanPersisted({ seenNews: 'soon' })).toEqual({})
+  })
+
   it('keeps a valid last-backup time only', () => {
     expect(cleanPersisted({ backupAt: '2026-11-24T10:00:00.000Z' })).toEqual({ backupAt: '2026-11-24T10:00:00.000Z' })
     expect(cleanPersisted({ backupAt: 'yesterday-ish' })).toEqual({})

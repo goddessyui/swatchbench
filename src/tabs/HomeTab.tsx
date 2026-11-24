@@ -6,6 +6,7 @@ import { rolesFor } from '../lib/roles'
 import { LIBRARY_COUNT } from '../lib/glossary'
 import { useStore } from '../state/store'
 import { InstallButton } from '../components/InstallDialog'
+import { WhatsNew } from '../components/WhatsNew'
 
 /* Home: a hero that says what Swatchbench does and why to trust it, with a picture built live
    from the base color (a palette, and a small website card using it with its real contrast);
@@ -29,6 +30,7 @@ export function HomeTab() {
 
   return (
     <section className="panel" id="tab-home">
+      <WhatsNew />
       <header className="hero">
         <div className="hero-text">
           <p className="hero-eyebrow">Free color palettes for artists and designers</p>

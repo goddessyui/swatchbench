@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { LICENSES } from '../generated/licenses'
 import type { InfoId } from '../state/store'
 import { StoredData } from './StoredData'
-import { CONTACT_URL } from '../lib/links'
+import { CONTACT_URL, CONTACT_PRIVACY_URL } from '../lib/links'
 
 const UPDATED = 'October 27, 2026'
 /** The Privacy page has its own date: it lists its changes at the end. */
@@ -63,7 +63,14 @@ function Privacy() {
         The site is hosted by Vercel. Like every web host, Vercel's servers receive technical details of each request, such as your IP address and browser type, to deliver the pages and protect the site from abuse.
         Swatchbench doesn't use these details to count, track, or identify visitors. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel's privacy policy</a> for what Vercel keeps and for how long.
       </p>
-      <p>Links to other sites (the portfolio in the footer, Vercel's policy, and the sources on Theory) open those sites, which have their own privacy policies.</p>
+      <h2>If you send feedback</h2>
+      <p>
+        Send feedback opens a contact form on another site, the portfolio of the person who runs Swatchbench. It's the one place you share anything about yourself, and only if you choose to.
+        The form sends your name, email address, topic, and message through Formspree, a form service in the United States, to an inbox, where they're used only to reply.
+        Formspree, like any web service, also receives your IP address. Messages are deleted within 12 months; the details are in that site's <a href={CONTACT_PRIVACY_URL} target="_blank" rel="noreferrer">privacy policy</a>.
+        Swatchbench itself keeps nothing about it.
+      </p>
+      <p>Other links (the portfolio in the footer, Vercel's policy, and the sources on Theory) open those sites, which have their own privacy policies.</p>
 
       <h2>Terms of use</h2>
       <ul>
@@ -74,6 +81,7 @@ function Privacy() {
 
       <h2>Changes to this page</h2>
       <ul>
+        <li><strong>November 24, 2026 (evening):</strong> explained what the feedback form collects, who handles it, and how long messages are kept.</li>
         <li><strong>November 24, 2026 (later):</strong> noted Safari's seven-day rule, the request to keep storage, and the last-backup time.</li>
         <li><strong>November 24, 2026:</strong> wrote down the no-tracking promise, listed every setting kept on your device, added the live view of stored data and the button to delete it, explained who sees a visit, and replaced the email address with a contact form.</li>
         <li><strong>October 27, 2026:</strong> first version.</li>

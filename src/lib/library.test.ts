@@ -16,3 +16,9 @@ it("Home's count of Theory entries matches the library", async () => {
   const { LIBRARY_COUNT } = await import('./glossary')
   expect(LIBRARY_COUNT).toBe(LIBRARY.length)
 })
+
+it('every Try it belongs to a real Theory entry', async () => {
+  const { TRY_IT } = await import('./tryit')
+  const ids = new Set(LIBRARY.map(e => e.id))
+  expect(Object.keys(TRY_IT).filter(id => !ids.has(id))).toEqual([])
+})

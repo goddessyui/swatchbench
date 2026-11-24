@@ -226,10 +226,22 @@ export function describe(hex: Hex): string {
     return tone + 'gray';
   }
   const muted = C < 0.07 ? 'muted ' : C > 0.18 ? 'vivid ' : '';
-  const names: [number, string][] = [[15, 'pink'], [45, 'red'], [70, 'orange'], [95, 'amber'], [115, 'yellow'], [135, 'lime'], [165, 'green'],
-    [200, 'teal'], [230, 'cyan'], [275, 'blue'], [300, 'indigo'], [330, 'violet'], [355, 'magenta'], [361, 'pink']];
-  let name = (names.find(([max]) => H < max) as [number, string])[1];
-  if ((name === 'orange' || name === 'amber') && L < 0.5) name = 'brown';
+  // Hue ranges in OKLCH, checked against named reference colors (red #FF0000 at 29°, cyan #00FFFF
+  // at 195°, magenta #FF00FF at 328°, and so on). Lightness and saturation split the families a
+  // hue alone can't: teal and cyan share a hue, as do purple and magenta.
+  let name: string;
+  if (H >= 345 || H < 15) name = L < 0.45 ? 'red' : 'pink';
+  else if (H < 45) name = 'red';
+  else if (H < 70) name = L < 0.5 ? 'brown' : 'orange';
+  else if (H < 95) name = L < 0.5 ? 'brown' : C < 0.08 && L > 0.6 ? (L > 0.85 ? 'beige' : 'tan') : 'amber';
+  else if (H < 125) name = L < 0.65 ? 'olive' : 'yellow';
+  else if (H < 140) name = L < 0.6 ? 'olive' : 'lime';
+  else if (H < 170) name = 'green';
+  else if (H < 215) name = L < 0.7 ? 'teal' : 'cyan';
+  else if (H < 245) name = L < 0.6 ? 'blue' : 'sky blue';
+  else if (H < 285) name = 'blue';
+  else if (H < 310) name = L < 0.4 ? 'indigo' : 'violet';
+  else name = L < 0.55 ? 'purple' : C >= 0.24 ? 'magenta' : 'purple';
   return (tone + muted + name).trim();
 }
 

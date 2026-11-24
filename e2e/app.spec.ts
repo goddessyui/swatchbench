@@ -599,6 +599,11 @@ test('the brand sheet offers no download until the sheet for the current colors 
   await page.clock.install({ time: new Date('2026-11-22T09:00:00') })
   await page.clock.pauseAt(new Date('2026-11-22T09:01:00'))
   await page.goto('/#preview/F2C14E-F5E6A8-A8D5E2')
+  // Mockups loads on demand, and React reveals it on a short timer: move the paused clock until it shows.
+  await expect(async () => {
+    await page.clock.runFor(100)
+    await expect(page.locator('#pvSave')).toBeVisible({ timeout: 100 })
+  }).toPass()
   const openSheet = async () => {
     await page.getByRole('button', { name: 'More' }).click()
     await page.locator('#pvSheet').click()
@@ -642,9 +647,12 @@ test('the More menu works by keyboard', async ({ page, errors }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Export' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('menuitem', { name: 'Tints & shades' })).toBeFocused()
-  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Gradient' })).toBeFocused()
+  await page.keyboard.press('ArrowUp')
   await expect(page.getByRole('menuitem', { name: 'Export' })).toBeFocused()
+  // Up from the first item wraps to the last.
+  await page.keyboard.press('ArrowUp')
+  await expect(page.getByRole('menuitem', { name: 'Tints & shades' })).toBeFocused()
   await expect(page.getByText(/^Harmony score [+-]\d\.\d\d$/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
@@ -1663,5 +1671,126 @@ test('the sitemap lists every public section, and robots.txt points to it', asyn
     expect(sitemap).toContain(`<loc>https://swatchbench.vercel.app/${path}</loc>`)
   expect(sitemap).not.toContain('/saved<')
   expect(await (await page.request.get('/robots.txt')).text()).toContain('Sitemap: https://swatchbench.vercel.app/sitemap.xml')
+  void errors
+})
+
+/** Saved palettes to start a test with (tips off and What's new seen, as the fixture does). */
+const seedSaved = (page: Page, palettes: { name: string; colors: string[] }[]) => page.addInitScript(list => {
+  if (localStorage.getItem('seeded')) return
+  localStorage.setItem('seeded', '1')
+  localStorage.setItem('swatchbench:v2', JSON.stringify({ state: { tipsOn: false, seenNews: '9999-12-31', saved: list.map((p, i) => ({ id: i + 1, tags: [], at: '2026-11-20T00:00:00.000Z', ...p })) }, version: 1 }))
+}, palettes)
+
+test('a palette whose colors merge for color-blind viewers says so, and Fix pulls them apart', async ({ page, errors }) => {
+  await seedSaved(page, [{ name: 'Christmas', colors: ['#D62728', '#2CA02C'] }])
+  await page.goto('/saved')
+  const card = page.locator('#savedCards .card').first()
+  await expect(card.locator('.cvd-note')).toContainText('red-green color blindness')
+  await card.locator('.cvd-note').getByRole('button', { name: 'Fix' }).click()
+  await expect(card.locator('.cvd-note')).toHaveCount(0)
+  await expect(card.locator('.chip-hex').first()).toHaveText('#D62728')
+  // Undo brings the clash back.
+  await page.locator('#tab-saved h1').click()
+  await undo(page)
+  await expect(card.locator('.cvd-note')).toBeVisible()
+  void errors
+})
+
+test('Saved imports swatch files from Procreate, Adobe, and GIMP', async ({ page, errors }) => {
+  await page.goto('/saved')
+  const gpl = 'GIMP Palette\nName: Forest\n#\n 34 139  34\tforest\n210 180 140\ttan\n 47 111 176\tblue\n'
+  await page.getByLabel('Swatch file').setInputFiles({ name: 'forest.gpl', mimeType: 'text/plain', buffer: Buffer.from(gpl) })
+  await expect(page.locator('.toast')).toContainText('Imported 1 palette from forest.gpl')
+  const card = page.locator('#savedCards .card').first()
+  await expect(card.locator('.chip-hex')).toHaveText(['#228B22', '#D2B48C', '#2F6FB0'])
+  await expect(card.getByLabel('Palette name')).toHaveValue('Forest')
+  await page.getByLabel('Swatch file').setInputFiles({ name: 'notes.gpl', mimeType: 'text/plain', buffer: Buffer.from('hello') })
+  await expect(page.locator('.toast')).toContainText("isn't a GIMP palette")
+  void errors
+})
+
+test('Gradient, design tokens, and the print check', async ({ page, errors }) => {
+  await seedSaved(page, [{ name: 'Neon', colors: ['#00FF00', '#2F6FB0', '#9C8B6E'] }])
+  await page.goto('/saved')
+  const card = page.locator('#savedCards .card').first()
+  await card.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Gradient' }).click()
+  const grad = page.locator('#gradientDialog')
+  await expect(grad.getByLabel('Gradient CSS')).toHaveValue(/linear-gradient\(to right in oklab, #00FF00, #2F6FB0, #9C8B6E\)/)
+  await grad.getByRole('button', { name: 'Top to bottom' }).click()
+  await expect(grad.getByLabel('Gradient CSS')).toHaveValue(/to bottom in oklab/)
+  await grad.getByRole('button', { name: 'Close' }).click()
+  await card.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
+  const exp = page.locator('#exportDialog')
+  await exp.getByRole('button', { name: 'Design tokens' }).click()
+  const tokens = JSON.parse(await exp.getByLabel('Exported code').inputValue())
+  expect(tokens.palette['color-1'].$value.hex).toBe('#00ff00')
+  expect(tokens.dark.bg.$type).toBe('color')
+  // Screen green can't print as bright; the muted tan can.
+  await expect(exp.locator('#printFlagged li')).toHaveCount(1)
+  await expect(exp.locator('#printFlagged')).toContainText('#00FF00')
+  // Every color has approximate CMYK values, and a CMYK swatch file for InDesign and Illustrator.
+  await exp.getByText('Approximate CMYK values').click()
+  await expect(exp.locator('.cmyk-values')).toContainText('C 100 M 0 Y 100 K 0')
+  const file = page.waitForEvent('download')
+  await exp.getByRole('button', { name: 'download CMYK swatches (.ase)' }).click()
+  expect((await file).suggestedFilename()).toMatch(/-cmyk\.ase$/)
+  void errors
+})
+
+test('Share opens the device share sheet with the Mockups link, where there is one', async ({ page, errors }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { shared: { url?: string }[] }
+    w.shared = []
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d: { url?: string }) => { w.shared.push(d) } })
+  })
+  await page.goto('/preview/2F6FB0-E59A3A')
+  await page.locator('.pv-actions').getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Share' }).click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: { url?: string }[] }).shared[0]?.url)).toMatch(/\/preview\/2F6FB0-E59A3A$/)
+  void errors
+})
+
+test('an image shared to the installed app opens in Image', async ({ page, errors }) => {
+  test.skip(!!process.env.BASE_URL, 'changes the cache of the live site test run')
+  await page.goto('/harmony')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  // Another app shares a picture: the system posts it to the share target, as Android does.
+  const status = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40
+    const ctx = c.getContext('2d')!; ctx.fillStyle = '#C2272D'; ctx.fillRect(0, 0, 40, 40)
+    const blob = await new Promise<Blob>(r => c.toBlob(b => r(b!), 'image/png'))
+    const form = new FormData(); form.append('image', new File([blob], 'red.png', { type: 'image/png' }))
+    return (await fetch('/share-target', { method: 'POST', body: form })).url
+  })
+  expect(status).toMatch(/\/image$/)
+  await page.goto('/image')
+  await expect(page.locator('#imageResults .card').first()).toBeVisible()
+  await expect(page.locator('#imageResults .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
+  expect(await page.evaluate(async () => !!(await (await caches.open('swatchbench-share')).match('/shared-image')))).toBe(false)
+  void errors
+})
+
+test('for print: CMYK values, As printed in Mockups, and print-safe Mood palettes', async ({ page, errors }) => {
+  await page.goto('/harmony')
+  await expect(page.locator('#baseValues')).toContainText('C 73 M 37 Y 0 K 31')
+  // As printed: the mockup's background turns to paper tone; the contrast check stays on screen colors.
+  await page.goto('/preview/00FF00-2F6FB0')
+  const bg = () => page.locator('#site').evaluate(el => getComputedStyle(el).getPropertyValue('--s-bg').trim())
+  const before = await bg()
+  await page.getByLabel('As printed').check()
+  expect(await bg()).not.toBe(before)
+  // Print-safe Mood palettes only use printable colors.
+  await page.goto('/mood')
+  await page.getByRole('radio', { name: /Energetic/ }).click()
+  const chips = page.locator('#moodCards .card .chip-hex')
+  await expect(chips.first()).toBeVisible()
+  const screen = await chips.allTextContents()
+  await page.getByLabel('Print-safe colors').check()
+  // Energetic's bright colors don't all print: some palettes change, toward duller versions.
+  await expect.poll(async () => (await chips.allTextContents()).join()).not.toBe(screen.join())
   void errors
 })

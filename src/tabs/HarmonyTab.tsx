@@ -14,6 +14,7 @@ import { Tip } from '../components/Tip'
 import { WhyLink } from '../components/WhyLink'
 import { useMedia, PHONE } from '../components/useMedia'
 import { copy } from '../state/helpers'
+import { cmykText } from '../lib/print'
 
 /** Whether this browser can pick a color from anywhere on the screen (Chrome and Edge on computers). */
 const canPickFromScreen = typeof window !== 'undefined' && 'EyeDropper' in window
@@ -215,6 +216,7 @@ export function HarmonyTab({ onShowEntry }: { onShowEntry: (id: string) => void 
           <div><dt><Term id="oklch">OKLCH</Term></dt><dd>{val('oklch', `${(ok.L * 100).toFixed(1)}% ${ok.C.toFixed(3)} ${Math.round(ok.H)}°`)}</dd></div>
           <div><dt><Term id="contrast">On white</Term></dt><dd>{Color.formatRatio(Color.contrast(base, '#FFFFFF'))}:1</dd></div>
           <div className="extra"><dt><Term id="hsl">HSL</Term></dt><dd>{val('hsl', `${Math.round(hsl.h)}° ${pct(hsl.s)} ${pct(hsl.l)}`)}</dd></div>
+          <div className="extra"><dt>CMYK ≈</dt><dd><button type="button" className="readout-copy" title="Approximate, without a printer profile. Click to copy" aria-label={cmykText(base) + ', approximate, copy'} onClick={() => copy(cmykText(base), base)}>{cmykText(base)}</button></dd></div>
           <div className="extra"><dt><Term id="contrast">On black</Term></dt><dd>{Color.formatRatio(Color.contrast(base, '#000000'))}:1</dd></div>
         </dl>
         <button className="btn tiny ghost more-values" aria-expanded={moreValues} aria-controls="baseValues" onClick={() => setMoreValues(o => !o)}>

@@ -85,12 +85,12 @@ export function RolePicker({ role, label, roles, auto, palette, neutrals, open, 
     const ck = roleCheck(role, hex, roles), grade = roleGrade(ck)
     return (
       <button key={hex + (tag ?? '')} type="button" className="rp-sw" role="radio" aria-checked={hex === value}
-        aria-label={`${hex}, ${nameOf(hex)}${tag ? ', ' + tag : ''}. ${grade}, ${ck.ratio.toFixed(1)} to 1 against ${ck.against}`}
+        aria-label={`${hex}, ${nameOf(hex)}${tag ? ', ' + tag : ''}. ${grade}, ${Color.formatRatio(ck.ratio, 1)} to 1 against ${ck.against}`}
         onMouseEnter={() => onPreview(hex)} onMouseLeave={e => { if (document.activeElement !== e.currentTarget) onPreview(null) }}
         onFocus={() => onPreview(hex)} onClick={() => keep(hex)} onKeyDown={onSwatchKey}>
         <i style={{ background: hex }}>{tag && <em>{tag}</em>}</i>
         <span className="rp-name">{nameOf(hex)}</span>
-        <span className={'rp-badge' + (grade === 'Fails' ? ' fail' : '')}>{grade} {ck.ratio.toFixed(1)}</span>
+        <span className={'rp-badge' + (grade === 'Fails' ? ' fail' : '')}>{grade} {Color.formatRatio(ck.ratio, 1)}</span>
       </button>
     )
   }
@@ -116,7 +116,7 @@ export function RolePicker({ role, label, roles, auto, palette, neutrals, open, 
               <b>{label}</b>
               <span className="rp-what">{GLOSSARY[role].plain}</span>
               <span className="rp-now-name">{neutralName(value) ? neutralName(value) + ', ' : ''}{Color.describe(value)}</span>
-              <span className="rp-now-check">{roleGrade(now)} {now.ratio.toFixed(2)}:1 against {now.against}</span>
+              <span className="rp-now-check">{roleGrade(now)} {Color.formatRatio(now.ratio)}:1 against {now.against}</span>
               <div className="rp-hexrow">
                 <input className="mono" value={hexDraft ?? value} aria-label={'Hex for ' + label} spellCheck={false} autoComplete="off"
                   aria-invalid={hexDraft !== null && !typed ? true : undefined}

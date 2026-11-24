@@ -56,7 +56,7 @@ function Sample({ a, kind, colors }: { a: Alternative; kind: AlternativeGroup['i
       </div>
       <div className="alt-meta">
         <h3>{a.name}</h3>
-        <p className="mono">{a.hex} · {kind === 'white' ? `dark text on it ${asText.toFixed(1)}:1` : `as text on white ${asText.toFixed(1)}:1`} {grade(asText)}</p>
+        <p className="mono">{a.hex} · {kind === 'white' ? `dark text on it ${Color.formatRatio(asText, 1)}:1` : `as text on white ${Color.formatRatio(asText, 1)}:1`} {grade(asText)}</p>
         <p>{a.note}</p>
         <Sources list={a.sources} />
         <div className="alt-try">

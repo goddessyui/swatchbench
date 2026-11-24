@@ -1,5 +1,5 @@
 /* One-page brand color guide, drawn on a canvas so it can be saved as PNG or printed to PDF. */
-import { hexToRgb, hexToOklch, contrast, wcagLevel, bestText, describe } from './color';
+import { hexToRgb, hexToOklch, contrast, formatRatio, wcagLevel, bestText, describe } from './color';
 import type { Hex, RGB } from './color';
 import { scale } from './theory';
 import type { Roles } from './theory';
@@ -63,7 +63,7 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
     const on = bestText(hex, ['#FFFFFF', '#111111', roles.text, roles.bg]);
     text('Aa', x + 28, y + 74, `400 56px ${SERIF}`, on);
     const ratio = contrast(hex, on);
-    text(`${ratio.toFixed(1)}:1 ${wcagLevel(ratio)}`, x + bw - 24, y + 52, `500 18px ${MONO}`, on, 'right');
+    text(`${formatRatio(ratio, 1)}:1 ${wcagLevel(ratio)}`, x + bw - 24, y + 52, `500 18px ${MONO}`, on, 'right');
     text(label, x, y + 300, `600 24px ${SANS}`);
     text(describe(hex), x, y + 332, `400 19px ${SANS}`, ink2);
     text(`HEX  ${hex}`, x, y + 372, `400 19px ${MONO}`);
@@ -121,7 +121,7 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
   g.strokeStyle = rule; g.strokeRect(PAD + 0.5, y0 + 0.5, W - PAD * 2 - 1, 159);
   text('Headline in brand color', PAD + 40, y0 + 72, `400 48px ${SERIF}`, roles.primary);
   text('Body text sits here in the text color, with muted text for supporting details.', PAD + 40, y0 + 114, `400 21px ${SANS}`, roles.text);
-  text(`Body ${contrast(roles.text, roles.bg).toFixed(1)}:1 · Muted ${contrast(roles.muted, roles.bg).toFixed(1)}:1`, PAD + 40, y0 + 142, `400 16px ${MONO}`, roles.muted);
+  text(`Body ${formatRatio(contrast(roles.text, roles.bg), 1)}:1 · Muted ${formatRatio(contrast(roles.muted, roles.bg), 1)}:1`, PAD + 40, y0 + 142, `400 16px ${MONO}`, roles.muted);
   text('Made with Swatchbench', W - PAD, H - 30, `400 15px ${SANS}`, '#9A9A99', 'right');
   return cv;
 }

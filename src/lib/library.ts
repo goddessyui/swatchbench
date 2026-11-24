@@ -144,6 +144,14 @@ export const LIBRARY: LibraryEntry[] = [
     evidence: 'heuristic',
     body: 'Pure grays beside a strong brand color can look dead or slightly off-hue by simultaneous contrast. Backgrounds and text tinted a few percent toward the primary hue look intentional and cohesive.',
     use: 'By default, backgrounds, surfaces, and text in Mockups are tinted with your primary hue. The Neutrals menu swaps in warm, neutral, cool, or pure white and black instead.' },
+  { id: 'cvdcheck', cat: 'Practice', year: 2009, title: 'How the color-blind check works', who: 'Machado, Oliveira & Fernandes (simulation); Ottosson (OKLab distance)',
+    evidence: 'heuristic',
+    body: 'Every palette is run through the same color-vision simulation Mockups uses, for red-blind, green-blind, and blue-blind vision. A pair of colors is flagged when it’s clearly different with typical vision (more than 0.09 apart in OKLab, where about 0.02 is the smallest difference most people notice) but less than 0.045 apart once simulated. Fix moves one color of each flagged pair, changing only its lightness, until the pair is at least 0.08 apart in every simulation that flagged it. Locked colors never move. The simulation is published and tested, but the thresholds are this app’s own, set so typical red and green pairs flag and blue and orange pairs don’t.',
+    use: 'Palette cards show a note when two colors look alike, with a Fix button. Undo puts the old colors back.' },
+  { id: 'printgamut', cat: 'Practice', year: 2007, title: 'Screen colors in print', who: 'FOGRA39 coated-paper printing data; this app’s estimate',
+    evidence: 'heuristic',
+    body: 'Screens mix light, and presses lay cyan, magenta, yellow, and black ink on paper. Ink can’t reach the brightest screen colors, especially vivid greens, blues, and pinks, so the range a press can print (its gamut) is smaller. Swatchbench estimates the coated-paper range from the published colors of the six inks and their overprints, drawing straight lines from each toward paper white and rich black. It errs toward flagging. The CMYK numbers are a plain conversion without a printer profile. A printer’s profile and a printed proof are the real test.',
+    use: 'Export shows which colors may print duller and their approximate CMYK values. Mockups has As printed, and Mood and the generator have Print-safe.' },
 ];
 
 /** One plain sentence per entry, shown first, for readers who don't want the technical text. */
@@ -177,6 +185,8 @@ export const SHORT: Record<string, string> = {
   apca: 'A newer way to measure contrast that accounts for dark mode and thin text. Proposed, not a standard.',
   cvd: 'About 1 in 12 men of Northern European descent see some colors differently, so never let color alone carry meaning.',
   neutral: 'Grays tinted slightly toward your brand color look more intentional than pure grays.',
+  cvdcheck: 'Swatchbench flags two colors that look different to you but alike to someone color-blind, and Fix pulls them apart.',
+  printgamut: 'Printers can’t match the brightest screen colors, so Swatchbench estimates which of yours will print duller.',
 }
 
 /** Where to read more. Checked November 22, 2026; DOIs where the work has one. Entries without
@@ -208,4 +218,6 @@ export const SOURCES: Record<string, { label: string; url: string }[]> = {
   wcag: [{ label: 'WCAG 2.2', url: 'https://www.w3.org/TR/WCAG22/' }, { label: 'WCAG 3 draft, September 2026', url: 'https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/' }],
   apca: [{ label: 'Why APCA (Myndex)', url: 'https://github.com/Myndex/SAPC-APCA/blob/master/documentation/WhyAPCA.md' }, { label: 'WCAG 3 draft, September 2026', url: 'https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/' }],
   cvd: [{ label: 'Machado et al. 2009', url: 'https://doi.org/10.1109/TVCG.2009.113' }, { label: 'MedlinePlus', url: 'https://medlineplus.gov/genetics/condition/color-vision-deficiency/' }],
+  cvdcheck: [{ label: 'Machado et al. 2009', url: 'https://doi.org/10.1109/TVCG.2009.113' }, { label: 'Ottosson, OKLab', url: 'https://bottosson.github.io/posts/oklab/' }, { label: 'CSS Color 4: the 0.02 just-noticeable difference', url: 'https://www.w3.org/TR/css-color-4/#gamut-mapping' }],
+  printgamut: [{ label: 'FOGRA39 (International Color Consortium)', url: 'https://www.color.org/chardata/FOGRA39.xalter' }],
 }

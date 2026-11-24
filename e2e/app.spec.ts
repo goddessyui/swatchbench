@@ -143,7 +143,9 @@ test('Home: the site opens on it, the logo returns to it, and its cards start ea
 test('search finds colors, tools, and theory, by keyboard', async ({ page, errors }) => {
   await page.goto('/#home')
   const box = page.getByRole('combobox', { name: 'Search colors, tools, and theory' })
-  // Ctrl+K opens it; a color word sets the base color.
+  // Ctrl+K opens it; a color word sets the base color. (Wait until the app has drawn its header,
+  // which is when it starts listening for keys.)
+  await expect(page.locator('header .tabs')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
   await box.fill('teal')
   await expect(page.getByRole('option', { name: /Start from teal/ })).toBeVisible()
@@ -881,6 +883,8 @@ test('service worker: installs the app files up front and refreshes files withou
 
 // A synthetic image: sky-blue top, ochre bottom, a red square at (200–260, 120–180).
 async function dropTestImage(page: Page) {
+  // Image loads just after the first paint; wait for its drop area.
+  await page.locator('#drop').waitFor({ state: 'attached' })
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 300; c.height = 200
     const x = c.getContext('2d')!
@@ -1103,9 +1107,9 @@ test('keyboard: skip link, arrow-key tabs, wheel, per-tab titles', async ({ page
 test('Theory: every entry has a plain summary and a picture; the full text and sources are there too', async ({ page, errors }) => {
   await page.goto('/#theory')
   const entries = page.locator('.entry')
-  await expect(entries).toHaveCount(29)
-  await expect(page.locator('.entry .tf')).toHaveCount(29)
-  await expect(page.locator('.entry .short')).toHaveCount(29)
+  await expect(entries).toHaveCount(31)
+  await expect(page.locator('.entry .tf')).toHaveCount(31)
+  await expect(page.locator('.entry .short')).toHaveCount(31)
   const chevreul = page.locator('#entry-chevreul')
   await expect(chevreul.locator('figcaption')).toContainText('exactly the same gray')
   await chevreul.getByText('Read more').click()

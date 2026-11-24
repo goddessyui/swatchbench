@@ -8,6 +8,8 @@ import * as Theory from '../lib/theory'
 import * as Moods from '../lib/moods'
 import type { Hex } from '../lib/color'
 import { currentRoles } from '../state/helpers'
+import { fixCvdClashes } from '../lib/cvd'
+import { asPrinted } from '../lib/print'
 import { useStore } from '../state/store'
 
 const gray = (h: Hex) => Color.simulateCvd(h, 'achromatopsia')
@@ -242,6 +244,24 @@ function figure(id: string, palette: Hex[], base: Hex, roles: ReturnType<typeof 
       return {
         art: <div className="tf-panels">{panel('#F2F2F2', '#333333', 'Pure gray')}{panel(Color.oklchToHex(0.955, 0.015, pH), Color.oklchToHex(0.3, 0.03, pH), 'Tinted toward your primary')}</div>,
         caption: 'Your primary color on a pure gray and on a gray tinted a few percent toward it. The tinted one looks like it belongs.', yours: true,
+      }
+    }
+    case 'cvdcheck': {
+      // A red and green that merge for green-blind vision, before and after Fix.
+      const pair: Hex[] = ['#E53935', '#43A047'], fixed = fixCvdClashes(pair)
+      const green = (h: Hex) => Color.simulateCvd(h, 'deuteranopia')
+      return {
+        art: <><Chips label="Typical" colors={pair} /><Chips label="Green-blind" colors={pair.map(green)} />
+          <Chips label="After Fix" colors={fixed} /><Chips label="Green-blind" colors={fixed.map(green)} /></>,
+        caption: 'A red and a green that look alike to green-blind vision get flagged. Fix lightens the green until the two stand apart.',
+      }
+    }
+    case 'printgamut': {
+      const bright: Hex[] = ['#00E676', '#0066FF', '#FF00AA', '#7C4DFF'], cols = [...new Set(palette)].slice(0, 5)
+      return {
+        art: <><Chips label="Bright, on screen" colors={bright} /><Chips label="As printed" colors={bright.map(asPrinted)} />
+          <Chips label="Yours, on screen" colors={cols} /><Chips label="As printed" colors={cols.map(asPrinted)} /></>,
+        caption: 'Vivid screen colors and your palette, then as they would likely print on coated paper. An estimate, not a proof.', yours: true,
       }
     }
     default: return null

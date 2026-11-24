@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Moods from '../lib/moods'
+import { printable } from '../lib/print'
 import * as Theory from '../lib/theory'
 import type { LIBRARY as LibraryList } from '../lib/library'
 import type { Hex } from '../lib/color'
@@ -10,8 +11,11 @@ import { Term } from '../components/Term'
 import { SCHEME_TERM } from '../lib/glossary'
 import { Tip } from '../components/Tip'
 
+/** Print-safe swaps each unlocked color for its nearest printable version (lib/print.ts). */
+const forPrint = (colors: Hex[], locked: boolean[] = []) =>
+  (useStore.getState().printSafe ? colors.map((c, i) => (locked[i] ? c : printable(c))) : colors)
 const generatePals = (mood: MoodId, seed: number, anchor: Hex | null): Pal[] =>
-  Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(r.colors, r.scheme))
+  Moods.generate(mood, { seed, count: 6, anchor }).map(r => newPal(forPrint(r.colors), r.scheme))
 
 /** Each new set of palettes gets a number never used before, so undo steps from an earlier set
     can tell they no longer apply (see moodGen in the store). */
@@ -34,7 +38,8 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
   const rerolls = useRef(0)
 
   // Regenerate when the mood, the anchor setting or (while anchored) the base color changes.
-  const genKey = `${mood}|${anchor ?? ''}`
+  const printSafe = useStore(s => s.printSafe)
+  const genKey = `${mood}|${anchor ?? ''}|${printSafe}`
   const lastKey = useRef<string | null>(null)
   useEffect(() => {
     if (lastKey.current === genKey && moodPals) return
@@ -55,7 +60,7 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
     const fresh = generatePals(mood, nextSeed, anchor).map((p, i) => {
       const old = moodPals?.[i]
       if (old && old.locked.some(Boolean)) {
-        return { ...clonePal(old), colors: Moods.reroll(mood, old.colors, old.locked, { seed: nextSeed * 31 + i, anchor }) }
+        return { ...clonePal(old), colors: forPrint(Moods.reroll(mood, old.colors, old.locked, { seed: nextSeed * 31 + i, anchor }), old.locked) }
       }
       return p
     })
@@ -117,12 +122,16 @@ export function MoodTab({ onShowEntry }: { onShowEntry: (id: string) => void }) 
           <span>Build around my color</span>
           <span className="mini-chip" style={{ background: base }} />
         </label>
+        <label className="check" title="Only colors likely to print well on coated paper (an estimate)">
+          <input type="checkbox" checked={printSafe} onChange={e => set({ printSafe: e.target.checked })} />
+          <span>Print-safe colors</span>
+        </label>
       </div>
       <div className="cards three" id="moodCards">
         {(moodPals ?? []).map((pal, i) => (
           <PaletteCard key={`${mood}-${seed}-${i}`} allowChroma={Math.max(current.c[1], current.accent?.c[1] ?? 0)} title={`${current.name} ${i + 1}`} name={current.name} blurb={<>Structure: {pal.scheme && SCHEME_TERM[pal.scheme] ? <Term id={SCHEME_TERM[pal.scheme]}>{schemeName(pal.scheme)}</Term> : schemeName(pal.scheme)}.</>}
             pal={pal} showPad onChange={p => updatePal(i, p)} undoKey={moodGenNow}
-            onReroll={p => Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor })}
+            onReroll={p => forPrint(Moods.reroll(mood, p.colors, p.locked, { seed: seed * 997 + i * 31 + ++rerolls.current, anchor }), p.locked)}
             moreItems={[{ label: 'Use first color as base', onSelect: () => set({ base: pal.colors[0], tab: 'harmony' }) }]} />
         ))}
       </div>

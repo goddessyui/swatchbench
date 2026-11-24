@@ -1,5 +1,6 @@
 /* One-page brand color guide, drawn on a canvas so it can be saved as PNG or printed to PDF. */
 import { hexToRgb, hexToOklch, contrast, formatRatio, wcagLevel, bestText, describe } from './color';
+import { cmykText } from './print';
 import type { Hex, RGB } from './color';
 import { scale } from './theory';
 import type { Roles } from './theory';
@@ -56,6 +57,7 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
 
   // Brand colors: big chips
   text('BRAND COLORS', PAD, 280, `600 16px ${SANS}`, ink2);
+  text('CMYK values are approximate: ask your printer for a proof.', W - PAD, 280, `400 16px ${SANS}`, ink2, 'right');
   const bw = (W - PAD * 2 - 40 * 2) / 3;
   brand.forEach(([label, hex], i) => {
     const x = PAD + i * (bw + 40), y = 304;
@@ -70,6 +72,7 @@ export async function render({ name = 'Brand colors', roles }: { name?: string; 
     text(`RGB  ${rgbText(hex)}`, x, y + 402, `400 19px ${MONO}`);
     const ok = hexToOklch(hex);
     text(`OKLCH  ${(ok.L * 100).toFixed(1)}% ${ok.C.toFixed(3)} ${Math.round(ok.H)}`, x, y + 432, `400 19px ${MONO}`);
+    text(`CMYK  ${cmykText(hex)}`, x, y + 462, `400 19px ${MONO}`);
   });
 
   // Interface colors: smaller chips

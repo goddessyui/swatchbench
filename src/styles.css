@@ -1597,3 +1597,5 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .print-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--text-ui); }
 .print-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .print-list i { display: inline-block; width: 20px; height: 20px; border-radius: var(--chip-r); box-shadow: var(--swatch-edge); }
+.cmyk-values { margin-top: var(--s-3); font-size: var(--text-ui); }
+.cmyk-values summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

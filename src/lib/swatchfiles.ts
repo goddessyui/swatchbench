@@ -9,12 +9,13 @@ const rgbOf = (hex: Hex): RGB => hexToRgb(hex) as RGB;
 
 // ---------- Adobe Swatch Exchange ----------
 // Big-endian. Header "ASEF", version 1.0, block count, then one block per color:
-// type 0x0001, length, name (UTF-16BE with terminator), model "RGB ", 3 × float32, type 2 (normal).
-export function ase(colors: Hex[], names: string[] = []): Blob {
+// type 0x0001, length, name (UTF-16BE with terminator), model "RGB " (3 × float32) or "CMYK"
+// (4 × float32, from lib/print's approximate conversion, for InDesign and Illustrator), type 2.
+export function ase(colors: Hex[], names: string[] = [], cmyk?: (hex: Hex) => [number, number, number, number]): Blob {
   const blocks = colors.map((hex, i) => {
     const name = (names[i] || hex).slice(0, 60);
     const nameLen = name.length + 1;
-    const len = 2 + nameLen * 2 + 4 + 12 + 2;
+    const len = 2 + nameLen * 2 + 4 + (cmyk ? 16 : 12) + 2;
     const buf = new DataView(new ArrayBuffer(6 + len));
     let o = 0;
     buf.setUint16(o, 0x0001); o += 2;
@@ -22,9 +23,9 @@ export function ase(colors: Hex[], names: string[] = []): Blob {
     buf.setUint16(o, nameLen); o += 2;
     for (let k = 0; k < name.length; k++) { buf.setUint16(o, name.charCodeAt(k)); o += 2; }
     buf.setUint16(o, 0); o += 2;
-    'RGB '.split('').forEach(ch => { buf.setUint8(o++, ch.charCodeAt(0)); });
+    (cmyk ? 'CMYK' : 'RGB ').split('').forEach(ch => { buf.setUint8(o++, ch.charCodeAt(0)); });
     const { r, g, b } = rgbOf(hex);
-    [r, g, b].forEach(v => { buf.setFloat32(o, v); o += 4; });
+    (cmyk ? cmyk(hex).map(v => v / 100) : [r, g, b]).forEach(v => { buf.setFloat32(o, v); o += 4; });
     buf.setUint16(o, 2);
     return new Uint8Array(buf.buffer);
   });

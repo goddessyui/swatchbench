@@ -19,7 +19,7 @@ Everything runs in the browser. There are no accounts and no uploads, and nothin
 - **Swatch files:** palettes export as Procreate (`.swatches`), Adobe / Affinity / Clip Studio (`.ase`), and Krita / GIMP / Aseprite (`.gpl`) files, and Saved imports the same three.
 - **Color-blind check:** any palette whose colors look alike to color-blind viewers says so, with a Fix that adjusts lightness.
 - **Gradients:** a smooth blend through any palette, mixed in OKLab, with CSS to copy.
-- **For print:** Export flags colors likely to print duller in CMYK (an estimate for coated paper) and suggests the nearest printable color.
+- **For print:** Export flags colors likely to print duller in CMYK (an estimate for coated paper) and suggests the nearest printable color; approximate CMYK values appear in Export, the Color wheel values, and the brand sheet; Export also writes CMYK swatches (`.ase`) for InDesign and Illustrator; Mockups has an As printed view; and Mood and the website generator have a Print-safe option.
 - **Sharing:** on phones, Share opens the device's share sheet, and pictures shared to the installed app from other apps open in Image.
 
 **For brands and websites**

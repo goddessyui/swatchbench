@@ -5,7 +5,8 @@ export const WHATS_NEW = {
   items: [
     'A warning on any palette with colors that look alike to color-blind viewers, with a Fix.',
     'Import swatch files from Procreate, Adobe, and GIMP on Saved, and Gradient in each palette’s More menu.',
-    'Export design tokens for Figma and design systems, and see which colors may print duller in CMYK.',
+    'For print: approximate CMYK values, an As printed view in Mockups, Print-safe options, and CMYK swatches for InDesign and Illustrator.',
+    'Export design tokens for Figma and design systems.',
     'Light and dark side by side: choose Both in Mockups, with the contrast check for each.',
     'Pick from screen, in Chrome and Edge: take any color on your screen as the base color.',
     'Theory and the tools link both ways: Try it opens the tool behind an idea, and Why? links lead back.',

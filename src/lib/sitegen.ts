@@ -10,8 +10,9 @@ import { MOODS, generate as moodPalettes, rng, type MoodId } from './moods'
 import type { NeutralsId } from './neutrals'
 import { rolesFor } from './roles'
 import { contrastChecks, checkFails, type ContrastCheck } from './contrast'
+import { printable } from './print'
 
-interface SiteOptions { brand: Hex | null; feel: MoodId | 'any'; dark: boolean; neutrals: NeutralsId; seed: number }
+interface SiteOptions { brand: Hex | null; feel: MoodId | 'any'; dark: boolean; neutrals: NeutralsId; seed: number; printSafe?: boolean }
 interface SiteResult {
   colors: Hex[]
   passed: boolean
@@ -87,8 +88,14 @@ function repair(colors: Hex[], o: SiteOptions): { colors: Hex[]; moved: number }
   return { colors: list, moved }
 }
 
+// Print-safe: every color but the brand color becomes its nearest printable version, before the
+// contrast repair and again after it (a lightness nudge can leave the print gamut). Candidates
+// that then fail a check drop out like any other.
+const forPrint = (colors: Hex[], o: SiteOptions) => (o.printSafe ? [...new Set(colors.map(c => (c === o.brand ? c : printable(c))))] : colors)
+
 function judge(original: Candidate, o: SiteOptions): Judged {
-  const { colors, moved } = repair(original.colors, o)
+  const repaired = repair(forPrint(original.colors, o), o)
+  const colors = forPrint(repaired.colors, o), moved = repaired.moved
   const c = { ...original, colors }
   const roles = rolesFor(c.colors, theme(o), o.neutrals, brandPick(o))
   const checks = contrastChecks(roles)

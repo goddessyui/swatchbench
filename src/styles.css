@@ -125,6 +125,7 @@
     color-scheme: dark;
     --ground: var(--ground-dark); --panel: #333334; --panel-2: #3B3B3C; --signature: #333335; --rule: #3D3D3F; --rule-strong: #7A7A7C;
     --ink: #EDEDEC; --ink-2: #C4C4C2; --ink-3: #A5A5A3; --focus: #EDEDEC;
+    --shadow: 0 20px 60px -20px rgba(0,0,0,.8); --swatch-edge: inset 0 0 0 1px rgba(255,255,255,.16);
   }
 }
 
@@ -1518,6 +1519,8 @@ dialog .label { font-weight: 500; font-size: var(--text-heading); letter-spacing
 .more-item:hover, .more-item:focus-visible { background: var(--panel-2); }
 .install-link { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); font-size: var(--text-ui); color: var(--ink-2); }
 .install-link svg { width: 16px; height: 16px; flex: none; }
+.install-slot { min-height: var(--target-touch); margin-top: var(--s-4); }
+.install-slot .install-link { margin-top: 0; min-height: var(--target-touch); }
 .install-steps { margin: var(--s-3) 0; padding-left: 1.4em; display: grid; gap: var(--s-2); font-size: var(--text-body); }
 
 /* ========== Privacy: what's stored ==========

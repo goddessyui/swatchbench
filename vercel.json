@@ -103,7 +103,7 @@
     },
     {
       "source": "/((?!assets/|icons/|screenshots/|\\.well-known/|sw\\.js$|manifest\\.webmanifest$|robots\\.txt$|sitemap\\.xml$|og\\.png$|favicon).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ]
 }

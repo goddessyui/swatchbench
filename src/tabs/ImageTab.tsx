@@ -156,13 +156,8 @@ export function ImageTab() {
     const x = Math.floor((e.clientX - r.left) * cv.width / r.width), y = Math.floor((e.clientY - r.top) * cv.height / r.height)
     return { x: Math.max(0, Math.min(cv.width - 1, x)), y: Math.max(0, Math.min(cv.height - 1, y)) }
   }
-  // Average a 3×3 block of the original so a single noisy pixel doesn't skew the pick.
-  const sampleHex = (x: number, y: number): Hex => {
-    const d = src.getContext('2d', { willReadFrequently: true })!.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data
-    let r = 0, g = 0, b = 0, n = 0
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++ }
-    return Color.rgbToHex({ r: r / n / 255, g: g / n / 255, b: b / n / 255 })
-  }
+  // Always from the untouched original, whatever study view is showing. Null on a transparent spot.
+  const sampleHex = (x: number, y: number): Hex | null => (image ? ImageTools.averageAt(image, x, y) : null)
   const boxStyle = (a: { x: number; y: number }, b: { x: number; y: number }): React.CSSProperties => {
     const cr = canvasRef.current!.getBoundingClientRect(), dr = dropRef.current!.getBoundingClientRect()
     const sx = cr.width / canvasRef.current!.width
@@ -188,7 +183,7 @@ export function ImageTab() {
       lctx.drawImage(src, x - 5, y - 5, 11, 11, 0, 0, 96, 96)
       lctx.strokeStyle = '#fff'; lctx.lineWidth = 1.5; lctx.strokeRect(48 - 4.4, 48 - 4.4, 8.8, 8.8)
     }
-    setLoupe({ left: e.clientX - dr.left, top: e.clientY - dr.top, hex: sampleHex(x, y) })
+    setLoupe({ left: e.clientX - dr.left, top: e.clientY - dr.top, hex: sampleHex(x, y) ?? 'Transparent' })
   }
 
   // Pointer: a click picks a pixel; a drag of more than a few pixels selects an area.
@@ -218,6 +213,7 @@ export function ImageTab() {
     }
     const { x, y } = pixelAt(e)
     const hex = sampleHex(x, y)
+    if (!hex) { showToast('That spot is transparent. Pick somewhere with color.'); return }
     const next = picked.includes(hex) ? picked : [hex, ...picked].slice(0, 12)
     setPicked(next)
     // Preview gets the picked colors in the order they were picked, as "Preview picked colors" does.

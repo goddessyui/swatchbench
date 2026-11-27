@@ -14,7 +14,9 @@ function resetSettings() {
   location.reload()
 }
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+/** Around the whole app it is the last-resort screen. With `section` (a section's name) it
+    stands in for that section alone, and the rest of the app keeps working. */
+export class ErrorBoundary extends Component<{ children: ReactNode; section?: string }, { error: Error | null }> {
   state = { error: null as Error | null }
 
   static getDerivedStateFromError(error: Error) {
@@ -23,6 +25,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   render() {
     if (!this.state.error) return this.props.children
+    if (this.props.section) return (
+      <div className="crash" role="alert">
+        <h2 className="display small">{this.props.section} hit an error</h2>
+        <p>The rest of Swatchbench still works, and your saved palettes are safe. Reloading usually fixes it.</p>
+        <p className="crash-actions">
+          <button className="btn" onClick={() => location.reload()}>Reload Swatchbench</button>
+          <button className="btn ghost" onClick={() => this.setState({ error: null })}>Try again</button>
+        </p>
+        <p className="hint">The error was: {this.state.error.message}</p>
+      </div>
+    )
     return (
       <main className="crash" role="alert">
         <h1 className="display">Something went wrong</h1>

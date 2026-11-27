@@ -11,6 +11,8 @@ import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { GradientDialog } from './components/GradientDialog'
 import { InstallDialog } from './components/InstallDialog'
 import { CONTACT_URL, PORTFOLIO } from './lib/links'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { loadOrReload } from './lib/chunks'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
@@ -19,15 +21,15 @@ import type { TheoryCat } from './tabs/TheoryTab'
 // Theory (its text, sources, and pictures), the Off-whites and Off-blacks pages, and Mockups load the first
 // time they open, so the first visit downloads less. The service worker still caches them up
 // front for offline use (public/sw.js).
-const TheoryTab = lazy(() => import('./tabs/TheoryTab').then(m => ({ default: m.TheoryTab })))
-const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(m => ({ default: m.AlternativesTab })))
+const TheoryTab = lazy(() => loadOrReload(() => import('./tabs/TheoryTab')).then(m => ({ default: m.TheoryTab })))
+const AlternativesTab = lazy(() => loadOrReload(() => import('./components/AlternativesPage')).then(m => ({ default: m.AlternativesTab })))
 // Mockups (its sample sites, role picker, and generator) loads the first time it opens too.
-const PreviewTab = lazy(() => import('./tabs/PreviewTab').then(m => ({ default: m.PreviewTab })))
+const PreviewTab = lazy(() => loadOrReload(() => import('./tabs/PreviewTab')).then(m => ({ default: m.PreviewTab })))
 // Image (its extraction and pixel tools) loads just after the first paint: it stays mounted to
 // hear pasted images, but doesn't need to hold up the first screen. The footer pages (with the
 // full license texts) load when opened.
-const ImageTab = lazy(() => import('./tabs/ImageTab').then(m => ({ default: m.ImageTab })))
-const InfoPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.InfoPage })))
+const ImageTab = lazy(() => loadOrReload(() => import('./tabs/ImageTab')).then(m => ({ default: m.ImageTab })))
+const InfoPage = lazy(() => loadOrReload(() => import('./components/InfoPages')).then(m => ({ default: m.InfoPage })))
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -221,10 +223,10 @@ export default function App() {
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
-            {visited.has(t) || t === 'image' ? <Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense> : null}
+            {visited.has(t) || t === 'image' ? <ErrorBoundary section={TAB_LABELS[t]}><Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense></ErrorBoundary> : null}
           </div>
         ))}
-        {info && <Suspense fallback={<p className="hint loading">Loading…</p>}><InfoPage id={info} /></Suspense>}
+        {info && <ErrorBoundary key={info} section={INFO_TITLES[info]}><Suspense fallback={<p className="hint loading">Loading…</p>}><InfoPage id={info} /></Suspense></ErrorBoundary>}
       </main>
       <footer className="site-footer">
         <div className="footer-map">

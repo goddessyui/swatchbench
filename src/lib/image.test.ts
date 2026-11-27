@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexToOklch, hexToRgb, rgbToOklab } from './color';
-import { cropData, extract, fitsDecodeLimit, studyView } from './image';
+import { averageAt, cropData, extract, fitsDecodeLimit, studyView } from './image';
 import type { PixelData } from './image';
 
 // Top half sky blue, bottom half sand, written as RGBA pixels.
@@ -102,5 +102,31 @@ describe('image size limit', () => {
   it('refuses images too big to decode safely', () => {
     expect(fitsDecodeLimit(30000, 30000)).toBe(false);
     expect(fitsDecodeLimit(10000, 6000)).toBe(false);
+  });
+});
+
+describe('picking a pixel', () => {
+  // A 4 × 4 image of one color, with the top-left pixel transparent.
+  const flat = (): PixelData => {
+    const data = new Uint8ClampedArray(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) data.set([200, 100, 50, 255], i * 4);
+    data.set([0, 0, 0, 0], 0);
+    return { data, width: 4, height: 4 };
+  };
+
+  it('gives the same color at an edge or corner as in the middle', () => {
+    const img = flat();
+    expect(averageAt(img, 2, 2)).toBe('#C86432');
+    expect(averageAt(img, 3, 3)).toBe('#C86432');
+    expect(averageAt(img, 3, 1)).toBe('#C86432');
+  });
+
+  it('leaves transparent pixels out of the average', () => {
+    expect(averageAt(flat(), 1, 1)).toBe('#C86432');
+  });
+
+  it('has no color for a spot that is all transparent', () => {
+    const data = new Uint8ClampedArray(2 * 2 * 4);
+    expect(averageAt({ data, width: 2, height: 2 }, 0, 0)).toBeNull();
   });
 });

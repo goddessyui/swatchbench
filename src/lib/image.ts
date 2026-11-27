@@ -212,3 +212,18 @@ export function cropData(src: PixelData, { x, y, w, h }: Region): ImageData {
   }
   return out;
 }
+
+/** The average color of the 3×3 block around a pixel, so one noisy pixel doesn't skew a pick.
+    Only pixels inside the image that are at least half opaque count: at an edge the block is
+    smaller, not padded with black. Null when none count (a transparent spot). */
+export function averageAt(image: PixelData, x: number, y: number): Hex | null {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let yy = Math.max(0, y - 1); yy <= Math.min(image.height - 1, y + 1); yy++) {
+    for (let xx = Math.max(0, x - 1); xx <= Math.min(image.width - 1, x + 1); xx++) {
+      const o = (yy * image.width + xx) * 4;
+      if (image.data[o + 3] < 128) continue;
+      r += image.data[o]; g += image.data[o + 1]; b += image.data[o + 2]; n++;
+    }
+  }
+  return n ? rgbToHex({ r: r / n / 255, g: g / n / 255, b: b / n / 255 }) : null;
+}

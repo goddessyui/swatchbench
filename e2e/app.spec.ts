@@ -982,6 +982,26 @@ test('Back returns to the previous tab, on screen and with the browser @phone', 
   void errors
 })
 
+test('Back is still there after going back and forward @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Mood' }).click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Image' }).click()
+  await page.goBack()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
+  await page.goForward()
+  await expect(page.getByRole('region', { name: 'Image' })).toBeVisible()
+  // Two pages lie behind this one, so Back shows and steps through both.
+  await expect(back).toHaveCount(1)
+  await back.click()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
+  await back.click()
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
+  await expect(back).toHaveCount(0)
+  void errors
+})
+
 test('a link straight to a section has no Back until you move @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#harmony')
@@ -1429,6 +1449,24 @@ test('on a phone, Sort sits with the wheel settings, below the wheel and above t
 test.describe('loading on demand', () => {
   // Without the service worker, whose install fetches every part up front for offline use.
   test.use({ serviceWorkers: 'block' })
+  test('a section whose file is gone reloads once, then says so and leaves the rest working', async ({ page, errors }) => {
+    // As after a deploy: the old build's Theory file no longer exists.
+    await page.route(/assets\/TheoryTab-[\w-]+\.js$/, r => r.abort())
+    let loads = 0
+    page.on('load', () => { loads++ })
+    await page.goto('/harmony')
+    await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+    await tab(page, 'Theory')
+    const alert = page.locator('#panel-theory').getByRole('alert')
+    await expect(alert).toContainText('Theory hit an error')
+    // One load for the visit, one for the automatic reload, and no more.
+    expect(loads).toBe(2)
+    // The header and the other sections still work.
+    await tab(page, 'Color wheel')
+    await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+    // The failed download and the caught error are logged, as they should be: expected here.
+    errors.length = 0
+  })
   test('Theory and the Off-whites page load when first opened', async ({ page, errors }) => {
   const loaded: string[] = []
   page.on('request', r => { const m = /assets\/(\w+)-[\w-]{8}\.js$/.exec(r.url()); if (m) loaded.push(m[1]) })
@@ -1828,6 +1866,46 @@ test('an image shared to the installed app opens in Image', async ({ page, error
   await expect(page.locator('#imageResults .card').first()).toBeVisible()
   await expect(page.locator('#imageResults .card').first().locator('.chip-hex').first()).toHaveText('#C2272D')
   expect(await page.evaluate(async () => !!(await (await caches.open('swatchbench-share')).match('/shared-image')))).toBe(false)
+  void errors
+})
+
+test('Export gives the same roles from a palette card as from Mockups', async ({ page, errors }) => {
+  // The first color is near-white. Both places keep it out of the brand roles.
+  await page.goto('/preview/F7F1E6-2F6FB0-E59A3A')
+  await page.locator('#pvSave').click()
+  await page.locator('.pv-actions').getByRole('button', { name: 'More' }).click()
+  await page.locator('#pvExport').click()
+  const fromMockups = await page.locator('#exportDialog textarea').inputValue()
+  expect(fromMockups).toContain('--secondary: #E59A3A;')
+  await page.locator('#exportDialog').getByRole('button', { name: 'Close' }).click()
+  await tab(page, 'Saved')
+  await page.locator('#savedCards .card').first().getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
+  await expect(page.locator('#exportDialog textarea')).toHaveValue(fromMockups)
+  void errors
+})
+
+test('the share target keeps images only', async ({ page, errors, browserName }) => {
+  test.skip(!!process.env.BASE_URL, 'changes the cache of the live site test run')
+  test.skip(browserName !== 'chromium', 'sharing to an installed web app (Web Share Target) exists only in Chrome on Android')
+  await page.goto('/harmony')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  const kept = await page.evaluate(async () => {
+    const form = new FormData(); form.append('image', new File(['hello'], 'note.txt', { type: 'text/plain' }))
+    await fetch('/share-target', { method: 'POST', body: form })
+    return !!(await (await caches.open('swatchbench-share')).match('/shared-image'))
+  })
+  expect(kept).toBe(false)
+  void errors
+})
+
+test('an address that names no page opens Home and says so', async ({ page, errors }) => {
+  await page.goto('/no-such-page')
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
+  await expect(page.locator('.toast')).toContainText("There's no page at that address")
+  expect(new URL(page.url()).pathname).toBe('/')
   void errors
 })
 

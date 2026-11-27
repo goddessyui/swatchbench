@@ -11,6 +11,7 @@ import { copy, copyShareLink, currentRoles, slug } from '../state/helpers'
 import { Dialog } from './Dialog'
 import { printCheck, cmykText, toCmyk } from '../lib/print'
 import { Term } from './Term'
+import { rolesFor } from '../lib/roles'
 
 const scaleObj = (hex: Hex) => Object.fromEntries(Theory.scale(hex).map(s => [s.step, s.hex]))
 
@@ -61,7 +62,8 @@ export function ExportDialog() {
   // (Only while there are colors: the dialog is always mounted, and roles need at least one.)
   const text = useMemo(() => {
     if (!colors.length) return ''
-    const light = state?.roles?.light ?? Theory.uiPalette(colors), dark = state?.roles?.dark ?? Theory.uiPalette(colors, { dark: true })
+    // The same way Mockups works them out, so one palette exports the same roles from anywhere.
+    const light = state?.roles?.light ?? rolesFor(colors, 'light', 'tinted', {}), dark = state?.roles?.dark ?? rolesFor(colors, 'dark', 'tinted', {})
     return FORMATS[fmt].build(colors, light, dark)
   }, [colors, fmt, state])
   const file = slug(name)

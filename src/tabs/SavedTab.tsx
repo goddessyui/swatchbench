@@ -4,6 +4,7 @@ import { backupJson, MAX_BACKUP_CHARS, MAX_NAME_CHARS, MAX_PALETTES, parseBackup
 import { download } from '../lib/swatchfiles'
 import { PaletteCard } from '../components/PaletteCard'
 import { readSwatchFile } from '../lib/swatchimport'
+import { mockupAfterEdit } from '../state/helpers'
 
 function matches(s: SavedPalette, query: string, tag: string | null) {
   if (tag && !s.tags.includes(tag)) return false
@@ -44,7 +45,8 @@ function SavedCard({ s }: { s: SavedPalette }) {
         // The same rule as Save: one palette, saved once.
         const twin = useStore.getState().saved.find(o => o.id !== s.id && o.colors.join() === p.colors.join())
         if (twin) { showToast(`That matches ${twin.name}, which is already saved`); return false }
-        updateSaved(s.id, { colors: p.colors })
+        // Mockups picks that were one of the old colors follow the edit.
+        updateSaved(s.id, { colors: p.colors, ...(s.mockup ? { mockup: mockupAfterEdit(s.mockup, s.colors, p.colors) } : {}) })
       }}
       // An edit can't be undone once its palette is deleted (it can again if the delete is undone).
       undoKey={() => useStore.getState().saved.some(o => o.id === s.id)}

@@ -5,7 +5,8 @@ import { contrast, type Hex } from './lib/color'
 
 // Reads the color tokens from styles.css and checks them on every ground, so a token edit
 // can't quietly break the contrast rules in the spec (docs/superpowers/specs/2026-11-13-minimal-redesign-design.md).
-const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8')
+// Git on Windows may check the file out with CRLF line endings; the searches below expect LF.
+const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 const CHECKED = /^(ground|panel|panel-2|signature|rule-strong|ink|ink-2|ink-3)$/
 

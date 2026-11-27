@@ -982,6 +982,26 @@ test('Back returns to the previous tab, on screen and with the browser @phone', 
   void errors
 })
 
+test('Back is still there after going back and forward @phone', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const back = page.getByRole('button', { name: 'Back', exact: true })
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Mood' }).click()
+  await page.locator('.bottom-nav').getByRole('link', { name: 'Image' }).click()
+  await page.goBack()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
+  await page.goForward()
+  await expect(page.getByRole('region', { name: 'Image' })).toBeVisible()
+  // Two pages lie behind this one, so Back shows and steps through both.
+  await expect(back).toHaveCount(1)
+  await back.click()
+  await expect(page.getByRole('region', { name: 'Mood' })).toBeVisible()
+  await back.click()
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
+  await expect(back).toHaveCount(0)
+  void errors
+})
+
 test('a link straight to a section has no Back until you move @phone', async ({ page, errors }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#harmony')

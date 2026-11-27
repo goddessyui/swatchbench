@@ -60,16 +60,26 @@ function openPlace(place: string, fromLink: boolean) {
   }
 }
 
+/** How many pages back this history entry can go within this visit. Each page change made here
+    stores its position on its entry; an entry without one (the page the visit landed on) is 0.
+    Read from the entry, not counted, so Back and Forward both land on the right number. */
+const stepOf = (state: unknown): number => {
+  const i = (state as { i?: unknown } | null)?.i
+  return typeof i === 'number' && i > 0 ? i : 0
+}
+
 function useRoute() {
   const tab = useStore(s => s.tab)
   const info = useStore(s => s.info)
   const preview = useStore(s => s.preview)
   useEffect(() => {
+    // A reload keeps the entry and its position.
+    useStore.setState({ navDepth: stepOf(history.state) })
     openPlace(placeOf(new URL(location.href)), false)
     // Back and Forward (the phone's gesture, the browser's buttons, or the Back button) open the
-    // place in the address; each undoes one step this visit made.
-    const onPop = () => {
-      useStore.setState(s => ({ navDepth: Math.max(0, s.navDepth - 1) }))
+    // place in the address, and the entry they land on says how far back it can go.
+    const onPop = (e: PopStateEvent) => {
+      useStore.setState({ navDepth: stepOf(e.state) })
       openPlace(placeOf(new URL(location.href)), true)
     }
     // A #link pasted while the app is open, from before addresses had paths.
@@ -104,8 +114,12 @@ function useRoute() {
     const url = urlFor(info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab))
     const place = info ?? tab
     if (location.pathname + location.search + location.hash !== url) {
-      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', url); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
-      else history.replaceState(null, '', url)
+      if (lastPlace.current !== null && place !== lastPlace.current) {
+        const i = stepOf(history.state) + 1
+        history.pushState({ i }, '', url)
+        useStore.setState({ navDepth: i })
+      }
+      else history.replaceState(history.state, '', url)
     }
     lastPlace.current = place
   }, [tab, info, preview])

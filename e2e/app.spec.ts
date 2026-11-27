@@ -1885,6 +1885,30 @@ test('Export gives the same roles from a palette card as from Mockups', async ({
   void errors
 })
 
+test('the share target keeps images only', async ({ page, errors, browserName }) => {
+  test.skip(!!process.env.BASE_URL, 'changes the cache of the live site test run')
+  test.skip(browserName !== 'chromium', 'sharing to an installed web app (Web Share Target) exists only in Chrome on Android')
+  await page.goto('/harmony')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  const kept = await page.evaluate(async () => {
+    const form = new FormData(); form.append('image', new File(['hello'], 'note.txt', { type: 'text/plain' }))
+    await fetch('/share-target', { method: 'POST', body: form })
+    return !!(await (await caches.open('swatchbench-share')).match('/shared-image'))
+  })
+  expect(kept).toBe(false)
+  void errors
+})
+
+test('an address that names no page opens Home and says so', async ({ page, errors }) => {
+  await page.goto('/no-such-page')
+  await expect(page.getByRole('region', { name: 'Home' })).toBeVisible()
+  await expect(page.locator('.toast')).toContainText("There's no page at that address")
+  expect(new URL(page.url()).pathname).toBe('/')
+  void errors
+})
+
 test('for print: CMYK values, As printed in Mockups, and print-safe Mood palettes', async ({ page, errors }) => {
   await page.goto('/harmony')
   await expect(page.locator('#baseValues')).toContainText('C 73 M 37 Y 0 K 31')

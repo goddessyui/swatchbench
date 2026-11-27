@@ -98,7 +98,7 @@ export function parseAse(buf: ArrayBuffer, fallbackName: string): ImportedPalett
 
 // ---------- Procreate (.swatches: a zip holding Swatches.json) ----------
 /** Unpacks deflate data, stopping as soon as it passes MAX_UNZIPPED_BYTES. */
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
+async function inflate(data: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
   const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
   const parts: Uint8Array[] = []
   let total = 0

@@ -1831,6 +1831,22 @@ test('an image shared to the installed app opens in Image', async ({ page, error
   void errors
 })
 
+test('Export gives the same roles from a palette card as from Mockups', async ({ page, errors }) => {
+  // The first color is near-white. Both places keep it out of the brand roles.
+  await page.goto('/preview/F7F1E6-2F6FB0-E59A3A')
+  await page.locator('#pvSave').click()
+  await page.locator('.pv-actions').getByRole('button', { name: 'More' }).click()
+  await page.locator('#pvExport').click()
+  const fromMockups = await page.locator('#exportDialog textarea').inputValue()
+  expect(fromMockups).toContain('--secondary: #E59A3A;')
+  await page.locator('#exportDialog').getByRole('button', { name: 'Close' }).click()
+  await tab(page, 'Saved')
+  await page.locator('#savedCards .card').first().getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Export' }).click()
+  await expect(page.locator('#exportDialog textarea')).toHaveValue(fromMockups)
+  void errors
+})
+
 test('for print: CMYK values, As printed in Mockups, and print-safe Mood palettes', async ({ page, errors }) => {
   await page.goto('/harmony')
   await expect(page.locator('#baseValues')).toContainText('C 73 M 37 Y 0 K 31')

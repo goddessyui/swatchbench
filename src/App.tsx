@@ -77,7 +77,10 @@ function useRoute() {
   useEffect(() => {
     // A reload keeps the entry and its position.
     useStore.setState({ navDepth: stepOf(history.state) })
-    openPlace(placeOf(new URL(location.href)), false)
+    const landed = placeOf(new URL(location.href))
+    openPlace(landed, false)
+    // An address that names no page shows Home; say so, since the address bar is about to change.
+    if (landed && !isPlace(landed)) useStore.getState().showToast("There's no page at that address. This is Home.")
     // Back and Forward (the phone's gesture, the browser's buttons, or the Back button) open the
     // place in the address, and the entry they land on says how far back it can go.
     const onPop = (e: PopStateEvent) => {

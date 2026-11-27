@@ -1449,6 +1449,24 @@ test('on a phone, Sort sits with the wheel settings, below the wheel and above t
 test.describe('loading on demand', () => {
   // Without the service worker, whose install fetches every part up front for offline use.
   test.use({ serviceWorkers: 'block' })
+  test('a section whose file is gone reloads once, then says so and leaves the rest working', async ({ page, errors }) => {
+    // As after a deploy: the old build's Theory file no longer exists.
+    await page.route(/assets\/TheoryTab-[\w-]+\.js$/, r => r.abort())
+    let loads = 0
+    page.on('load', () => { loads++ })
+    await page.goto('/harmony')
+    await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+    await tab(page, 'Theory')
+    const alert = page.locator('#panel-theory').getByRole('alert')
+    await expect(alert).toContainText('Theory hit an error')
+    // One load for the visit, one for the automatic reload, and no more.
+    expect(loads).toBe(2)
+    // The header and the other sections still work.
+    await tab(page, 'Color wheel')
+    await expect(page.locator('#schemeCards .card').first()).toBeVisible()
+    // The failed download and the caught error are logged, as they should be: expected here.
+    errors.length = 0
+  })
   test('Theory and the Off-whites page load when first opened', async ({ page, errors }) => {
   const loaded: string[] = []
   page.on('request', r => { const m = /assets\/(\w+)-[\w-]{8}\.js$/.exec(r.url()); if (m) loaded.push(m[1]) })

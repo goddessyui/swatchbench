@@ -8,10 +8,14 @@
 // every other address get the empty page, as before. dist/app.html is that empty page, for the
 // addresses vercel.json sends to the app (/preview/..., old links).
 //   SITE_URL=https://example.com npm run build   (for another domain; the default is the live site)
+// With SITE_URL set, every address the build writes follows it: each page's canonical link and
+// link-preview tags, sitemap.xml, robots.txt, and security.txt.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
-const SITE = (process.env.SITE_URL ?? 'https://swatchbench.vercel.app').replace(/\/$/, '')
+// The address written into index.html, robots.txt, and security.txt in the repo.
+const LIVE = 'https://swatchbench.vercel.app'
+const SITE = (process.env.SITE_URL ?? LIVE).replace(/\/$/, '')
 const SUFFIX = ' · Swatchbench: color palettes for artists and designers'
 
 // path, title (as the app sets it), description. Saved isn't listed: it holds each visitor's own palettes.
@@ -29,7 +33,11 @@ const PAGES = [
   ['licenses', 'Credits and licenses', 'The open-source fonts, icons, and libraries Swatchbench uses, with their licenses.'],
 ]
 
-const page = readFileSync('dist/index.html', 'utf8')
+// Every address in the page (canonical, link previews and their image, the search-engine data)
+// follows SITE; the per-section values are then set below as before.
+const page = readFileSync('dist/index.html', 'utf8').replaceAll(LIVE, SITE)
+// So do the two plain-text files that name the site.
+for (const file of ['dist/robots.txt', 'dist/.well-known/security.txt']) writeFileSync(file, readFileSync(file, 'utf8').replaceAll(LIVE, SITE))
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const set = (html, re, value) => {
   if (!re.test(html)) throw new Error('prerender: index.html has no ' + re)

@@ -32,6 +32,16 @@ describe('saved palette IDs', () => {
     const ids = useStore.getState().saved.map(p => p.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
+
+  it('cleans what it imports, whatever file it came from', () => {
+    const at = '2026-11-13T00:00:00.000Z'
+    const result = useStore.getState().importSaved([
+      { id: 0, name: 'Two\nlines', tags: ['Imported'], colors: ['#2f6fb0'], at },
+      { id: 0, name: 'Empty', tags: [], colors: [], at },
+    ])
+    expect(result).toEqual({ added: 1, skipped: 0 })
+    expect(useStore.getState().saved[0]).toMatchObject({ name: 'Two lines', tags: ['imported'], colors: ['#2F6FB0'] })
+  })
 })
 
 describe('browser storage failures', () => {

@@ -50,6 +50,16 @@ export function parseMockupQuery(hash: string): MockupSettings | undefined {
 }
 /** The Mockups settings of a preview state. */
 export const mockupOf = (p: PreviewState): MockupSettings => ({ theme: p.theme, neutrals: p.neutrals, layout: p.layout, overrides: { ...p.overrides } })
+/** A saved palette's Mockups settings after its colors are edited in place: a role that was set
+    to one of the old colors follows that color to its new value. Picks that aren't palette
+    colors (a preset neutral, a custom color) stay as they are. */
+export function mockupAfterEdit(mockup: MockupSettings, before: Hex[], after: Hex[]): MockupSettings {
+  const moved = new Map<Hex, Hex>()
+  before.forEach((old, i) => { if (after[i] && after[i] !== old) moved.set(old, after[i]) })
+  const overrides: MockupSettings['overrides'] = {}
+  for (const [role, hex] of Object.entries(mockup.overrides)) if (hex) overrides[role as RoleKey] = moved.get(hex) ?? hex
+  return { ...mockup, overrides }
+}
 /** Keyboard shortcuts for "screenshot, then paste it into the Image tab", by platform
     (navigator.platform). On a Mac, ⌘⌃⇧4 copies the screenshot to the clipboard; ⌘⇧4 would
     save a file instead. Elsewhere the screenshot key varies, so only the paste key is named. */

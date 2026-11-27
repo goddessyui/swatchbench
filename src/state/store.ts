@@ -355,8 +355,10 @@ export const useStore = create<State>()(persist((set, get) => ({
   },
   updateSaved: (id, patch) => set(s => ({ saved: s.saved.map(p => (p.id === id ? { ...p, ...patch } : p)) })),
   importSaved: items => {
+    // Every way in (a backup file, a swatch file) gets the checks stored palettes get.
+    const clean = items.map(cleanPalette).filter((p): p is SavedPalette => !!p)
     const existing = new Set(get().saved.map(s => s.colors.join(',')))
-    const fresh = items.filter(i => !existing.has(i.colors.join(',')) && existing.add(i.colors.join(',')))
+    const fresh = clean.filter(i => !existing.has(i.colors.join(',')) && existing.add(i.colors.join(',')))
     // Restores stop at the limit, so repeated restores can't fill browser storage.
     const added = fresh.slice(0, Math.max(0, MAX_PALETTES - get().saved.length))
     const base = nextId(get().saved)

@@ -11,6 +11,8 @@ import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { GradientDialog } from './components/GradientDialog'
 import { InstallDialog } from './components/InstallDialog'
 import { CONTACT_URL, PORTFOLIO } from './lib/links'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { loadOrReload } from './lib/chunks'
 import { HomeTab } from './tabs/HomeTab'
 import { HarmonyTab } from './tabs/HarmonyTab'
 import { MoodTab } from './tabs/MoodTab'
@@ -19,15 +21,15 @@ import type { TheoryCat } from './tabs/TheoryTab'
 // Theory (its text, sources, and pictures), the Off-whites and Off-blacks pages, and Mockups load the first
 // time they open, so the first visit downloads less. The service worker still caches them up
 // front for offline use (public/sw.js).
-const TheoryTab = lazy(() => import('./tabs/TheoryTab').then(m => ({ default: m.TheoryTab })))
-const AlternativesTab = lazy(() => import('./components/AlternativesPage').then(m => ({ default: m.AlternativesTab })))
+const TheoryTab = lazy(() => loadOrReload(() => import('./tabs/TheoryTab')).then(m => ({ default: m.TheoryTab })))
+const AlternativesTab = lazy(() => loadOrReload(() => import('./components/AlternativesPage')).then(m => ({ default: m.AlternativesTab })))
 // Mockups (its sample sites, role picker, and generator) loads the first time it opens too.
-const PreviewTab = lazy(() => import('./tabs/PreviewTab').then(m => ({ default: m.PreviewTab })))
+const PreviewTab = lazy(() => loadOrReload(() => import('./tabs/PreviewTab')).then(m => ({ default: m.PreviewTab })))
 // Image (its extraction and pixel tools) loads just after the first paint: it stays mounted to
 // hear pasted images, but doesn't need to hold up the first screen. The footer pages (with the
 // full license texts) load when opened.
-const ImageTab = lazy(() => import('./tabs/ImageTab').then(m => ({ default: m.ImageTab })))
-const InfoPage = lazy(() => import('./components/InfoPages').then(m => ({ default: m.InfoPage })))
+const ImageTab = lazy(() => loadOrReload(() => import('./tabs/ImageTab')).then(m => ({ default: m.ImageTab })))
+const InfoPage = lazy(() => loadOrReload(() => import('./components/InfoPages')).then(m => ({ default: m.InfoPage })))
 
 /** A link opens its tab at the top, with focus on the content (as the skip link does). */
 const toTopOfContent = () => { window.scrollTo(0, 0); document.getElementById('main')?.focus() }
@@ -60,16 +62,29 @@ function openPlace(place: string, fromLink: boolean) {
   }
 }
 
+/** How many pages back this history entry can go within this visit. Each page change made here
+    stores its position on its entry; an entry without one (the page the visit landed on) is 0.
+    Read from the entry, not counted, so Back and Forward both land on the right number. */
+const stepOf = (state: unknown): number => {
+  const i = (state as { i?: unknown } | null)?.i
+  return typeof i === 'number' && i > 0 ? i : 0
+}
+
 function useRoute() {
   const tab = useStore(s => s.tab)
   const info = useStore(s => s.info)
   const preview = useStore(s => s.preview)
   useEffect(() => {
-    openPlace(placeOf(new URL(location.href)), false)
+    // A reload keeps the entry and its position.
+    useStore.setState({ navDepth: stepOf(history.state) })
+    const landed = placeOf(new URL(location.href))
+    openPlace(landed, false)
+    // An address that names no page shows Home; say so, since the address bar is about to change.
+    if (landed && !isPlace(landed)) useStore.getState().showToast("There's no page at that address. This is Home.")
     // Back and Forward (the phone's gesture, the browser's buttons, or the Back button) open the
-    // place in the address; each undoes one step this visit made.
-    const onPop = () => {
-      useStore.setState(s => ({ navDepth: Math.max(0, s.navDepth - 1) }))
+    // place in the address, and the entry they land on says how far back it can go.
+    const onPop = (e: PopStateEvent) => {
+      useStore.setState({ navDepth: stepOf(e.state) })
       openPlace(placeOf(new URL(location.href)), true)
     }
     // A #link pasted while the app is open, from before addresses had paths.
@@ -104,8 +119,12 @@ function useRoute() {
     const url = urlFor(info ?? (tab === 'preview' ? paletteHash(preview.colors, mockupOf(preview)) : tab))
     const place = info ?? tab
     if (location.pathname + location.search + location.hash !== url) {
-      if (lastPlace.current !== null && place !== lastPlace.current) { history.pushState(null, '', url); useStore.setState(s => ({ navDepth: s.navDepth + 1 })) }
-      else history.replaceState(null, '', url)
+      if (lastPlace.current !== null && place !== lastPlace.current) {
+        const i = stepOf(history.state) + 1
+        history.pushState({ i }, '', url)
+        useStore.setState({ navDepth: i })
+      }
+      else history.replaceState(history.state, '', url)
     }
     lastPlace.current = place
   }, [tab, info, preview])
@@ -207,10 +226,10 @@ export default function App() {
         }) as [TabId, ReactNode][]).map(([t, view]) => (
           <div key={t} id={'panel-' + t} role="region" aria-label={TAB_LABELS[t]} hidden={!!info || tab !== t}>
             {/* Image stays mounted: it listens for pasted images from any tab. */}
-            {visited.has(t) || t === 'image' ? <Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense> : null}
+            {visited.has(t) || t === 'image' ? <ErrorBoundary section={TAB_LABELS[t]}><Suspense fallback={<p className="hint loading">Loading…</p>}>{view}</Suspense></ErrorBoundary> : null}
           </div>
         ))}
-        {info && <Suspense fallback={<p className="hint loading">Loading…</p>}><InfoPage id={info} /></Suspense>}
+        {info && <ErrorBoundary key={info} section={INFO_TITLES[info]}><Suspense fallback={<p className="hint loading">Loading…</p>}><InfoPage id={info} /></Suspense></ErrorBoundary>}
       </main>
       <footer className="site-footer">
         <div className="footer-map">

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { paletteHash, parseMockupQuery, parsePaletteHash } from './helpers'
+import { mockupAfterEdit, paletteHash, parseMockupQuery, parsePaletteHash } from './helpers'
 import { cleanPalette } from './backup'
 import { useStore, type MockupSettings } from './store'
 
@@ -41,5 +41,13 @@ describe('saved palettes', () => {
     useStore.getState().openPreview(['#2F6FB0', '#CC7A22'], settings)
     const p = useStore.getState().preview
     expect([p.theme, p.neutrals, p.layout, p.overrides]).toEqual([settings.theme, settings.neutrals, settings.layout, settings.overrides])
+  })
+  it('a role picked as a palette color follows that color when it is edited', () => {
+    const after = mockupAfterEdit(settings, ['#2F6FB0', '#CC7A22'], ['#1D4E89', '#CC7A22'])
+    // The primary was the first palette color, so it moves; the background was a preset, so it stays.
+    expect(after.overrides).toEqual({ bg: '#0C0A09', primary: '#1D4E89' })
+    expect([after.theme, after.neutrals, after.layout]).toEqual([settings.theme, settings.neutrals, settings.layout])
+    // Undo sends the earlier colors back through the same function.
+    expect(mockupAfterEdit(after, ['#1D4E89', '#CC7A22'], ['#2F6FB0', '#CC7A22'])).toEqual(settings)
   })
 })

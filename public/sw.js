@@ -56,7 +56,13 @@ async function precache() {
 self.addEventListener('install', e => {
   // If the full precache fails, fall back to caching the page alone, as before.
   e.waitUntil(precache()
-    .catch(() => caches.open(VERSION).then(c => c.addAll([PAGE, ...STATIC])))
+    .catch(async () => {
+      const cache = await caches.open(VERSION)
+      const got = await fetch(PAGE, { cache: 'no-cache' })
+      if (!got.ok) throw new Error('page ' + got.status)
+      await cache.put(PAGE, await withoutSnapshot(got))
+      await cache.addAll(STATIC)
+    })
     .then(() => self.skipWaiting()))
 })
 
@@ -111,10 +117,13 @@ const fetchAndStore = (e, req) => fetch(req).then(res => {
 // Images shared to the installed app from another app (manifest share_target) arrive as a form
 // post. The image waits in its own cache on the device until the Image tab opens and takes it.
 const SHARE_CACHE = 'swatchbench-share'
+// Bigger than any photo a phone shares; anything larger isn't kept.
+const MAX_SHARE_BYTES = 50_000_000
 async function receiveShare(req) {
   try {
     const file = (await req.formData()).get('image')
-    if (file && typeof file !== 'string') {
+    // Images only (some apps share without naming a type), and within the size limit.
+    if (file && typeof file !== 'string' && (!file.type || file.type.startsWith('image/')) && file.size <= MAX_SHARE_BYTES) {
       await (await caches.open(SHARE_CACHE)).put('/shared-image', new Response(file, { headers: { 'content-type': file.type || 'image/png', 'x-file-name': encodeURIComponent(file.name || 'shared image') } }))
     }
   } catch { /* nothing usable was shared: Image opens empty */ }

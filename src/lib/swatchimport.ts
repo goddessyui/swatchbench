@@ -7,6 +7,14 @@ import { normalizeHex, hslToHex, rgbToHex, type Hex } from './color'
 interface ImportedPalette { name: string; colors: Hex[] }
 const MAX_COLORS = 12
 const MAX_FILE_BYTES = 5_000_000
+// A real Procreate palette is a few kilobytes of JSON. Compressed data can expand a thousand
+// times over, so the unpacked size has its own limit.
+const MAX_UNZIPPED_BYTES = 1_000_000
+const DAMAGED = "That file is damaged, or isn't a swatch file Swatchbench can read."
+/** An error whose message is written for the person importing the file. Anything else thrown
+    while reading a file (a read past its end, broken JSON, bad compression) is the engine's own
+    wording, and is replaced with DAMAGED before it reaches a toast. */
+class SwatchError extends Error {}
 
 /** Splits long palettes into parts of at most 12, numbered "Name 1", "Name 2". */
 function chunk(name: string, colors: Hex[]): ImportedPalette[] {
@@ -20,7 +28,7 @@ function chunk(name: string, colors: Hex[]): ImportedPalette[] {
 // ---------- GIMP / Krita (.gpl) ----------
 export function parseGpl(text: string, fallbackName: string): ImportedPalette[] {
   const lines = text.split(/\r?\n/)
-  if (!/^GIMP Palette/.test(lines[0] ?? '')) throw new Error("That isn't a GIMP palette file.")
+  if (!/^GIMP Palette/.test(lines[0] ?? '')) throw new SwatchError("That isn't a GIMP palette file.")
   let name = fallbackName
   const colors: Hex[] = []
   for (const line of lines.slice(1)) {
@@ -50,7 +58,7 @@ const labToHex = (L: number, a: number, b: number): Hex => {
 
 export function parseAse(buf: ArrayBuffer, fallbackName: string): ImportedPalette[] {
   const v = new DataView(buf)
-  if (buf.byteLength < 12 || String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2), v.getUint8(3)) !== 'ASEF') throw new Error("That isn't an Adobe swatch file.")
+  if (buf.byteLength < 12 || String.fromCharCode(v.getUint8(0), v.getUint8(1), v.getUint8(2), v.getUint8(3)) !== 'ASEF') throw new SwatchError("That isn't an Adobe swatch file.")
   const blocks = v.getUint32(8)
   let off = 12
   const groups: ImportedPalette[] = []
@@ -89,6 +97,27 @@ export function parseAse(buf: ArrayBuffer, fallbackName: string): ImportedPalett
 }
 
 // ---------- Procreate (.swatches: a zip holding Swatches.json) ----------
+/** Unpacks deflate data, stopping as soon as it passes MAX_UNZIPPED_BYTES. */
+async function inflate(data: Uint8Array): Promise<Uint8Array> {
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+  const parts: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > MAX_UNZIPPED_BYTES) {
+      await reader.cancel()
+      throw new SwatchError('That file is too big to be a swatch file.')
+    }
+    parts.push(value)
+  }
+  const out = new Uint8Array(total)
+  let at = 0
+  for (const p of parts) { out.set(p, at); at += p.length }
+  return out
+}
+
 async function unzipEntry(buf: ArrayBuffer, wanted: RegExp): Promise<Uint8Array | null> {
   const v = new DataView(buf)
   let off = 0
@@ -100,11 +129,8 @@ async function unzipEntry(buf: ArrayBuffer, wanted: RegExp): Promise<Uint8Array 
     if (wanted.test(name)) {
       const data = new Uint8Array(buf, start, size)
       if (method === 0) return data
-      if (method === 8) {
-        const out = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-        return new Uint8Array(await new Response(out).arrayBuffer())
-      }
-      throw new Error('That Procreate file uses a compression this app can’t read.')
+      if (method === 8) return inflate(data)
+      throw new SwatchError('That Procreate file uses a compression this app can’t read.')
     }
     off = start + size
   }
@@ -120,7 +146,7 @@ function hsbToHex(h: number, s: number, b: number): Hex {
 
 export async function parseProcreate(buf: ArrayBuffer, fallbackName: string): Promise<ImportedPalette[]> {
   const bytes = await unzipEntry(buf, /(^|\/)Swatches\.json$/i)
-  if (!bytes) throw new Error("That isn't a Procreate swatches file.")
+  if (!bytes) throw new SwatchError("That isn't a Procreate swatches file.")
   const json: unknown = JSON.parse(new TextDecoder().decode(bytes))
   const list = Array.isArray(json) ? json : [json]
   return list.flatMap((p: { name?: unknown; swatches?: unknown }) => {
@@ -133,13 +159,23 @@ export async function parseProcreate(buf: ArrayBuffer, fallbackName: string): Pr
 
 /** Reads any supported swatch file by its extension. Throws a message fit to show if it can't. */
 export async function readSwatchFile(file: File): Promise<ImportedPalette[]> {
-  if (file.size > MAX_FILE_BYTES) throw new Error('That file is too big to be a swatch file.')
+  if (file.size > MAX_FILE_BYTES) throw new SwatchError('That file is too big to be a swatch file.')
   const base = file.name.replace(/\.[^.]+$/, '') || 'Imported'
   const ext = (/\.([^.]+)$/.exec(file.name)?.[1] ?? '').toLowerCase()
-  const palettes = ext === 'gpl' ? parseGpl(await file.text(), base)
-    : ext === 'ase' ? parseAse(await file.arrayBuffer(), base)
-    : ext === 'swatches' ? await parseProcreate(await file.arrayBuffer(), base)
-    : (() => { throw new Error('Swatchbench reads .swatches, .ase, and .gpl files.') })()
-  if (!palettes.length) throw new Error('No colors were found in that file.')
-  return palettes.map(p => ({ name: p.name.slice(0, 80), colors: p.colors.map(c => normalizeHex(c)!).filter(Boolean) }))
+  if (ext !== 'gpl' && ext !== 'ase' && ext !== 'swatches') throw new SwatchError('Swatchbench reads .swatches, .ase, and .gpl files.')
+  let palettes: ImportedPalette[]
+  try {
+    palettes = ext === 'gpl' ? parseGpl(await file.text(), base)
+      : ext === 'ase' ? parseAse(await file.arrayBuffer(), base)
+      : await parseProcreate(await file.arrayBuffer(), base)
+  } catch (e) {
+    throw e instanceof SwatchError ? e : new SwatchError(DAMAGED)
+  }
+  // A color that isn't a real one (a NaN or infinite value in the file) is dropped, and so is a
+  // palette left with none.
+  const usable = palettes
+    .map(p => ({ name: p.name.slice(0, 80), colors: p.colors.map(c => normalizeHex(c)).filter((c): c is Hex => !!c) }))
+    .filter(p => p.colors.length > 0)
+  if (!usable.length) throw new SwatchError('No colors were found in that file.')
+  return usable
 }
